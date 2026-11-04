@@ -1,0 +1,64 @@
+# Mapa Vivo
+
+Fondo de pantalla animado para Android que muestra tu zona con los estilos de mapa
+"de videojuego" de [Waypoint](https://github.com/the-geeky-couldron/waypoint) (27 mundos).
+
+## Cómo funciona
+
+- No dibuja el mapa en vivo, para no gastar batería. Cuando el fondo se vuelve visible
+  (al desbloquear o volver al inicio), revisa si te moviste más de 120 m o si la imagen
+  tiene más tiempo que el elegido. Solo en ese caso pide la ubicación y genera un mapa nuevo con
+  `MapSnapshotter` de MapLibre.
+- Entre revisiones pasan al menos 2 minutos. La última imagen queda guardada, así que al reiniciar
+  el teléfono el fondo aparece al instante.
+- Paralaje opcional: el mapa es un 35 % más ancho que la pantalla y se desplaza al pasar de una
+  pantalla de inicio a otra.
+- Si no hay permiso de ubicación, usa la última zona guardada (o el Obelisco de Buenos Aires).
+
+## Compilar
+
+**Opción A: Android Studio**
+
+1. Abrí la carpeta `MapaVivo` con *File → Open*.
+2. Esperá a que Gradle sincronice. La primera vez descarga las dependencias.
+3. Conectá el teléfono con la depuración USB activada y tocá *Run*.
+
+**Opción B: GitHub, sin instalar nada**
+
+1. Subí la carpeta a un repositorio de GitHub.
+2. El workflow `.github/workflows/build.yml` compila solo.
+3. Descargá el APK desde *Actions → Compilar APK → Artifacts*.
+
+## Usar
+
+1. Abrí **Mapa Vivo**, elegí el mundo, el zoom y si querés la vista 3D.
+2. Tocá **Permitir ubicación** y, en la segunda pantalla, elegí **Permitir todo el tiempo**.
+   Sin ese permiso, Android no le da la ubicación al fondo cuando la app está cerrada.
+3. Tocá **Usar como fondo de pantalla** y elegí inicio, bloqueo o ambos.
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `MapWallpaperService.kt` | El fondo de pantalla: decide cuándo redibujar, pinta el mapa, tu posición y la atribución |
+| `MapRenderer.kt` | Genera la imagen del mapa con MapLibre y sirve las fuentes incluidas |
+| `LocationHelper.kt` | Pide la ubicación con consumo balanceado y un límite de tiempo |
+| `SettingsActivity.kt` | Pantalla de ajustes con vista previa |
+| `Prefs.kt` | Ajustes compartidos |
+| `Worlds.kt` | Los 27 mundos, con sus colores |
+| `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |
+
+## Ideas para seguir
+
+- Usar `WorkManager` con geovallas para redibujar aunque no mires la pantalla.
+- Mostrar la ruta activa de Waypoint encima del mapa.
+- Cambiar de mundo según la hora (por ejemplo, Night City de noche).
+
+## Licencias
+
+- Código y estilos de Waypoint: MIT (`licencias/WAYPOINT-MIT.txt`).
+- Fuentes: OFL y Apache (`licencias/`).
+- Mapas: © OpenFreeMap y © colaboradores de OpenStreetMap. La atribución se dibuja en el fondo
+  y no hay que sacarla.
+- Este proyecto no tiene relación con los juegos ni con sus editoras. Si lo vas a distribuir,
+  revisá los derechos de los nombres de cada mundo.

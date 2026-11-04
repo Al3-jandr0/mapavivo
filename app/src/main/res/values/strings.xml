@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mapa Vivo</string>
+    <string name="wallpaper_description">Tu zona en el estilo de un mundo de videojuego. Se actualiza cuando te movés.</string>
+</resources>

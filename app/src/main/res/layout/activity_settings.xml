@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="#FFFFFF"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:text="@string/wallpaper_description"
+            android:textColor="#B0B4AA" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="380dp"
+            android:background="#20221F">
+
+            <ImageView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Vista previa del mapa"
+                android:scaleType="centerCrop" />
+
+            <ProgressBar
+                android:id="@+id/progress"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center" />
+        </FrameLayout>
+
+        <TextView
+            style="@style/Label"
+            android:text="Mundo" />
+
+        <Spinner
+            android:id="@+id/world"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:id="@+id/zoomLabel"
+            style="@style/Label" />
+
+        <SeekBar
+            android:id="@+id/zoom"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:max="8" />
+
+        <Switch
+            android:id="@+id/tilt"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Vista 3D (mapa inclinado)"
+            android:textColor="#FFFFFF" />
+
+        <Switch
+            android:id="@+id/parallax"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Desplazar el mapa al cambiar de pantalla"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            style="@style/Label"
+            android:text="Buscar mapa nuevo como máximo cada" />
+
+        <Spinner
+            android:id="@+id/refresh"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:id="@+id/locationStatus"
+            style="@style/Label" />
+
+        <Button
+            android:id="@+id/permission"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Permitir ubicación" />
+
+        <Button
+            android:id="@+id/apply"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Usar como fondo de pantalla" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Mapas © OpenFreeMap · Datos © colaboradores de OpenStreetMap · Estilos de Waypoint (MIT). Sin relación con los juegos ni sus editoras."
+            android:textColor="#80847A"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>
