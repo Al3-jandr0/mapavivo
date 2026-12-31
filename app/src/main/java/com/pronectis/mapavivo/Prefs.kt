@@ -16,6 +16,15 @@ class Prefs(context: Context) {
         get() = sp.getFloat(KEY_ZOOM, 15.5f)
         set(v) = sp.edit().putFloat(KEY_ZOOM, v).apply()
 
+    /** Retoques del usuario para un mundo, en JSON; null si está como vino. */
+    fun tweaks(world: World): String? = sp.getString(KEY_TWEAKS + world.file, null)
+
+    fun saveTweaks(world: World, json: String?) {
+        val edit = sp.edit()
+        if (json == null) edit.remove(KEY_TWEAKS + world.file) else edit.putString(KEY_TWEAKS + world.file, json)
+        edit.putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
+    }
+
     var tilt3d: Boolean
         get() = sp.getBoolean(KEY_TILT, false)
         set(v) = sp.edit().putBoolean(KEY_TILT, v).apply()
@@ -54,7 +63,7 @@ class Prefs(context: Context) {
     }
 
     /** Cambia cuando cambia algo que obliga a volver a dibujar el mapa. */
-    fun styleKey() = "${world.file}|$zoom|$tilt3d|$parallax|${sp.getLong(KEY_PLACES_REV, 0)}"
+    fun styleKey() = "${world.file}|$zoom|$tilt3d|$parallax|${sp.getLong(KEY_PLACES_REV, 0)}|${sp.getLong(KEY_TWEAKS_REV, 0)}"
 
     /** La configuración lo incrementa para pedir un redibujado inmediato. */
     fun requestRedraw() = sp.edit().putLong(KEY_NONCE, System.nanoTime()).apply()
@@ -65,6 +74,9 @@ class Prefs(context: Context) {
         const val KEY_TILT = "tilt3d"
         const val KEY_PARALLAX = "parallax"
         const val KEY_REFRESH = "refresh_minutes"
+        private const val KEY_TWEAKS = "tweaks_"
+        /** Cambia cada vez que se retoca un estilo. */
+        const val KEY_TWEAKS_REV = "tweaks_rev"
         const val KEY_NONCE = "redraw_nonce"
         const val KEY_SHOW_PLACES = "show_places"
         const val KEY_SHOW_HUD = "show_hud"
@@ -74,7 +86,7 @@ class Prefs(context: Context) {
         private const val KEY_LON = "last_lon"
 
         /** Ajustes que, al cambiar, piden un mapa nuevo. */
-        val RENDER_KEYS = setOf(KEY_WORLD, KEY_ZOOM, KEY_TILT, KEY_PARALLAX, KEY_NONCE, KEY_PLACES_REV)
+        val RENDER_KEYS = setOf(KEY_WORLD, KEY_ZOOM, KEY_TILT, KEY_PARALLAX, KEY_NONCE, KEY_PLACES_REV, KEY_TWEAKS_REV)
 
         /** Ajustes que solo piden volver a pintar la imagen que ya hay. */
         val DRAW_KEYS = setOf(KEY_SHOW_PLACES, KEY_SHOW_HUD)

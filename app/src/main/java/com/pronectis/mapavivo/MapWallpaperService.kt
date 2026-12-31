@@ -182,8 +182,9 @@ class MapWallpaperService : WallpaperService() {
             val holder = surfaceHolder
             val canvas: Canvas = (try { holder.lockCanvas() } catch (_: Exception) { null }) ?: return
             try {
-                val world = prefs.world
-                canvas.drawColor(world.ground)
+                val look = Look.of(this@MapWallpaperService, prefs.world)
+                val accent = look.color(Tint.ME)
+                canvas.drawColor(look.color(Tint.GROUND))
                 val bmp = bitmap
                 if (bmp != null && !bmp.isRecycled) {
                     // Escala para cubrir la pantalla; el sobrante horizontal se usa para el paralaje.
@@ -198,12 +199,13 @@ class MapWallpaperService : WallpaperService() {
                         val near = if (bitmapHasFix) painter.nearest(pins, bitmapLat, bitmapLon) else null
                         painter.drawPins(canvas, pins, left, top, scale, surfaceWidth, surfaceHeight, near)
                     }
-                    if (bitmapHasFix) painter.drawMarker(canvas, left + drawnW / 2f, top + drawnH / 2f, world.accent)
+                    if (bitmapHasFix) painter.drawMarker(canvas, left + drawnW / 2f, top + drawnH / 2f, accent)
                     if (prefs.showPlaces && prefs.showHud && bitmapHasFix && pins.isNotEmpty()) {
-                        painter.drawCard(canvas, pins, bitmapLat, bitmapLon, world.accent, surfaceWidth, surfaceHeight)
+                        painter.drawCard(canvas, pins, bitmapLat, bitmapLon, accent, surfaceWidth, surfaceHeight)
                     }
                 }
-                painter.drawAttribution(canvas, surfaceHeight)
+                // El crédito se ve en la vista previa, al poner el fondo; después queda en la app.
+                if (isPreview) painter.drawAttribution(canvas, surfaceHeight)
             } finally {
                 holder.unlockCanvasAndPost(canvas)
             }
@@ -252,7 +254,7 @@ class MapWallpaperService : WallpaperService() {
 
     companion object {
         /** Subirlo cuando cambia cómo se dibuja la imagen, para no reusar una vieja guardada. */
-        private const val IMAGE_VERSION = 3
+        private const val IMAGE_VERSION = 4
         private const val PARALLAX_FACTOR = 1.35f
         private const val MOVE_THRESHOLD_M = 120f
         private const val MIN_CHECK_GAP_MS = 2 * 60_000L

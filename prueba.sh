@@ -12,10 +12,16 @@ seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shar
 adb shell settings put global hide_error_dialogs 1; tap "Wait"
 adb install out/app-debug.apk; seed p.xml; adb logcat -c
 adb shell am start -W -n $P/.SettingsActivity; sleep 20; shot 01-misiones
-tap "Elegir estilo"; tap "VICE: NEÓN"; sleep 8; shot 02-neon; tap "VICE: ATARDECER"; sleep 6; shot 03-atardecer; tap "LIBERTY CITY"; tap "LEONIDA: MISIONES"
-adb shell input keyevent BACK; sleep 1
-tap "Ajustes"; shot 03b-ajustes; adb shell input keyevent BACK; sleep 1
-tap "Usar como fondo"; sleep 9; shot 04-previa; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 9; tap Wait; shot 05-fondo
+tap "Inclinar el mapa"; sleep 6; shot 02-3d
+tap "Elegir estilo"; tap "VICE: ATARDECER"; sleep 6; shot 03-atardecer-3d; tap "VICE: NEÓN"; sleep 6; shot 04-neon-3d; tap "LEONIDA: PLAYA"; sleep 6; shot 05-playa-3d
+tap "LEONIDA: MISIONES"; tap "Personalizar este estilo"; shot 06-editor
+tap "Parques"; tap "Calles"; sleep 5; shot 07-sin-parques; tap "Calles"
+adb shell input swipe 540 2100 540 1500 400; sleep 1; adb shell input swipe 540 2100 540 1500 400; sleep 1; shot 08-tamanos
+adb shell input swipe 540 2100 540 1500 400; sleep 1; tap "Color: Edificios"; shot 09-color
+tap "#ff7eb6"; sleep 5; shot 10-edificios-rosa
+adb shell input swipe 540 2150 540 1500 400; sleep 1; tap "Listo"; sleep 2; shot 11-vuelta; adb shell input keyevent BACK; sleep 1
+shot 12-app; tap "Usar como fondo"; sleep 9; shot 13-previa; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 9; shot 14-fondo
+adb shell "run-as com.pronectis.mapavivo cat shared_prefs/mapa_vivo.xml" | grep tweaks
 adb logcat -d | grep -E "FATAL|MapaVivo|AndroidRuntime: |Mbgl .*(E|W)" | tail -200 > out/log.txt
-grep -c "FATAL EXCEPTION" out/log.txt; grep -iE "mbgl|maplibre" out/log.txt | grep -iE " [EW] " | cut -c1-240 | sort -u -k6 | head -30
+grep -c "FATAL EXCEPTION" out/log.txt
 true

@@ -129,7 +129,8 @@ object Ui {
 }
 
 /** Miniatura de un mundo: un pedacito de mapa inventado con sus colores. */
-class WorldThumb(context: Context, private val world: World) : View(context) {
+class WorldThumb(context: Context, world: World) : View(context) {
+    private val look = Look.of(context, world)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     var chosen = false
@@ -144,30 +145,30 @@ class WorldThumb(context: Context, private val world: World) : View(context) {
         path.reset()
         path.addRoundRect(box, 14 * d, 14 * d, Path.Direction.CW)
         canvas.clipPath(path)
-        canvas.drawColor(world.ground)
+        canvas.drawColor(look.color(Tint.GROUND))
         paint.style = Paint.Style.FILL
-        paint.color = world.water
+        paint.color = look.color(Tint.WATER)
         path.reset()
         path.moveTo(0f, 0f); path.lineTo(w * 0.7f, 0f)
         path.quadTo(w * 0.42f, h * 0.22f, 0f, h * 0.42f); path.close()
         canvas.drawPath(path, paint)
-        paint.color = world.park
+        paint.color = look.color(Tint.PARK)
         canvas.drawRect(w * 0.62f, h * 0.62f, w * 0.86f, h * 0.86f, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 2 * d
-        paint.color = world.road
+        paint.color = look.color(Tint.ROAD)
         for (i in 0..3) {
             val o = w * (0.1f + i * 0.28f)
             canvas.drawLine(o, h, o + w * 0.55f, h * 0.3f, paint)
             canvas.drawLine(0f, h * (0.35f + i * 0.24f), w, h * (0.55f + i * 0.24f), paint)
         }
         paint.strokeWidth = 4 * d
-        paint.color = world.major
+        paint.color = look.color(Tint.MAJOR)
         canvas.drawLine(0f, h * 0.8f, w, h * 0.32f, paint)
         paint.style = Paint.Style.FILL
         paint.color = Color.WHITE
         canvas.drawCircle(w * 0.5f, h * 0.56f, 6 * d, paint)
-        paint.color = world.accent
+        paint.color = look.color(Tint.ME)
         canvas.drawCircle(w * 0.5f, h * 0.56f, 4 * d, paint)
         canvas.restore()
         if (chosen) {

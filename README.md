@@ -27,6 +27,15 @@ El mapa ocupa toda la pantalla y es la vista previa del fondo:
 - **Cámara**: guarda la vista como imagen (Android 10 o más nuevo).
 - **Menú**: el resto de los ajustes y la lista de lugares.
 
+## Personalizar un estilo
+
+En la paleta, **Personalizar este estilo** abre el editor. Cada estilo guarda sus propios retoques:
+
+- **Capas**: calles, nombres de calles, comercios, nombres de zonas, parques, edificios y edificios en 3D.
+- **Tamaños**: ancho de las calles y altura de los edificios.
+- **Colores**: agua, suelo, parques, edificios, calles, avenidas, autopistas, textos y tu posición.
+- **Volver al original** borra los retoques de ese estilo.
+
 ## Lugares anotados
 
 - A cada lugar le ponés nombre, tipo, prioridad y, si querés, un objetivo (por ejemplo "Comprar café").
@@ -71,6 +80,8 @@ No sirve para publicar en Play Store.
 | `MapRenderer.kt` | Genera la imagen del mapa con MapLibre y sirve las fuentes incluidas |
 | `LocationHelper.kt` | Pide la ubicación con consumo balanceado y un límite de tiempo |
 | `SettingsActivity.kt` | Pantalla principal: mapa a pantalla completa, botones y paneles |
+| `Look.kt` | Aplica los retoques del usuario (y el 3D) sobre el estilo original |
+| `StyleEditor.kt` | Panel para retocar colores, capas y tamaños |
 | `Ui.kt` | Botones, paneles inferiores y miniaturas de los estilos |
 | `Prefs.kt` | Ajustes compartidos |
 | `Places.kt` | Lugares anotados: tipos, guardado y panel para crearlos |
@@ -88,7 +99,8 @@ No sirve para publicar en Play Store.
 
 - Código y estilos de Waypoint: MIT (`licencias/WAYPOINT-MIT.txt`).
 - Fuentes: OFL y Apache (`licencias/`).
-- Mapas: © OpenFreeMap y © colaboradores de OpenStreetMap. La atribución se dibuja en el fondo
-  y no hay que sacarla.
+- Mapas: © OpenFreeMap y © colaboradores de OpenStreetMap. El crédito aparece unos
+  segundos al abrir la app y al poner el fondo, y queda fijo en Ajustes y en las imágenes guardadas,
+  como permiten las [pautas de OSM](https://osmfoundation.org/wiki/Attribution). No hay que sacarlo de ahí.
 - Este proyecto no tiene relación con los juegos ni con sus editoras. Si lo vas a distribuir,
   revisá los derechos de los nombres de cada mundo.
