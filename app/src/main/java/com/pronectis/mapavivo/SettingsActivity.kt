@@ -739,13 +739,18 @@ class SettingsActivity : Activity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQ_WALLPAPER) return
-        // El sistema tarda un momento en registrar el cambio.
+        checkSet(resultCode, tries = if (resultCode == RESULT_OK) 8 else 2)
+    }
+
+    /** El sistema tarda en registrar el cambio, sobre todo la primera vez: se insiste antes de decir que falló. */
+    private fun checkSet(resultCode: Int, tries: Int) {
         window.decorView.postDelayed({
             if (isFinishing || isDestroyed) return@postDelayed
             val set = WallLog.isSet(this)
+            if (!set && tries > 1) { checkSet(resultCode, tries - 1); return@postDelayed }
             WallLog.add(this, "app: volvió con $resultCode, puesto=$set")
             if (set) toast("Mapa Vivo es tu fondo") else showOtherWays()
-        }, 1200)
+        }, 800)
     }
 
     private fun showOtherWays(title: String = "El fondo no quedó puesto") = Ui.sheet(this, title, 0.7f, dim = true) { dialog, box ->

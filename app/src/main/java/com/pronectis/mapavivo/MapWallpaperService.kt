@@ -38,6 +38,7 @@ class MapWallpaperService : WallpaperService() {
             super.onCreate(surfaceHolder)
             setOffsetNotificationsEnabled(true)
             log("creado")
+            if (!isPreview) WallLog.engines++
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -57,6 +58,7 @@ class MapWallpaperService : WallpaperService() {
 
         override fun onDestroy() {
             log("cerrado")
+            if (!isPreview) WallLog.engines--
             close()
             super.onDestroy()
         }
