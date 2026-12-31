@@ -6,15 +6,13 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import android.location.Location
-import org.json.JSONArray
-import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Un lugar ya ubicado en píxeles del mapa dibujado. Se guarda junto con la imagen en caché. */
+/** Un lugar ya ubicado en píxeles del mapa dibujado. */
 class Pin(
     val name: String,
     val kind: PlaceKind,
@@ -24,39 +22,7 @@ class Pin(
     val lon: Double,
     val x: Float,
     val y: Float,
-) {
-    companion object {
-        fun toJson(pins: List<Pin>): String {
-            val arr = JSONArray()
-            pins.forEach {
-                arr.put(
-                    JSONObject().put("n", it.name).put("k", it.kind.name).put("note", it.note)
-                        .put("p", it.priority).put("la", it.lat).put("lo", it.lon)
-                        .put("x", it.x.toDouble()).put("y", it.y.toDouble()),
-                )
-            }
-            return arr.toString()
-        }
-
-        fun fromJson(raw: String?): List<Pin> {
-            if (raw.isNullOrEmpty()) return emptyList()
-            return try {
-                val arr = JSONArray(raw)
-                (0 until arr.length()).map {
-                    val o = arr.getJSONObject(it)
-                    Pin(
-                        o.getString("n"), PlaceKind.fromName(o.optString("k")), o.optString("note", ""),
-                        o.optInt("p", 1).coerceIn(1, 3),
-                        o.getDouble("la"), o.getDouble("lo"),
-                        o.getDouble("x").toFloat(), o.getDouble("y").toFloat(),
-                    )
-                }
-            } catch (_: Exception) {
-                emptyList()
-            }
-        }
-    }
-}
+)
 
 /**
  * Dibuja los lugares como pines de misión: gota oscura con el ícono adentro y el borde del color
@@ -144,8 +110,23 @@ class PinPainter(private val density: Float) {
         }
     }
 
-    /** Tu posición: halo, borde blanco y centro con el color del mundo. */
-    fun drawMarker(canvas: Canvas, cx: Float, cy: Float, accent: Int) {
+    /**
+     * Tu posición: halo, borde blanco y centro con el color del mundo. Con [pointing] (grados en
+     * pantalla, 0 = arriba) agrega la punta que marca hacia dónde mirás.
+     */
+    fun drawMarker(canvas: Canvas, cx: Float, cy: Float, accent: Int, pointing: Float? = null) {
+        if (pointing != null) {
+            canvas.save()
+            canvas.rotate(pointing, cx, cy)
+            tipPath.reset()
+            tipPath.moveTo(cx, cy - 21f * density)
+            tipPath.lineTo(cx - 8f * density, cy - 7f * density)
+            tipPath.lineTo(cx + 8f * density, cy - 7f * density)
+            tipPath.close()
+            fill.color = Color.WHITE
+            canvas.drawPath(tipPath, fill)
+            canvas.restore()
+        }
         fill.color = Color.argb(70, Color.red(accent), Color.green(accent), Color.blue(accent))
         canvas.drawCircle(cx, cy, 22f * density, fill)
         fill.color = Color.WHITE
