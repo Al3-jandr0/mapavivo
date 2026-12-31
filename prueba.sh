@@ -18,14 +18,9 @@ cpu(){ echo "[cpu $1]"; adb shell top -b -n 2 -d 4 | grep mapavivo | tail -1; }
 abrir(){ adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep $1; }
 fijar(){ abrir 5; tap "Usar como fondo"; sleep 5; [ -n "$1" ] && shot $1-vista; tap "Set wallpaper"; tap "$2"; adb shell input keyevent HOME; sleep 6; [ -n "$1" ] && shot $1-inicio; echo "pid $(adb shell pidof $P)"; adb shell dumpsys wallpaper | grep mWallpaperComponent | head -1; }
 if [ "$MODO" = ver ]; then
- abrir 18; shot 01-app; tap "Lugares importantes"; shot 02-lugares; adb shell input keyevent BACK; sleep 1; tap "Misiones"; tap "Nueva misión"; shot 03-mision; adb shell input keyevent BACK; sleep 1; tap "Ajustes"; shot 04-ajustes; tap "Negocios en el mapa"; shot 05-negocios; adb shell input keyevent BACK; sleep 1
- fijar 06 "Home screen and lock screen"; sleep 10; shot 07-quieto; cpu quieto
- adb emu sensor set magnetic-field 12:18:-20; sleep 0.4; shot 08-vaiven; sleep 9; shot 09-vuelve
- adb emu sensor set acceleration 4:6:6.6; sleep 0.4; shot 10-ladeado; cpu despues
- adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; sleep 4; shot 11-bloqueo; adb shell wm dismiss-keyguard; sleep 1; shot 12-entrada
- abrir 4; cpu tapado
- adb shell am force-stop $P; adb shell "run-as $P sed -i 's|</map>|<int name=\"live_opening_pid\" value=\"99999\" /></map>|' shared_prefs/mapa_vivo.xml"; adb shell input keyevent HOME; sleep 3; fijar 13-respaldo "Home screen"; sleep 8; shot 14-respaldo; cpu respaldo
- abrir 5; tap "Ajustes"; adb shell input swipe 540 2000 540 900 300; sleep 1; tap "Diagnóstico del fondo"; shot 15-diagnostico
+ abrir 12; fijar 01 "Home screen and lock screen"; sleep 10; cpu quieto
+ adb shell screenrecord --time-limit 14 --size 540x1200 --bit-rate 3000000 /sdcard/v.mp4 & sleep 4; adb emu sensor set acceleration 6:5:5.5 >/dev/null; sleep 5; adb emu sensor set acceleration -4:6:6.6 >/dev/null; wait; sleep 1; adb pull /sdcard/v.mp4 out/v.mp4 >/dev/null
+ adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; sleep 1; shot 11-bloqueo; adb shell dumpsys window | grep -iE "isKeyguardShowing|mDreamingLockscreen" | head -2
 else
  for n in 1 2 3 4; do fijar "" "Home screen"; done; fijar 01 "Home screen and lock screen"
 fi
