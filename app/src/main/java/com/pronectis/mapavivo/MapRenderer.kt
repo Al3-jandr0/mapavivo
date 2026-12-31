@@ -24,8 +24,30 @@ import kotlin.math.roundToInt
 class RenderResult(val bitmap: Bitmap, val pins: List<Pin>, private val snapshot: MapSnapshot, private val scale: Float) {
     /** Dónde cae un punto del mapa en la imagen. */
     fun pixel(lat: Double, lon: Double): PointF = snapshot.pixelForLatLng(LatLng(lat, lon)).apply { set(x * scale, y * scale) }
-    /** Qué punto del mapa hay en un píxel de la imagen. */
-    fun at(x: Float, y: Float): LatLng = snapshot.latLngForPixel(PointF(x / scale, y / scale))
+    /**
+     * Qué punto del mapa hay en un píxel de la imagen, buscándolo desde [near]. Se hace al revés que [pixel], con
+     * unos pasos de Newton, porque `latLngForPixel` devuelve un punto corrido. También sirve con el mapa inclinado.
+     */
+    fun at(x: Float, y: Float, near: LatLng): LatLng {
+        var lat = near.latitude
+        var lon = near.longitude
+        val step = 1e-3
+        repeat(8) {
+            val p = pixel(lat, lon)
+            val east = pixel(lat, lon + step)
+            val north = pixel(lat + step, lon)
+            val a = (east.x - p.x) / step
+            val b = (north.x - p.x) / step
+            val c = (east.y - p.y) / step
+            val d = (north.y - p.y) / step
+            val det = a * d - b * c
+            if (det == 0.0 || det.isNaN()) return LatLng(lat, lon)
+            // Con tope, por si se toca cerca del horizonte.
+            lon += (((x - p.x) * d - (y - p.y) * b) / det).coerceIn(-0.02, 0.02)
+            lat += (((y - p.y) * a - (x - p.x) * c) / det).coerceIn(-0.02, 0.02)
+        }
+        return LatLng(lat, lon)
+    }
 }
 
 /**
