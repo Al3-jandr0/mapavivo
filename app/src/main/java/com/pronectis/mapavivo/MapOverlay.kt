@@ -13,6 +13,8 @@ class MapOverlay(context: Context) : View(context) {
     var pins: List<Pin> = emptyList()
     var fix: Pair<Double, Double>? = null
     var accent = 0
+    /** Cuánto está corrido el mapa hacia la derecha respecto de esta vista. */
+    var shift = 0f
     /** Hacia dónde apunta el celular, o null si no se sabe. */
     var heading: Float? = null
     private val painter = PinPainter(resources.displayMetrics.density)
@@ -21,13 +23,13 @@ class MapOverlay(context: Context) : View(context) {
         val map = map ?: return
         val placed = pins.map { p ->
             val at = map.projection.toScreenLocation(LatLng(p.lat, p.lon))
-            p.copy(x = at.x, y = at.y)
+            p.copy(x = at.x + shift, y = at.y)
         }
         val here = fix
         painter.drawPins(canvas, placed, 0f, 0f, 1f, width, height)
         if (here != null) {
             val at = map.projection.toScreenLocation(LatLng(here.first, here.second))
-            painter.drawMarker(canvas, at.x, at.y, accent, heading?.let { it - map.cameraPosition.bearing.toFloat() })
+            painter.drawMarker(canvas, at.x + shift, at.y, accent, heading?.let { it - map.cameraPosition.bearing.toFloat() })
         }
     }
 }

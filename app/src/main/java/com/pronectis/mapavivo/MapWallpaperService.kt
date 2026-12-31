@@ -55,8 +55,9 @@ class MapWallpaperService : WallpaperService() {
         }
 
         override fun onOffsetsChanged(xOffset: Float, yOffset: Float, xStep: Float, yStep: Float, xPixels: Int, yPixels: Int) {
-            page = xOffset
-            stage?.map?.setPage(xOffset)
+            // Con una sola pantalla de inicio no hay nada que correr: el mapa va centrado.
+            page = if (xStep > 0f && xStep < 1f) xOffset else 0.5f
+            stage?.map?.setPage(page)
         }
 
         private fun open(holder: SurfaceHolder, width: Int, height: Int) {

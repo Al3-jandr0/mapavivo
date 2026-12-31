@@ -154,9 +154,13 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
                 ticking = true
                 handler.postDelayed(this, FRAME_MS)
             }
-            marks.heading = heading
             marks.fix = if (prefs.lastFix() != null) lat to lon else null
-            marks.invalidate()
+            // La brújula avisa 30 veces por segundo aunque el teléfono esté quieto: sin cambios, no se dibuja.
+            val shown = marks.heading
+            if (turning || moving || shown == null || abs(shown - (heading ?: shown)) > 1f) {
+                marks.heading = heading
+                marks.invalidate()
+            }
         }
     }
 
@@ -170,24 +174,22 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     }
 
     private fun slide() {
-        val shift = (0.5f - pageOffset) * (mapView.width - width)
-        mapView.translationX = shift
-        marks.translationX = shift
+        mapView.translationX = (0.5f - pageOffset) * (mapView.width - width)
+        marks.shift = mapView.x
+        marks.invalidate()
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val wide = if (prefs.parallax) (MeasureSpec.getSize(widthSpec) * PARALLAX).toInt() else LayoutParams.MATCH_PARENT
-        for (view in listOf(mapView, marks)) {
-            (view.layoutParams as LayoutParams).apply { width = wide; height = LayoutParams.MATCH_PARENT }
-        }
+        (mapView.layoutParams as LayoutParams).apply { width = wide; height = LayoutParams.MATCH_PARENT }
         super.onMeasure(widthSpec, heightSpec)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         // Centrado: lo que sobra queda repartido a los dos lados.
         val side = (mapView.measuredWidth - (r - l)) / 2
-        for (view in listOf<View>(mapView, marks)) view.layout(-side, 0, -side + view.measuredWidth, b - t)
-        card.layout(0, 0, r - l, b - t)
+        mapView.layout(-side, 0, -side + mapView.measuredWidth, b - t)
+        for (view in listOf<View>(marks, card)) view.layout(0, 0, r - l, b - t)
         slide()
     }
 
