@@ -10,6 +10,13 @@
     <!-- Sin esto, Android 10+ no entrega ubicación al fondo de pantalla cuando la app no está abierta. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
+    <!-- Para saber qué pantallas del teléfono permiten elegir un fondo en vivo. -->
+    <queries>
+        <intent><action android:name="android.service.wallpaper.CHANGE_LIVE_WALLPAPER" /></intent>
+        <intent><action android:name="android.service.wallpaper.LIVE_WALLPAPER_CHOOSER" /></intent>
+        <intent><action android:name="android.intent.action.SET_WALLPAPER" /></intent>
+    </queries>
+
     <application
         android:name=".MapaVivoApp"
         android:allowBackup="true"
