@@ -83,7 +83,10 @@ class HomeActivity : Activity() {
         overlay = MapOverlay(this)
         if (!safe) {
             MapRenderer.ensureInit(this)
-            mapView = MapView(this).also { it.onCreate(savedInstanceState) }
+            mapView = MapView(this).also {
+                it.onCreate(savedInstanceState)
+                it.defaultFocusHighlightEnabled = false // Si no, con un botón físico Android aclara todo el mapa.
+            }
         }
         setContentView(buildScreen(safe))
         paintBars()

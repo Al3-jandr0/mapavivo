@@ -80,6 +80,7 @@ class SettingsActivity : Activity() {
         MapRenderer.ensureInit(this)
         MissionStore.migrate(this)
         mapView = MapView(this)
+        mapView.defaultFocusHighlightEnabled = false // Si no, con un botón físico Android aclara todo el mapa.
         mapView.onCreate(savedInstanceState)
         overlay = MapOverlay(this)
         setContentView(buildScreen())

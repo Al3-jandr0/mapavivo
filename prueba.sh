@@ -35,6 +35,17 @@ if [ "$MODO" = inicio ]; then
  tap "Todas las apps"; tap "Calendar"; sleep 4; frente app; adb shell input keyevent HOME; sleep 3; frente vuelta; shot 08-vuelta
  cpu quieto; adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 4; shot 09-desbloqueo; frente desbloqueo
  abrir 4; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; shot 10-panel; tap "Volver a mi inicio de antes"; sleep 5; shot 11-antes; quien vuelto; frente vuelto
+elif [ "$MODO" = orden ]; then
+ lado(){ echo "[costado $1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep side_apps | grep -oE '[a-zA-Z.]+(\\\\)?/' | tr '\n' ' ')"; }
+ adb shell pm enable --user 0 $H; abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Usarlo como mi inicio"; sleep 3; tap "Mapa Vivo"; tap "Set as default"; adb shell input keyevent HOME; sleep 12; quien puesto
+ largo(){ adb shell input swipe $1 $1 900; sleep 2; }
+ largo "967 1430"; shot 00-menu; tap "Bajar"; lado bajar; shot 01-bajar; largo "967 1430"; tap "Sacar del inicio"; lado sacar
+ tap "Todas las apps"; largo "166 454"; shot 02-poner; tap "Poner en el inicio"; lado poner; shot 03-lista; adb shell input keyevent BACK; sleep 1; shot 04-puesta
+ adb shell input swipe 540 900 540 900 900; sleep 2; shot 05-mapa; adb shell input keyevent BACK; sleep 1
+ adb shell input tap 400 2190; sleep 6; shot 06-misiones; frente misiones; adb shell input keyevent HOME; sleep 2
+ adb shell input tap 540 200; sleep 4; frente reloj; adb shell input keyevent HOME; sleep 10; shot 07-inicio
+ for n in 1 2; do adb shell am crash $P; sleep 5; echo "caida $n: $(adb shell run-as $P cat shared_prefs/inicio.xml | grep intentos)"; done; adb shell input keyevent HOME; sleep 4; shot 08-seguro; frente seguro; quien seguro
+ tap "Probar con el mapa"; sleep 10; shot 09-mapa
 elif [ "$MODO" = guardia ]; then
  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
  abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia
