@@ -124,6 +124,11 @@ class MapWallpaperService : WallpaperService() {
             // Evita pedir la ubicación cada vez que se vuelve al inicio.
             if (!force && !settingsChanged && bitmap != null && now - lastCheckAt < MIN_CHECK_GAP_MS) return
             lastCheckAt = now
+            // Sin imagen todavía: se dibuja ya la última zona conocida, sin esperar al GPS (puede tardar 15 s).
+            if (bitmap == null && snapshotter == null) {
+                val saved = prefs.lastFix()
+                render(saved?.first ?: Prefs.DEFAULT_LAT, saved?.second ?: Prefs.DEFAULT_LON, saved != null, renderKey())
+            }
             locating = true
             LocationHelper.current(this@MapWallpaperService) { location ->
                 locating = false

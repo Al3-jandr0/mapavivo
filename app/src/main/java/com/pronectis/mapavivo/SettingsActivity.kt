@@ -110,8 +110,11 @@ class SettingsActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun goEdgeToEdge() {
+        // Sobre un mapa claro, los íconos del teléfono van oscuros para que se lean.
+        val icons = if (Color.luminance(prefs.world.ground) > 0.35f)
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or icons
     }
 
     private fun buildControls(parent: FrameLayout) {
@@ -171,9 +174,9 @@ class SettingsActivity : Activity() {
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_camera, "Guardar imagen") { savePhoto() },
             ), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
             addView(Ui.text(this@SettingsActivity, MapRenderer.ATTRIBUTION, 10f).apply {
-                gravity = Gravity.CENTER
-                setShadowLayer(4f, 0f, 0f, Color.BLACK)
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+                setPadding(dp(10), dp(3), dp(10), dp(3))
+                background = Ui.rounded(Color.argb(150, 23, 24, 28), dp(10).toFloat())
+            }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = dp(12); gravity = Gravity.CENTER_HORIZONTAL })
         }
         parent.clipChildren = false
         parent.addView(rows, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
@@ -260,6 +263,7 @@ class SettingsActivity : Activity() {
     private fun setWorld(world: World) {
         prefs.world = world
         map?.setStyle(MapRenderer.styleFor(this, world))
+        goEdgeToEdge()
         overlay.invalidate()
     }
 

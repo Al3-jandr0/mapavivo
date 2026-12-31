@@ -12,11 +12,13 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
+import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -103,15 +105,22 @@ object Ui {
             addView(text(activity, title, 20f, bold = true).apply { setPadding(pad, dp(activity, 12), pad, dp(activity, 12)) })
             addView(scroll, LinearLayout.LayoutParams(MATCH, WRAP))
         }
+        // El panel llega hasta el borde de abajo y deja libre la barra de navegación o el teclado.
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                view.setPadding(0, 0, 0, insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime()).bottom)
+            }
+            insets
+        }
         dialog.setContentView(root)
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             decorView.setPadding(0, 0, 0, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setDecorFitsSystemWindows(false)
             setGravity(Gravity.BOTTOM)
             setLayout(MATCH, WRAP)
             setWindowAnimations(android.R.style.Animation_InputMethod)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            navigationBarColor = SHEET
             if (dim) setDimAmount(0.45f) else clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
         dialog.show()
