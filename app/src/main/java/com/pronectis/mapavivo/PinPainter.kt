@@ -170,7 +170,8 @@ class PinPainter(private val density: Float) {
 
         val l = 16f * density
         val r = viewW - 16f * density
-        val t = viewH * 0.74f
+        // Entre el reloj y la columna de accesos: más abajo la tapaban los íconos del inicio.
+        val t = viewH * 0.205f
         val h = 88f * density
         val pad = 14f * density
 
