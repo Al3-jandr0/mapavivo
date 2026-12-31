@@ -58,7 +58,7 @@ class HomeActivity : Activity() {
     private lateinit var root: FrameLayout
     private val grid = AppGrid()
     private val handler = Handler(Looper.getMainLooper())
-    private val compass by lazy { Compass(this) { overlay.heading = compassHeading(); overlay.invalidate() } }
+    private val compass: Compass by lazy { Compass(this) { overlay.heading = compassHeading(); overlay.invalidate() } }
 
     /** Null en modo seguro. */
     private var mapView: MapView? = null
@@ -71,7 +71,7 @@ class HomeActivity : Activity() {
 
     private fun dp(value: Int) = Ui.dp(this, value)
     private fun look() = Look.of(this, prefs.world)
-    private fun compassHeading() = compass.heading
+    private fun compassHeading(): Float? = compass.heading
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -356,7 +356,7 @@ class HomeActivity : Activity() {
     private inner class Hud(context: Context) : View(context) {
         private val clock = ClockPainter(context)
         private val painter = PinPainter(context)
-        private var look = look()
+        private var look: Look = this@HomeActivity.look()
         private var places: List<Place> = emptyList()
         private var missions: List<Mission> = emptyList()
         private var clockArea = RectF()
@@ -364,7 +364,7 @@ class HomeActivity : Activity() {
         var bottomSpace = 0
 
         fun refresh() {
-            look = look()
+            look = this@HomeActivity.look()
             places = PlaceStore.all(context)
             missions = MissionStore.sorted(MissionStore.open(context), places, prefs.lastFix())
             invalidate()
