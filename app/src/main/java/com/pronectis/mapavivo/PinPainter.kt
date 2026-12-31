@@ -1,34 +1,53 @@
 package com.pronectis.mapavivo
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
-import android.location.Location
+import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Un lugar ya ubicado en píxeles del mapa dibujado. */
-class Pin(
+/**
+ * Una marca sobre el mapa: un lugar importante o, si tiene [priority], una misión. [x], [y] son píxeles
+ * de pantalla. [onPlace]: la misión es en un lugar importante, que ya pone el nombre.
+ */
+data class Pin(
     val name: String,
-    val kind: PlaceKind,
-    val note: String,
-    val priority: Int,
+    val icon: String,
+    val color: Int,
     val lat: Double,
     val lon: Double,
-    val x: Float,
-    val y: Float,
-)
+    val priority: Int = 0,
+    val onPlace: Boolean = false,
+    val x: Float = 0f,
+    val y: Float = 0f,
+) {
+    companion object {
+        val MISSION_COLOR = 0xFFFF7EB6.toInt()
+
+        /** Lugares primero, para que las misiones queden dibujadas encima. */
+        fun of(places: List<Place>, missions: List<Mission>): List<Pin> =
+            places.map { Pin(it.name, it.kind.icon, it.kind.color, it.lat, it.lon) } +
+                missions.mapNotNull { m ->
+                    val (lat, lon) = m.spot(places) ?: return@mapNotNull null
+                    Pin(m.title, "❗", MISSION_COLOR, lat, lon, m.priority, places.any { it.id == m.placeId })
+                }
+
+        fun of(context: Context): List<Pin> =
+            if (Prefs(context).showPlaces) of(PlaceStore.all(context), MissionStore.open(context)) else emptyList()
+    }
+}
 
 /**
- * Dibuja los lugares como pines de misión: gota oscura con el ícono adentro y el borde del color
- * de su tipo. El lugar más cercano lleva un aro blanco en el suelo. Los que quedan fuera de la
- * pantalla se pegan al borde, como blips chicos que señalan la dirección. Además dibuja la
- * tarjeta de misión con el objetivo del lugar más cercano y la distancia.
+ * Dibuja los lugares importantes como puntos de radar con nombre, y las misiones como una gota oscura
+ * con borde rosa y sus corazones. Lo que queda fuera de la pantalla se pega al borde, más chico,
+ * señalando la dirección. También dibuja tu posición y la tarjeta de misión.
  */
 class PinPainter(private val density: Float) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -68,17 +87,13 @@ class PinPainter(private val density: Float) {
         }
     }
 
-    /** El lugar más cercano a (lat, lon), o null si no hay lugares. */
-    fun nearest(pins: List<Pin>, lat: Double, lon: Double): Pin? = pins.minByOrNull { meters(lat, lon, it) }
-
     /**
      * [left], [top] y [scale] son los de la imagen del mapa sobre la pantalla; con
      * (0, 0, 1) las coordenadas de los pines son las de la propia pantalla.
-     * [highlight] es el pin que lleva el aro blanco (el más cercano).
      */
     fun drawPins(
         canvas: Canvas, pins: List<Pin>, left: Float, top: Float, scale: Float,
-        viewW: Int, viewH: Int, highlight: Pin? = null,
+        viewW: Int, viewH: Int,
     ) {
         val side = 26f * density
         val topMargin = 60f * density // la gota se dibuja por encima de su punta
@@ -91,9 +106,13 @@ class PinPainter(private val density: Float) {
             if (sx.isNaN() || sy.isNaN() || sx.isInfinite() || sy.isInfinite()) continue
             val inside = sx >= side && sx <= viewW - side && sy >= topMargin && sy <= viewH - bottom
             if (inside) {
-                teardrop(canvas, sx, sy, 13f * density, pin.kind, 255, pin === highlight)
+                val mission = pin.priority > 0
+                // Sobre un lugar importante, la gota se apoya en el punto en vez de taparlo.
+                if (mission) teardrop(canvas, sx, if (pin.onPlace) sy - 11f * density else sy, 13f * density, pin)
+                else blip(canvas, sx, sy, 12f * density, pin, 255)
+                if (pin.onPlace) continue
                 val text = shorten(pin.name.uppercase(), 18)
-                val ty = sy + 14f * density
+                val ty = sy + (if (mission) 14f else 25f) * density
                 canvas.drawText(text, sx, ty, labelStroke)
                 canvas.drawText(text, sx, ty, labelFill)
                 val hearts = "♥".repeat(pin.priority)
@@ -105,7 +124,7 @@ class PinPainter(private val density: Float) {
                 val tx = if (dx != 0f) (cx - side) / abs(dx) else Float.MAX_VALUE
                 val ty = if (dy != 0f) (cy - side) / abs(dy) else Float.MAX_VALUE
                 val t = min(tx, ty)
-                blip(canvas, cx + dx * t, cy + dy * t, 10f * density, pin.kind)
+                blip(canvas, cx + dx * t, cy + dy * t, 10f * density, pin, 210)
             }
         }
     }
@@ -141,14 +160,13 @@ class PinPainter(private val density: Float) {
         canvas.drawText(MapRenderer.ATTRIBUTION, 12f * density, viewH - 58f * density, creditFill)
     }
 
-    /**
-     * La tarjeta de misión: lugar más cercano, su objetivo, prioridad y distancia.
-     * A menos de [ARRIVED_M] metros dice "OBJETIVO CUMPLIDO".
-     */
-    fun drawCard(canvas: Canvas, pins: List<Pin>, lat: Double, lon: Double, accent: Int, viewW: Int, viewH: Int) {
-        val near = nearest(pins, lat, lon) ?: return
-        val dist = meters(lat, lon, near)
-        val arrived = dist <= ARRIVED_M
+    /** La tarjeta de misión: qué sigue, dónde y a qué distancia o para cuándo. [open] ya viene ordenada. */
+    fun drawCard(canvas: Canvas, open: List<Mission>, places: List<Place>, here: Pair<Double, Double>?, viewW: Int, viewH: Int) {
+        val next = open.firstOrNull() ?: return
+        val dist = MissionStore.meters(here, next.spot(places))
+        val arrived = dist != null && dist <= ARRIVED_M
+        val place = places.firstOrNull { it.id == next.placeId }
+        val late = next.due != null && next.due < LocalDate.now()
 
         val l = 16f * density
         val r = viewW - 16f * density
@@ -159,35 +177,35 @@ class PinPainter(private val density: Float) {
         fill.color = CARD_BG
         fill.alpha = 235
         canvas.drawRect(l, t, r, t + h, fill)
-        fill.color = if (arrived) Color.rgb(120, 220, 120) else accent
+        fill.color = if (arrived) Color.rgb(120, 220, 120) else Pin.MISSION_COLOR
         fill.alpha = 255
         canvas.drawRect(l, t, r, t + 3f * density, fill)
 
-        val header = if (arrived) "OBJETIVO CUMPLIDO ✓" else if (near.note.isNotEmpty()) "NUEVA MISIÓN" else "LUGAR MÁS CERCA"
+        val header = when {
+            arrived -> "LLEGASTE"
+            late -> "MISIÓN ATRASADA"
+            next.due == LocalDate.now() -> "MISIÓN PARA HOY"
+            else -> "MISIÓN"
+        } + if (open.size > 1) " · 1 DE ${open.size}" else ""
         cardSmall.color = fill.color
         canvas.drawText(header, l + pad, t + 24f * density, cardSmall)
-        canvas.drawText("♥".repeat(near.priority), r - pad, t + 24f * density, cardHearts)
-
-        val title = shorten((if (near.note.isNotEmpty() && !arrived) near.note else near.name).uppercase(), 26)
-        canvas.drawText(title, l + pad, t + 50f * density, cardBig)
+        canvas.drawText("♥".repeat(next.priority), r - pad, t + 24f * density, cardHearts)
+        canvas.drawText(shorten(next.title.uppercase(), 26), l + pad, t + 50f * density, cardBig)
 
         // Línea fina de separación, igual que en la tarjeta de referencia.
         fill.color = Color.argb(60, 255, 255, 255)
         canvas.drawRect(l + pad, t + 60f * density, r - pad, t + 61f * density, fill)
 
         cardSmall.color = Color.argb(210, 255, 255, 255)
-        canvas.drawText("${near.kind.icon}  ${shorten(near.name.uppercase(), 22)}", l + pad, t + 78f * density, cardSmall)
-        canvas.drawText(formatDistance(dist), r - pad, t + 78f * density, cardRight)
+        val where = if (place != null) "${place.kind.icon}  ${shorten(place.name.uppercase(), 22)}" else if (dist != null) "📍  EN EL MAPA" else ""
+        val date = next.due?.let { Mission.dateLabel(it) }
+        val right = listOfNotNull(date, dist?.let { formatDistance(it) }).joinToString(" · ")
+        canvas.drawText(where, l + pad, t + 78f * density, cardSmall)
+        canvas.drawText(right, r - pad, t + 78f * density, cardRight)
     }
 
     /** Pin en forma de gota: la punta marca el lugar exacto y la cabeza lleva el ícono. */
-    private fun teardrop(canvas: Canvas, tipX: Float, tipY: Float, r: Float, kind: PlaceKind, alpha: Int, highlighted: Boolean) {
-        if (highlighted) {
-            ring.color = Color.WHITE
-            ring.alpha = 220
-            ring.strokeWidth = 2f * density
-            canvas.drawCircle(tipX, tipY, r * 1.1f, ring)
-        }
+    private fun teardrop(canvas: Canvas, tipX: Float, tipY: Float, r: Float, pin: Pin) {
         val cx = tipX
         val cy = tipY - r * 1.75f
         val a = Math.toRadians(40.0)
@@ -204,48 +222,40 @@ class PinPainter(private val density: Float) {
         tipPath.op(circlePath, Path.Op.UNION)
 
         fill.color = PIN_DARK
-        fill.alpha = alpha
         canvas.drawPath(tipPath, fill)
-        edge.color = kind.color
-        edge.alpha = alpha
+        edge.color = pin.color
         edge.strokeWidth = 2.5f * density
         canvas.drawPath(tipPath, edge)
 
         icon.textSize = r * 1.05f
-        icon.alpha = alpha
+        icon.alpha = 255
         val fm = icon.fontMetrics
-        canvas.drawText(kind.icon, cx, cy - (fm.ascent + fm.descent) / 2f, icon)
+        canvas.drawText(pin.icon, cx, cy - (fm.ascent + fm.descent) / 2f, icon)
     }
 
-    /** Punto de radar para los lugares que están fuera de la pantalla. */
-    private fun blip(canvas: Canvas, cx: Float, cy: Float, radius: Float, kind: PlaceKind) {
-        fill.color = kind.color
-        fill.alpha = 210
+    /** Punto de radar: un lugar, o cualquier marca que quedó fuera de la pantalla. */
+    private fun blip(canvas: Canvas, cx: Float, cy: Float, radius: Float, pin: Pin, alpha: Int) {
+        fill.color = pin.color
+        fill.alpha = alpha
         canvas.drawCircle(cx, cy, radius, fill)
         ring.color = Color.WHITE
-        ring.alpha = 210
+        ring.alpha = alpha
         ring.strokeWidth = 2f * density
         canvas.drawCircle(cx, cy, radius, ring)
         icon.textSize = radius * 1.1f
-        icon.alpha = 210
+        icon.alpha = alpha
         val fm = icon.fontMetrics
-        canvas.drawText(kind.icon, cx, cy - (fm.ascent + fm.descent) / 2f, icon)
+        canvas.drawText(pin.icon, cx, cy - (fm.ascent + fm.descent) / 2f, icon)
     }
 
     private fun shorten(text: String, max: Int) = if (text.length <= max) text else text.take(max - 1) + "…"
-
-    private fun meters(lat: Double, lon: Double, pin: Pin): Float {
-        val out = FloatArray(1)
-        Location.distanceBetween(lat, lon, pin.lat, pin.lon, out)
-        return out[0]
-    }
 
     private fun formatDistance(m: Float): String =
         if (m < 1000f) "${m.roundToInt()} m" else "%.1f km".format(m / 1000f)
 
     companion object {
-        private const val MAX_PINS = 40
-        /** A menos de esta distancia, el objetivo se da por cumplido. */
+        private const val MAX_PINS = 60
+        /** A menos de esta distancia, se considera que llegaste. */
         private const val ARRIVED_M = 60f
         private val PIN_DARK = 0xFF1B2038.toInt()
         private val CARD_BG = 0xFF1B2038.toInt()

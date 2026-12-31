@@ -47,6 +47,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
 
     init {
         MapRenderer.ensureInit(context)
+        MissionStore.migrate(context)
         val (startLat, startLon) = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
         lat = startLat; lon = startLon; toLat = startLat; toLon = startLon
         val ground = look().color(Tint.GROUND)
@@ -193,7 +194,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     // --- Ajustes ---
 
     private fun refresh() {
-        marks.places = if (prefs.showPlaces) PlaceStore.all(context) else emptyList()
+        marks.pins = Pin.of(context)
         marks.accent = look().color(Tint.ME)
         marks.invalidate()
         card.invalidate()
@@ -208,7 +209,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
             Prefs.KEY_ZOOM, Prefs.KEY_TILT -> moveCamera()
             Prefs.KEY_ROTATE -> wake()
             Prefs.KEY_PARALLAX -> requestLayout()
-            Prefs.KEY_PLACES_REV, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD -> refresh()
+            Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD -> refresh()
         }
     }
 
@@ -223,10 +224,10 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
         private val painter = PinPainter(resources.displayMetrics.density)
 
         override fun onDraw(canvas: Canvas) {
-            val here = prefs.lastFix()
-            if (here != null && prefs.showPlaces && prefs.showHud && marks.places.isNotEmpty()) {
-                val pins = marks.places.map { Pin(it.name, it.kind, it.note, it.priority, it.lat, it.lon, 0f, 0f) }
-                painter.drawCard(canvas, pins, here.first, here.second, marks.accent, width, height)
+            if (prefs.showHud) {
+                val here = prefs.lastFix()
+                val places = PlaceStore.all(context)
+                painter.drawCard(canvas, MissionStore.sorted(MissionStore.open(context), places, here), places, here, width, height)
             }
             if (showCredit) painter.drawAttribution(canvas, height)
         }

@@ -25,6 +25,18 @@ class Prefs(context: Context) {
         edit.putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
     }
 
+    /** Tipos de negocio cuyo ícono se muestra en el mapa. */
+    fun shopGroups(): List<ShopGroup> {
+        val off = sp.getStringSet(KEY_SHOPS_OFF, null).orEmpty()
+        return ShopGroup.entries.filter { it.name !in off }
+    }
+
+    fun showShops(group: ShopGroup, on: Boolean) {
+        val off = sp.getStringSet(KEY_SHOPS_OFF, null).orEmpty()
+        sp.edit().putStringSet(KEY_SHOPS_OFF, if (on) off - group.name else off + group.name)
+            .putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
+    }
+
     var tilt3d: Boolean
         get() = sp.getBoolean(KEY_TILT, false)
         set(v) = sp.edit().putBoolean(KEY_TILT, v).apply()
@@ -72,6 +84,11 @@ class Prefs(context: Context) {
         private const val KEY_TWEAKS = "tweaks_"
         /** Cambia cada vez que se retoca un estilo. */
         const val KEY_TWEAKS_REV = "tweaks_rev"
+        const val KEY_PLACES = "places_json"
+        const val KEY_MISSIONS = "missions_json"
+        /** Cambia cada vez que se agrega, cumple o borra una misión. */
+        const val KEY_MISSIONS_REV = "missions_rev"
+        private const val KEY_SHOPS_OFF = "shops_off"
         const val KEY_SHOW_PLACES = "show_places"
         const val KEY_SHOW_HUD = "show_hud"
         /** Cambia cada vez que se agrega o borra un lugar. */

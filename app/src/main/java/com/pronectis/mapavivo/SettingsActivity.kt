@@ -60,6 +60,8 @@ class SettingsActivity : Activity() {
     private var photo: MapSnapshotter? = null
     private var pinching = false
     private var placing = false
+    /** Qué hacer con el punto elegido con la mira. */
+    private var onPicked: ((LatLng) -> Unit)? = null
 
     private fun dp(value: Int) = Ui.dp(this, value)
     private fun look() = Look.of(this, prefs.world)
@@ -69,6 +71,7 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         MapRenderer.ensureInit(this)
+        MissionStore.migrate(this)
         mapView = MapView(this)
         mapView.onCreate(savedInstanceState)
         overlay = MapOverlay(this)
@@ -153,26 +156,27 @@ class SettingsActivity : Activity() {
         }
         paintTiltButton()
 
-        fun row(vararg views: View) = LinearLayout(this).apply {
+        fun row(gap: Int, vararg views: View) = LinearLayout(this).apply {
             gravity = Gravity.CENTER
             clipChildren = false
             clipToPadding = false
             views.forEach { view ->
-                addView(view, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginStart = dp(17); marginEnd = dp(17) })
+                addView(view, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginStart = dp(gap); marginEnd = dp(gap) })
             }
         }
         val rows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
-            addView(row(
+            addView(row(10,
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_search, "Buscar dirección") { showSearch(true) },
                 tiltButton,
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_locate, "Ir a mi ubicación") { goToMyLocation() },
             ))
-            addView(row(
+            addView(row(10,
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_palette, "Elegir estilo") { showWorlds() },
-                Ui.roundButton(this@SettingsActivity, R.drawable.ic_place, "Agregar lugar") { setPlacing(true) },
+                Ui.roundButton(this@SettingsActivity, R.drawable.ic_place, "Lugares importantes") { showMyPlaces() },
+                Ui.roundButton(this@SettingsActivity, R.drawable.ic_mission, "Misiones") { showMissions() },
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_camera, "Guardar imagen") { savePhoto() },
             ), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
             credit = Ui.text(this@SettingsActivity, MapRenderer.ATTRIBUTION, 10f).apply {
@@ -194,8 +198,8 @@ class SettingsActivity : Activity() {
         setPadding(dp(18), dp(16), dp(18), dp(16))
         addView(Ui.text(context, "Mové el mapa hasta que la mira quede sobre el lugar", 15f))
         addView(LinearLayout(context).apply {
-            addView(Ui.wideButton(context, "Cancelar", Ui.FIELD, Color.WHITE) { setPlacing(false) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(Ui.wideButton(context, "Guardar acá", Ui.PINK, Ui.DARK) { saveAtCenter() },
+            addView(Ui.wideButton(context, "Cancelar", Ui.FIELD, Color.WHITE) { stopPlacing() }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(Ui.wideButton(context, "Guardar acá", Ui.PINK, Ui.DARK) { map?.cameraPosition?.target?.let { target -> onPicked?.invoke(target) } },
                 LinearLayout.LayoutParams(0, Ui.WRAP, 1.4f).apply { marginStart = dp(10) })
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
         addView(Ui.text(context, MapRenderer.ATTRIBUTION, 10f, Ui.MUTED).apply { gravity = Gravity.CENTER },
@@ -252,7 +256,7 @@ class SettingsActivity : Activity() {
             pinching = false
         }
         m.addOnMapLongClickListener { point ->
-            setPlacing(true)
+            placeHere()
             m.animateCamera(CameraUpdateFactory.newLatLng(point))
             true
         }
@@ -286,7 +290,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun refreshOverlay() {
-        overlay.places = if (prefs.showPlaces) PlaceStore.all(this) else emptyList()
+        overlay.pins = Pin.of(this)
         overlay.fix = prefs.lastFix()
         overlay.accent = look().color(Tint.ME)
         overlay.invalidate()
@@ -355,6 +359,10 @@ class SettingsActivity : Activity() {
 
     // --- Lugares ---
 
+    /** Muestra la mira para elegir un punto del mapa. */
+    private fun startPlacing(picked: (LatLng) -> Unit) { onPicked = picked; setPlacing(true) }
+    private fun stopPlacing() { onPicked = null; setPlacing(false) }
+
     private fun setPlacing(on: Boolean) {
         placing = on
         controls.visibility = if (on) View.GONE else View.VISIBLE
@@ -363,40 +371,114 @@ class SettingsActivity : Activity() {
         if (on) showSearch(false)
     }
 
-    private fun saveAtCenter() {
-        val target = map?.cameraPosition?.target ?: return
+    private fun placeHere() = startPlacing { target ->
         PlaceSheet.show(this, target.latitude, target.longitude) { place ->
-            setPlacing(false)
+            stopPlacing()
             refreshOverlay()
             toast("Guardado: ${place.kind.icon} ${place.name}")
         }
     }
 
+    private fun goTo(lat: Double, lon: Double) { map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(lat, lon))) }
+
+    /** Fila de una lista: texto tocable a la izquierda y [side] a la derecha. */
+    private fun listRow(title: String, detail: String, tap: () -> Unit, side: View) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(10), 0, dp(10))
+            addView(Ui.text(context, title, 16f))
+            if (detail.isNotEmpty()) addView(Ui.text(context, detail, 13f, Ui.MUTED))
+            setOnClickListener { tap() }
+        }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        addView(side)
+    }
+
+    private fun sideAction(label: String, description: String, action: () -> Unit) = Ui.text(this, label, 14f, Ui.PINK, bold = true).apply {
+        gravity = Gravity.CENTER
+        minHeight = dp(48)
+        minWidth = dp(48)
+        contentDescription = description
+        setPadding(dp(12), 0, 0, 0)
+        setOnClickListener { action() }
+    }
+
     private fun showMyPlaces() {
         val places = PlaceStore.all(this)
-        Ui.sheet(this, "Mis lugares", 0.6f, dim = true) { dialog, box ->
+        Ui.sheet(this, "Lugares importantes", 0.6f, dim = true) { dialog, box ->
+            box.addView(Ui.wideButton(this, "Marcar en el mapa", Ui.PINK, Ui.DARK) { dialog.dismiss(); placeHere() })
             if (places.isEmpty()) {
-                box.addView(Ui.text(this, "Todavía no anotaste ninguno. Tocá el botón del pin, o mantené apretado el mapa donde quieras marcar.", 15f, Ui.MUTED))
+                box.addView(Ui.text(this, "Tu casa, la de tus amigos, el trabajo. También podés mantener apretado el mapa.", 15f, Ui.MUTED)
+                    .apply { setPadding(0, dp(16), 0, 0) })
             }
             places.forEach { place ->
-                box.addView(LinearLayout(this).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    val detail = listOf(place.note, "♥".repeat(place.priority)).filter { it.isNotEmpty() }.joinToString(" · ")
-                    addView(Ui.text(context, "${place.kind.icon}  ${place.name}\n$detail", 15f).apply {
-                        setPadding(0, dp(10), 0, dp(10))
-                        setOnClickListener {
-                            dialog.dismiss()
-                            map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(place.lat, place.lon)))
-                        }
-                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                    addView(Ui.text(context, "Borrar", 14f, Ui.PINK, bold = true).apply {
-                        gravity = Gravity.CENTER
-                        minHeight = dp(48)
-                        setPadding(dp(12), 0, 0, 0)
-                        setOnClickListener { confirmDelete(place) { dialog.dismiss(); showMyPlaces() } }
-                    })
-                })
+                box.addView(listRow("${place.kind.icon}  ${place.name}", place.kind.title, { dialog.dismiss(); goTo(place.lat, place.lon) },
+                    sideAction("Borrar", "Borrar ${place.name}") { confirmDelete(place) { dialog.dismiss(); showMyPlaces() } }))
             }
+        }
+    }
+
+    // --- Misiones ---
+
+    private fun showMissions() {
+        val places = PlaceStore.all(this)
+        val (done, pending) = MissionStore.all(this).partition { it.done }
+        Ui.sheet(this, "Misiones", 0.65f, dim = true) { dialog, box ->
+            fun reopen() { dialog.dismiss(); refreshOverlay(); showMissions() }
+            box.addView(Ui.wideButton(this, "Nueva misión", Ui.PINK, Ui.DARK) { dialog.dismiss(); editMission(null) })
+            if (pending.isEmpty()) {
+                box.addView(Ui.text(this, "No tenés pendientes. Anotá una tarea o un plan, con fecha y lugar si querés.", 15f, Ui.MUTED)
+                    .apply { setPadding(0, dp(16), 0, dp(8)) })
+            }
+            MissionStore.sorted(pending, places, prefs.lastFix()).forEach { mission ->
+                val where = places.firstOrNull { it.id == mission.placeId }?.let { "${it.kind.icon} ${it.name}" }
+                    ?: if (mission.lat != null) "📍 En el mapa" else null
+                val detail = listOfNotNull(mission.due?.let { Mission.dateLabel(it) }, where, "♥".repeat(mission.priority)).joinToString(" · ")
+                box.addView(listRow(mission.title, detail, { dialog.dismiss(); editMission(mission) },
+                    sideAction("Cumplida", "Cumplir ${mission.title}") {
+                        MissionStore.put(this, mission.copy(done = true))
+                        toast("¡Misión cumplida!")
+                        reopen()
+                    }))
+            }
+            if (done.isNotEmpty()) {
+                box.addView(Ui.text(this, "Cumplidas", 13f, Ui.MUTED, bold = true).apply { setPadding(0, dp(18), 0, 0) })
+                done.reversed().forEach { mission ->
+                    box.addView(listRow("✓  ${mission.title}", "", {}, sideAction("Reabrir", "Reabrir ${mission.title}") {
+                        MissionStore.put(this, mission.copy(done = false))
+                        reopen()
+                    }))
+                }
+                box.addView(Ui.wideButton(this, "Borrar las cumplidas", Ui.FIELD, Color.WHITE) {
+                    MissionStore.save(this, pending)
+                    reopen()
+                }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
+            }
+        }
+    }
+
+    private fun editMission(old: Mission?) = MissionSheet.show(this, old) { mission, pickPoint ->
+        refreshOverlay()
+        if (!pickPoint) { showMissions(); return@show }
+        startPlacing { target ->
+            MissionStore.put(this, mission.copy(placeId = null, lat = target.latitude, lon = target.longitude))
+            stopPlacing()
+            refreshOverlay()
+            toast("Misión marcada en el mapa")
+        }
+    }
+
+    private fun showShopGroups() = Ui.sheet(this, "Negocios en el mapa", 0.6f, dim = true) { _, box ->
+        box.addView(Ui.text(this, "Salen de OpenStreetMap: si falta alguno en tu zona, es que nadie lo cargó todavía. Se ven desde el zoom de barrio.", 13f, Ui.MUTED))
+        ShopGroup.entries.forEach { group ->
+            box.addView(Switch(this).apply {
+                text = "${group.icon}  ${group.title}"
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                minHeight = dp(50)
+                isChecked = group in prefs.shopGroups()
+                setOnCheckedChangeListener { _, on -> prefs.showShops(group, on); onLookChanged() }
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         }
     }
 
@@ -404,6 +486,10 @@ class SettingsActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("¿Borrar \"${place.name}\"?")
             .setPositiveButton("Borrar") { _, _ ->
+                // Las misiones de ese lugar siguen: se quedan con el punto.
+                MissionStore.save(this, MissionStore.all(this).map {
+                    if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it
+                })
                 PlaceStore.remove(this, place.id)
                 refreshOverlay()
                 done()
@@ -469,8 +555,8 @@ class SettingsActivity : Activity() {
                 setOnCheckedChangeListener { _, checked -> change(checked) }
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
 
-            toggle("Mostrar mis lugares", prefs.showPlaces) { prefs.showPlaces = it; refreshOverlay() }
-            toggle("Tarjeta de misión al desbloquear", prefs.showHud) { prefs.showHud = it }
+            toggle("Mostrar lugares y misiones", prefs.showPlaces) { prefs.showPlaces = it; refreshOverlay() }
+            toggle("Tarjeta con la próxima misión", prefs.showHud) { prefs.showHud = it }
             toggle("Girar el fondo con la brújula", prefs.rotate) { prefs.rotate = it }
             toggle("Mover el mapa al cambiar de pantalla", prefs.parallax) { prefs.parallax = it }
 
@@ -478,9 +564,9 @@ class SettingsActivity : Activity() {
                 dialog.dismiss()
                 StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show()
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(20) })
-            box.addView(Ui.wideButton(this, "Mis lugares (${PlaceStore.all(this).size})", Ui.FIELD, Color.WHITE) {
+            box.addView(Ui.wideButton(this, "Negocios en el mapa", Ui.FIELD, Color.WHITE) {
                 dialog.dismiss()
-                showMyPlaces()
+                showShopGroups()
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
 
             val status = when {
@@ -503,10 +589,9 @@ class SettingsActivity : Activity() {
         val target = m.cameraPosition.target ?: return
         if (photo != null) return
         toast("Preparando la imagen…")
-        val places = if (prefs.showPlaces) PlaceStore.all(this) else emptyList()
         photo = MapRenderer.render(
             this, prefs.world, target.latitude, target.longitude, m.cameraPosition.zoom.toFloat(),
-            prefs.tilt3d, mapView.width, mapView.height, places,
+            prefs.tilt3d, mapView.width, mapView.height, Pin.of(this),
         ) { result ->
             photo = null
             if (result == null) { toast("No se pudo cargar el mapa. ¿Hay conexión?"); return@render }
@@ -602,7 +687,7 @@ class SettingsActivity : Activity() {
     override fun onBackPressed() {
         when {
             searchBar.visibility == View.VISIBLE -> showSearch(false)
-            placing -> setPlacing(false)
+            placing -> stopPlacing()
             else -> super.onBackPressed()
         }
     }

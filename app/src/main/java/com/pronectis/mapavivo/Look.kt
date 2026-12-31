@@ -24,7 +24,7 @@ enum class Part(val title: String, val original: (World) -> Boolean) {
     ROADS("Calles", { true }),
     STREET_NAMES("Nombres de calles", { it != World.LEONIDA_MISIONES }),
     ZONE_NAMES("Nombres de zonas y agua", { true }),
-    SHOPS("Comercios y lugares públicos", { it != World.LEONIDA_MISIONES }),
+    SHOPS("Negocios y lugares públicos", { true }),
     PARKS("Parques", { true }),
 }
 
@@ -54,6 +54,7 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
         val source = style.getJSONArray("layers")
         val layers = JSONArray()
         var extruded = false
+        var font: JSONArray? = null
         for (i in 0 until source.length()) {
             val layer = source.getJSONObject(i)
             // Los edificios en 3D van debajo de los textos para no taparlos.
@@ -63,7 +64,13 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
             }
             if (layer.getString("type") == "fill-extrusion") continue
             restyle(layer)
+            if (layer.getString("id") == "label_town") font = layer.optJSONObject("layout")?.optJSONArray("text-font")
             layers.put(layer)
+        }
+        val groups = Prefs(context).shopGroups()
+        if (shows(Part.SHOPS) && groups.isNotEmpty()) {
+            val halo = if (android.graphics.Color.luminance(color(Tint.TEXT)) > 0.4f) "#14151a" else "#ffffff"
+            layers.put(ShopGroup.layer(groups, font ?: JSONArray().put("Noto Sans Regular"), css(color(Tint.TEXT)), halo))
         }
         return style.put("layers", layers).toString()
     }
@@ -81,7 +88,8 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
                 }
                 when {
                     id.startsWith("highway-") || id.startsWith("road_") -> show(layer, shows(Part.STREET_NAMES))
-                    id.startsWith("poi_") || id == "airport" -> show(layer, shows(Part.SHOPS))
+                    // Los reemplazan los íconos de [ShopGroup].
+                    id.startsWith("poi_") -> show(layer, false)
                     else -> show(layer, shows(Part.ZONE_NAMES))
                 }
             }

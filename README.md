@@ -21,7 +21,7 @@ El mapa ocupa toda la pantalla y es la vista previa del fondo:
 
 - **Pellizcar** el mapa elige el zoom del fondo. **3D** lo inclina.
 - **Paleta**: elegir estilo con miniaturas. **Flechas cruzadas**: estilo al azar.
-- **Pin**: agregar un lugar con la mira (también manteniendo apretado el mapa).
+- **Pin**: lugares importantes (también manteniendo apretado el mapa). **Bandera**: misiones.
 - **Lupa** y **ubicación**: buscar una dirección o volver a donde estás.
 - **Cámara**: guarda la vista como imagen (Android 10 o más nuevo).
 - **Menú**: el resto de los ajustes y la lista de lugares.
@@ -35,17 +35,14 @@ En la paleta, **Personalizar este estilo** abre el editor. Cada estilo guarda su
 - **Colores**: agua, suelo, parques, edificios, calles, avenidas, autopistas, textos y tu posición.
 - **Volver al original** borra los retoques de ese estilo.
 
-## Lugares anotados
+## Lugares importantes, misiones y negocios
 
-- A cada lugar le ponés nombre, tipo, prioridad y, si querés, un objetivo (por ejemplo "Comprar café").
-- Cada lugar es un pin en forma de gota con el ícono de su tipo (casa, trabajo, gimnasio, comida, trámites,
-  regalos, citas, destino/misión, etc.), nombre y prioridad de 1 a 3 corazones. El más cercano lleva un aro
-  blanco. Los lugares fuera de la pantalla se pegan al borde, como puntos chicos señalando la dirección.
-- **Tarjeta de misión** al desbloquear: muestra el objetivo del lugar más cercano, la prioridad y la distancia.
-  A menos de 60 m dice "OBJETIVO CUMPLIDO". Se puede apagar en los ajustes.
-- Los lugares se dibujan sobre el mapa cada vez que desbloqueás, junto con tu posición. Tus widgets de
-  KWGT siguen funcionando encima del fondo, igual que con Cartogram.
-- Los lugares se guardan solo en el teléfono.
+- **Lugares importantes** (pin): tu casa, la de amigos, el trabajo. Son puntos de color con su nombre.
+- **Misiones** (bandera): tareas pendientes o planes. Llevan prioridad de 1 a 3 corazones y, si querés, fecha y lugar
+  (uno importante o cualquier punto del mapa). Se marcan como cumplidas a mano.
+- **Tarjeta de misión** en el fondo: primero lo atrasado y lo de hoy, después lo más cercano.
+- **Negocios**: íconos por tipo sacados de OpenStreetMap. En *Ajustes > Negocios en el mapa* se eligen los tipos.
+- Lugares y misiones se guardan solo en el teléfono.
 
 ## Compilar
 
@@ -86,7 +83,9 @@ No sirve para publicar en Play Store.
 | `StyleEditor.kt` | Panel para retocar colores, capas y tamaños |
 | `Ui.kt` | Botones, paneles inferiores y miniaturas de los estilos |
 | `Prefs.kt` | Ajustes compartidos |
-| `Places.kt` | Lugares anotados: tipos, guardado y panel para crearlos |
+| `Places.kt` | Lugares importantes: tipos, guardado y panel para crearlos |
+| `Missions.kt` | Misiones: datos, orden, panel y paso de los datos viejos |
+| `Shops.kt` | Tipos de negocio, sus íconos y la capa del mapa |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
 | `Worlds.kt` | Los 31 mundos, con sus colores |
 | `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |
