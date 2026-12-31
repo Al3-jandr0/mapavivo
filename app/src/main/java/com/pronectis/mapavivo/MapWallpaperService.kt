@@ -2,6 +2,7 @@ package com.pronectis.mapavivo
 
 import android.app.Presentation
 import android.content.Context
+import android.content.SharedPreferences
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Bundle
@@ -14,13 +15,12 @@ import android.view.ViewGroup
 import android.view.WindowManager
 
 /**
- * Fondo de pantalla en vivo. Un fondo solo recibe una superficie donde dibujar, no puede tener vistas.
- * Por eso se crea una pantalla virtual que dibuja sobre esa superficie, y en ella se muestra [LiveMap].
+ * Fondo de pantalla en vivo. Lo dibuja [StillMap]. La excepción es el giro completo, que necesita un mapa
+ * interactivo ([LiveMap]): como un fondo no puede tener vistas, se lo muestra en una pantalla virtual que
+ * dibuja sobre la superficie del fondo.
  *
- * Cuando el fondo no se ve (otra app adelante o pantalla apagada) se apagan mapa, brújula y ubicación.
- *
- * Android saca el fondo y vuelve al de fábrica si su proceso se cae dos veces seguidas. Por eso, si el mapa en
- * vivo no llega a mantenerse abierto, la vez siguiente se usa [StillMap], que no depende de nada de eso.
+ * Android saca el fondo y vuelve al de fábrica si su proceso se cae dos veces seguidas. Por eso, si el mapa
+ * interactivo no llega a mantenerse abierto, [LiveGuard] lo descarta y se sigue con [StillMap].
  */
 class MapWallpaperService : WallpaperService() {
 
@@ -38,6 +38,7 @@ class MapWallpaperService : WallpaperService() {
             super.onCreate(surfaceHolder)
             setOffsetNotificationsEnabled(true)
             log("creado")
+            Prefs(this@MapWallpaperService).sp.registerOnSharedPreferenceChangeListener(motionChanged)
             if (!isPreview) WallLog.engines++
         }
 
@@ -58,6 +59,7 @@ class MapWallpaperService : WallpaperService() {
 
         override fun onDestroy() {
             log("cerrado")
+            Prefs(this@MapWallpaperService).sp.unregisterOnSharedPreferenceChangeListener(motionChanged)
             if (!isPreview) WallLog.engines--
             close()
             super.onDestroy()
@@ -74,12 +76,21 @@ class MapWallpaperService : WallpaperService() {
             // Con una sola pantalla de inicio no hay nada que correr: el mapa va centrado.
             page = if (xStep > 0f && xStep < 1f) xOffset else 0.5f
             stage?.map?.setPage(page)
+            still?.setPage(page)
+        }
+
+        private fun wantsLive() = !isPreview && Prefs(this@MapWallpaperService).motion == Motion.BRUJULA
+
+        /** Al elegir o dejar el giro completo se cambia de motor en el momento. */
+        private val motionChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            val (_, width, height) = opened ?: return@OnSharedPreferenceChangeListener
+            if (key != Prefs.KEY_MOTION || (stage == null && still == null) || wantsLive() == (stage != null)) return@OnSharedPreferenceChangeListener
+            close()
+            open(surfaceHolder, width, height)
         }
 
         private fun open(holder: SurfaceHolder, width: Int, height: Int) {
-            // La vista previa de Android convive con la app y con el fondo ya puesto. Tres mapas en vivo a la vez
-            // trababan el teléfono justo al confirmar, así que ahí va la versión liviana.
-            if (isPreview || LiveGuard.blocked(this@MapWallpaperService)) { openStill(holder, width, height); return }
+            if (!wantsLive() || LiveGuard.blocked(this@MapWallpaperService)) { openStill(holder, width, height); return }
             LiveGuard.opening(this@MapWallpaperService)
             try {
                 val manager = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
@@ -107,7 +118,11 @@ class MapWallpaperService : WallpaperService() {
             WallLog.add(this@MapWallpaperService, "${if (isPreview) "vista previa" else "fondo"} ${hashCode() and 0xfff}: $step")
 
         private fun openStill(holder: SurfaceHolder, width: Int, height: Int) {
-            still = StillMap(this@MapWallpaperService, holder, width, height, isPreview).also { if (visible) it.start() }
+            still = StillMap(this@MapWallpaperService, holder, width, height, isPreview).also {
+                it.setPage(page)
+                if (visible) it.start()
+            }
+            log("mapa abierto")
         }
 
         private fun close() {
