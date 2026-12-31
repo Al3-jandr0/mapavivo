@@ -2,4 +2,4 @@
 <wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/wallpaper_description"
     android:settingsActivity="com.pronectis.mapavivo.SettingsActivity"
-    android:thumbnail="@drawable/ic_wallpaper_thumb" />
+    android:thumbnail="@drawable/wallpaper_thumb" />
