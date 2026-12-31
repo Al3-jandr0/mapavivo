@@ -298,9 +298,9 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
         const val ENTRY_MS = 1100L
         const val ENTRY_ZOOM = 0.7
         const val LEAN_DEG = 7.0
-        const val SIDE_DP = 34f
+        const val SIDE_DP = 44f
         const val PING_MS = 1300L
-        const val PING_EVERY_MS = 4500L
+        const val PING_EVERY_MS = 6000L
         const val PING_FRAME_MS = 40L
     }
 }

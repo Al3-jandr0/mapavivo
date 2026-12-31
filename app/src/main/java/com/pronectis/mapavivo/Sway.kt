@@ -45,7 +45,7 @@ class Sway {
     }
 
     companion object {
-        const val MAX_TURN = 14f
+        const val MAX_TURN = 18f
         private const val REST_S = 3f
         private const val FOLLOW_S = 0.18f
 
