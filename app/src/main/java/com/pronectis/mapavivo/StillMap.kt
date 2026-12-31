@@ -1,6 +1,9 @@
 package com.pronectis.mapavivo
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -37,6 +40,7 @@ class StillMap(
     private val handler = Handler(Looper.getMainLooper())
     private val density = context.resources.displayMetrics.density
     private val painter = PinPainter(context)
+    private val clock = ClockPainter(context)
     private val smooth = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val matrix = Matrix()
     private val point = FloatArray(2)
@@ -59,6 +63,7 @@ class StillMap(
     private var walkY = 0f
     private var here: Pair<Double, Double>? = null
     private var ground = 0
+    private lateinit var look: Look
     private var accent = 0
     private var places: List<Place> = emptyList()
     private var missions: List<Mission> = emptyList()
@@ -69,6 +74,7 @@ class StillMap(
     private var picked: Shop? = null
     private var card: RectF? = null
     private var taps = 0
+    private var clockShown: RectF? = null
 
     init {
         MissionStore.migrate(context)
@@ -91,6 +97,11 @@ class StillMap(
             if (needsSheet()) load()
             wake()
         }
+        context.registerReceiver(clockChanges, IntentFilter(Intent.ACTION_TIME_TICK).apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_USER_PRESENT)
+        })
         entryStart = SystemClock.uptimeMillis()
         pingStart = entryStart + ENTRY_MS
         handler.postDelayed(ping, ENTRY_MS)
@@ -103,6 +114,7 @@ class StillMap(
         if (!running) return
         running = false
         ticking = false
+        context.unregisterReceiver(clockChanges)
         compass.stop()
         stopLocation?.invoke()
         stopLocation = null
@@ -139,6 +151,7 @@ class StillMap(
             return
         }
         pick(null)
+        if (clockShown?.contains(x, y) == true && ClockPainter.openAlarms(context)) return
         if (!tappable(sheet)) return
         val inverse = Matrix()
         if (!matrix.invert(inverse)) return
@@ -158,7 +171,7 @@ class StillMap(
     /** Los rubros que están a la vista. */
     private fun types() = prefs.shopGroups().flatMap { g -> g.kinds.flatMap { it.types } }.toSet()
 
-    private fun tappable(sheet: Sheet) = sheet.zoom >= ShopGroup.MIN_ZOOM && Look.of(context, prefs.world).shows(Part.SHOPS)
+    private fun tappable(sheet: Sheet) = sheet.zoom >= ShopGroup.MIN_ZOOM && look.shows(Part.SHOPS)
 
     private val unpick = Runnable { pick(null) }
 
@@ -227,7 +240,7 @@ class StillMap(
     }
 
     private fun refresh() {
-        val look = Look.of(context, prefs.world)
+        look = Look.of(context, prefs.world)
         ground = look.color(Tint.GROUND)
         accent = look.color(Tint.ME)
         here = prefs.lastFix()
@@ -260,6 +273,11 @@ class StillMap(
         }
     }
 
+    /** El sistema avisa cada minuto, si se cambia la hora y al desbloquear. */
+    private val clockChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) { if (prefs.clock) draw() }
+    }
+
     /** Onda de radar sobre tu posición, cada tantos segundos. */
     private val ping = object : Runnable {
         override fun run() {
@@ -280,9 +298,14 @@ class StillMap(
         try {
             canvas.drawColor(ground)
             sheet?.let { drawSheet(canvas, it) }
+            // En el bloqueo no va: ya tiene su propio reloj.
+            val clockArea = if (prefs.clock && (showCredit || !ClockPainter.locked(context))) clock.area(prefs, width, height) else null
+            val top = painter.cardTop(height, clockArea)
+            if (clockArea != null) clock.draw(canvas, prefs, look, width, height)
+            clockShown = clockArea
             val shop = picked
-            card = if (shop != null) painter.drawShop(canvas, shop, here, width, height) else null
-            if (shop == null && prefs.showHud) painter.drawCard(canvas, missions, places, here, width, height)
+            card = if (shop != null) painter.drawShop(canvas, shop, here, width, top) else null
+            if (shop == null && prefs.showHud) painter.drawCard(canvas, missions, places, here, width, top)
             if (showCredit) painter.drawAttribution(canvas, height)
         } finally {
             try { holder.unlockCanvasAndPost(canvas) } catch (_: Exception) { }
@@ -332,7 +355,7 @@ class StillMap(
                 }
                 draw()
             }
-            Prefs.KEY_SHOW_HUD, Prefs.KEY_PARALLAX -> draw()
+            Prefs.KEY_SHOW_HUD, Prefs.KEY_PARALLAX, Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> draw()
             Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_TILT, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
             Prefs.KEY_SHOW_PLACES -> {
                 refresh()

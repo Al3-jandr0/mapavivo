@@ -10,6 +10,9 @@
     <!-- Sin esto, Android 10+ no entrega ubicación al fondo de pantalla cuando la app no está abierta. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
+    <!-- Para abrir las alarmas al tocar el reloj. No se crean alarmas. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
     <!-- Para saber qué pantallas del teléfono permiten elegir un fondo en vivo. -->
     <queries>
         <intent><action android:name="android.service.wallpaper.CHANGE_LIVE_WALLPAPER" /></intent>

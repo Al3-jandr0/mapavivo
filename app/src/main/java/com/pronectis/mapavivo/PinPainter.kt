@@ -172,6 +172,15 @@ class PinPainter(context: Context) {
         canvas.drawText(MapRenderer.ATTRIBUTION, 12f * density, viewH - 58f * density, creditFill)
     }
 
+    /**
+     * Dónde empieza la tarjeta: entre el reloj y la columna de accesos, porque más abajo la tapaban los íconos del
+     * inicio. Si [clock], el reloj del fondo, ocupa ese lugar, va justo debajo.
+     */
+    fun cardTop(viewH: Int, clock: RectF?): Float {
+        val top = viewH * 0.205f
+        return if (clock != null && clock.top < top + 112f * density && clock.bottom + 10f * density > top) clock.bottom + 10f * density else top
+    }
+
     /** Marca el negocio elegido: cuatro arcos alrededor del ícono, como el cursor del mapa de GTA. */
     fun drawPicked(canvas: Canvas, x: Float, y: Float, scale: Float) {
         val r = 21f * density * scale.coerceAtLeast(0.8f)
@@ -184,8 +193,8 @@ class PinPainter(context: Context) {
     }
 
     /** Ficha de un negocio, en el lugar de la tarjeta de misión. Devuelve la zona que se toca. */
-    fun drawShop(canvas: Canvas, shop: Shop, here: Pair<Double, Double>?, viewW: Int, viewH: Int): RectF {
-        val card = RectF(16f * density, viewH * 0.205f, viewW - 16f * density, viewH * 0.205f + 112f * density)
+    fun drawShop(canvas: Canvas, shop: Shop, here: Pair<Double, Double>?, viewW: Int, top: Float): RectF {
+        val card = RectF(16f * density, top, viewW - 16f * density, top + 112f * density)
         val l = card.left + 14f * density
         val r = card.right - 14f * density
         val t = card.top
@@ -209,7 +218,7 @@ class PinPainter(context: Context) {
     }
 
     /** La tarjeta de misión: qué sigue, dónde y a qué distancia o para cuándo. [open] ya viene ordenada. */
-    fun drawCard(canvas: Canvas, open: List<Mission>, places: List<Place>, here: Pair<Double, Double>?, viewW: Int, viewH: Int) {
+    fun drawCard(canvas: Canvas, open: List<Mission>, places: List<Place>, here: Pair<Double, Double>?, viewW: Int, top: Float) {
         val next = open.firstOrNull() ?: return
         val dist = MissionStore.meters(here, next.spot(places))
         val arrived = dist != null && dist <= ARRIVED_M
@@ -218,8 +227,7 @@ class PinPainter(context: Context) {
 
         val l = 16f * density
         val r = viewW - 16f * density
-        // Entre el reloj y la columna de accesos: más abajo la tapaban los íconos del inicio.
-        val t = viewH * 0.205f
+        val t = top
         val h = 88f * density
         val pad = 14f * density
 

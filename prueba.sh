@@ -12,13 +12,25 @@ seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shar
 
 APK=out/app-debug.apk; [ "$MODO" = viejo ] && APK=viejo.apk
 adb root >/dev/null; adb wait-for-device; adb shell settings put global hide_error_dialogs 1; tap "Wait"
-[ "$MODO" = toque ] && sed -i 's#<map>#<map><string name="motion">QUIETO</string><boolean name="parallax" value="false" />#' p.xml; adb install $APK >/dev/null; seed p.xml; adb logcat -c; adb logcat -G 4M
+[ "$MODO" != ver ] && sed -i 's#<map>#<map><string name="motion">QUIETO</string><boolean name="parallax" value="false" />#' p.xml; adb install $APK >/dev/null; seed p.xml; adb logcat -c; adb logcat -G 4M
 adb emu geo fix -58.3645 -34.6085 >/dev/null; adb emu sensor set acceleration 0:6:7.8 >/dev/null; adb emu sensor set magnetic-field 0:22:-20 >/dev/null
 cpu(){ echo "[cpu $1]"; adb shell top -b -n 2 -d 4 | grep mapavivo | tail -1; }
 abrir(){ adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep $1; }
 fijar(){ abrir 5; tap "Usar como fondo"; sleep 2; tap "Elegirlo otra vez (inicio o bloqueo)"; sleep 4; [ -n "$1" ] && shot $1-vista; tap "Set wallpaper"; tap "$2"; adb shell input keyevent HOME; sleep 6; [ -n "$1" ] && shot $1-inicio; echo "pid $(adb shell pidof $P)"; adb shell dumpsys wallpaper | grep mWallpaperComponent | head -1; }
 frente(){ echo "[al frente $1]"; adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"; }
-if [ "$MODO" = toque ]; then
+if [ "$MODO" = reloj ]; then
+ datos(){ adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -oE 'name="(world|zoom|places_json|missions_json|clock[a-z_]*|show_hud)"[^/]{0,160}' ; }
+ baja(){ adb shell input swipe 540 1900 540 900 200; sleep 1; }
+ abrir 12; tap "Ajustes"; baja; shot 00-ajustes; tap "Reloj del inicio"; tap "Mostrar el reloj"; sleep 1; shot 01-reloj; adb shell input keyevent BACK; sleep 1
+ tap "Ajustes"; baja; tap "Copia de seguridad"; shot 02-copia; tap "Guardar una copia"; sleep 4; shot 03-guardar; tap "SAVE"; tap "Save"; sleep 3; shot 04-guardada
+ echo "[antes]"; datos; adb shell "ls /sdcard/Download; cat /sdcard/Download/*.json"
+ adb shell am force-stop $P; sed 's/<string name="places_json">.*<.string>//; s/leonida_noche/vice_neon/' p.xml > q.xml; seed q.xml; echo "[borrado]"; datos
+ abrir 8; tap "Ajustes"; baja; tap "Copia de seguridad"; tap "Recuperar una copia"; sleep 4; shot 05-elegir; tap "~mapa-vivo-copia"; sleep 2; shot 06-confirma; tap "RECUPERAR"; tap "Recuperar"; sleep 4; shot 07-recuperada; echo "[despues]"; datos
+ tap "Usar como fondo"; sleep 6; shot 08-vista; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 18; shot 09-inicio
+ adb shell input keyevent POWER; sleep 2; adb shell input keyevent POWER; sleep 3; shot 10-bloqueo; adb shell wm dismiss-keyguard; sleep 3; shot 11-desbloqueo; sleep 62; shot 12-minuto
+ adb shell input tap 540 200; sleep 5; frente alarmas; shot 13-alarmas
+ adb logcat -d | grep -E "SecurityException|MapaVivo:" | tail
+elif [ "$MODO" = toque ]; then
  abrir 14; shot 00-app; adb shell input tap 320 1060; sleep 3; shot 01-app-ficha; tap "Ver en Google Maps"; sleep 6; frente app; shot 02-app-maps
  abrir 3; tap "Elegir estilo"; shot 03-estilos; adb shell input keyevent BACK; sleep 1; tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen"; adb shell input keyevent HOME; sleep 20; shot 04-inicio
  adb shell input tap 320 1060; sleep 2; shot 05-toque; adb shell input tap 540 712; sleep 8; frente fondo; tap "~kip"; sleep 6; shot 06-maps

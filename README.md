@@ -18,6 +18,9 @@ y cuatro paletas propias inspiradas en GTA VI: *Leonida: Misiones*, *Vice: Atard
 - Tocar un negocio en una parte vacía del inicio muestra su ficha, y desde ahí se abre en Google Maps. Depende de que
   el inicio del teléfono avise los toques al fondo (`COMMAND_TAP`). `ShopFinder` lee la tesela del mapa para saber qué hay ahí.
 
+- Reloj opcional con la semana (`Ajustes > Reloj del inicio`), con altura y tamaño a gusto. No aparece en el bloqueo.
+- Copia de seguridad en un archivo (`Ajustes > Copia de seguridad`). No incluye la última ubicación.
+
 ## Pantalla principal
 
 El mapa ocupa toda la pantalla y es la vista previa del fondo:
@@ -92,6 +95,8 @@ No sirve para publicar en Play Store.
 | `Missions.kt` | Misiones: datos, orden, panel y paso de los datos viejos |
 | `Shops.kt` | Tipos de negocio, sus íconos y la capa del mapa |
 | `ShopFinder.kt` | Qué negocio hay en un punto y su enlace a Google Maps |
+| `ClockPainter.kt` | El reloj del inicio |
+| `Backup.kt` | Copia de seguridad: qué se guarda y cómo se revisa al recuperarla |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
 | `Worlds.kt` | Los 32 mundos, con sus colores |
 | `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |
