@@ -131,7 +131,7 @@ enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKi
             entries.flatMap { it.kinds.asList() }.firstOrNull { it.imageId == id }?.let { Icons(context).shop(it, 27f) }
 
         /** Capa del estilo con los íconos de [groups]; los nombres aparecen recién al acercarse. */
-        fun layer(groups: List<ShopGroup>, font: Any, textColor: String, haloColor: String): JSONObject {
+        fun layer(groups: List<ShopGroup>, font: Any, textColor: String, haloColor: String, names: Boolean): JSONObject {
             val image = JSONArray().put("match").put(JSONArray().put("get").put("subclass"))
             groups.flatMap { it.kinds.asList() }.forEach { image.put(JSONArray(it.types)).put(it.imageId) }
             image.put("")
@@ -142,6 +142,7 @@ enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKi
                  "text-size":11,"text-anchor":"top","text-offset":[0,1.3],"text-optional":true,"text-max-width":8}
                 """,
             ).put("icon-image", image).put("text-font", font)
+            if (!names) layout.put("text-field", "")
             return JSONObject().put("id", "negocios").put("type", "symbol").put("source", "openmaptiles").put("source-layer", "poi")
                 .put("minzoom", 14)
                 .put("filter", JSONArray().put("in").put(JSONArray().put("get").put("subclass"))

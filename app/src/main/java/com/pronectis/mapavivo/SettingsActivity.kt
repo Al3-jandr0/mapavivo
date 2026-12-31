@@ -472,6 +472,14 @@ class SettingsActivity : Activity() {
 
     private fun showShopGroups() = Ui.sheet(this, "Negocios en el mapa", 0.6f, dim = true) { _, box ->
         box.addView(Ui.text(this, "Salen de OpenStreetMap: si falta alguno en tu zona, es que nadie lo cargó todavía. Se ven desde el zoom de barrio.", 13f, Ui.MUTED))
+        box.addView(Switch(this).apply {
+            text = "Mostrar los nombres"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            minHeight = dp(54)
+            isChecked = prefs.shopNames
+            setOnCheckedChangeListener { _, on -> prefs.shopNames = on; onLookChanged() }
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         ShopGroup.entries.forEach { group ->
             box.addView(Switch(this).apply {
                 text = Icons.label(context, Icons(context).shop(group.kinds.first(), 28f), group.title)
@@ -689,6 +697,26 @@ class SettingsActivity : Activity() {
     // --- Aplicar ---
 
     private fun applyWallpaper() {
+        // Con el fondo ya puesto, volver a elegirlo no cambia nada a la vista y parece que el botón no anda.
+        if (WallLog.isSet(this)) {
+            WallLog.add(this, "app: ya estaba puesto")
+            Ui.sheet(this, "Mapa Vivo ya es tu fondo", 0.7f, dim = true) { dialog, box ->
+                box.addView(Ui.text(this, "Los cambios de estilo, lugares y misiones se ven solos en la pantalla de inicio.", 15f, Ui.MUTED))
+                box.addView(Ui.wideButton(this, "Ir a la pantalla de inicio", Ui.PINK, Ui.DARK) {
+                    dialog.dismiss()
+                    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
+                box.addView(Ui.wideButton(this, "Elegirlo otra vez (inicio o bloqueo)", Ui.FIELD, Color.WHITE) { dialog.dismiss(); chooseWallpaper() },
+                    LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+                box.addView(Ui.wideButton(this, "No lo veo en el inicio", Ui.FIELD, Color.WHITE) { dialog.dismiss(); showOtherWays("Probá de otra forma") },
+                    LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+            }
+            return
+        }
+        chooseWallpaper()
+    }
+
+    private fun chooseWallpaper() {
         val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
             .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, MapWallpaperService::class.java))
         if (!openPicker(intent)) showOtherWays()
@@ -720,7 +748,7 @@ class SettingsActivity : Activity() {
         }, 1200)
     }
 
-    private fun showOtherWays() = Ui.sheet(this, "El fondo no quedó puesto", 0.7f, dim = true) { dialog, box ->
+    private fun showOtherWays(title: String = "El fondo no quedó puesto") = Ui.sheet(this, title, 0.7f, dim = true) { dialog, box ->
         box.addView(Ui.text(this, "Probá elegir Mapa Vivo desde otra pantalla del teléfono, en la parte de fondos en vivo o animados.", 15f, Ui.MUTED))
         fun option(label: String, color: Int, textColor: Int, action: () -> Unit) =
             box.addView(Ui.wideButton(this, label, color, textColor) { dialog.dismiss(); action() },
@@ -731,7 +759,7 @@ class SettingsActivity : Activity() {
         option("Abrir los fondos del teléfono", Ui.FIELD, Color.WHITE) {
             if (!openPicker(Intent(Intent.ACTION_SET_WALLPAPER))) toast("Este teléfono no tiene esa pantalla.")
         }
-        option("Intentar de nuevo", Ui.FIELD, Color.WHITE) { applyWallpaper() }
+        option("Intentar de nuevo", Ui.FIELD, Color.WHITE) { chooseWallpaper() }
         option("Ver el diagnóstico", Ui.FIELD, Color.WHITE) { showReport() }
     }
 

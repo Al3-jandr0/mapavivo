@@ -46,6 +46,11 @@ class Prefs(context: Context) {
             .putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
     }
 
+    /** Nombre debajo de cada negocio, de cerca. Apagado quedan solo los íconos. */
+    var shopNames: Boolean
+        get() = sp.getBoolean(KEY_SHOP_NAMES, true)
+        set(v) = sp.edit().putBoolean(KEY_SHOP_NAMES, v).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
+
     var tilt3d: Boolean
         get() = sp.getBoolean(KEY_TILT, false)
         set(v) = sp.edit().putBoolean(KEY_TILT, v).apply()
@@ -98,6 +103,7 @@ class Prefs(context: Context) {
         const val KEY_MISSIONS = "missions_json"
         /** Cambia cada vez que se agrega, cumple o borra una misión. */
         const val KEY_MISSIONS_REV = "missions_rev"
+        private const val KEY_SHOP_NAMES = "shop_names"
         private const val KEY_SHOPS_OFF = "shops_off"
         const val KEY_SHOW_PLACES = "show_places"
         const val KEY_SHOW_HUD = "show_hud"

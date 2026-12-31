@@ -16,10 +16,10 @@ adb install $APK >/dev/null; seed p.xml; adb logcat -c; adb logcat -G 4M
 adb emu geo fix -58.3645 -34.6085 >/dev/null; adb emu sensor set acceleration 0:6:7.8 >/dev/null; adb emu sensor set magnetic-field 0:22:-20 >/dev/null
 cpu(){ echo "[cpu $1]"; adb shell top -b -n 2 -d 4 | grep mapavivo | tail -1; }
 abrir(){ adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep $1; }
-fijar(){ abrir 5; tap "Usar como fondo"; sleep 5; [ -n "$1" ] && shot $1-vista; tap "Set wallpaper"; tap "$2"; adb shell input keyevent HOME; sleep 6; [ -n "$1" ] && shot $1-inicio; echo "pid $(adb shell pidof $P)"; adb shell dumpsys wallpaper | grep mWallpaperComponent | head -1; }
+fijar(){ abrir 5; tap "Usar como fondo"; sleep 2; tap "Elegirlo otra vez (inicio o bloqueo)"; sleep 4; [ -n "$1" ] && shot $1-vista; tap "Set wallpaper"; tap "$2"; adb shell input keyevent HOME; sleep 6; [ -n "$1" ] && shot $1-inicio; echo "pid $(adb shell pidof $P)"; adb shell dumpsys wallpaper | grep mWallpaperComponent | head -1; }
 if [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; adb shell input keyevent BACK; sleep 4; shot 01-nopuesto; tap "Ver la lista de fondos en vivo"; sleep 4; shot 02-lista; adb shell input keyevent BACK; sleep 3; tap "Abrir los fondos del teléfono"; sleep 5; shot 03-fondos; adb shell am force-stop com.android.wallpaper; abrir 3; adb shell input keyevent BACK; sleep 1
- abrir 5; tap "Usar como fondo"; sleep 5; tap "Set wallpaper"; tap "Home screen and lock screen"; sleep 4; shot 04-volver; abrir 4; tap "Ajustes"; tap "Diagnóstico del fondo"; sleep 1; shot 05-diagnostico; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
+ abrir 5; tap "Usar como fondo"; sleep 5; tap "Set wallpaper"; tap "Home screen and lock screen"; sleep 4; shot 04-volver; tap "Usar como fondo"; shot 04b-yapuesto; adb shell input keyevent BACK; sleep 1; tap "Ajustes"; tap "Negocios en el mapa"; tap "Mostrar los nombres"; adb shell input keyevent BACK; sleep 5; shot 04c-sinnombres; tap "Ajustes"; tap "Diagnóstico del fondo"; sleep 1; shot 05-diagnostico; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
 else
  for n in 1 2 3 4; do fijar "" "Home screen"; done; fijar 01 "Home screen and lock screen"
 fi
