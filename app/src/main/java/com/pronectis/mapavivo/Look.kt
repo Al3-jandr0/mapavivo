@@ -70,7 +70,7 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
         val groups = Prefs(context).shopGroups()
         if (shows(Part.SHOPS) && groups.isNotEmpty()) {
             val halo = if (android.graphics.Color.luminance(color(Tint.TEXT)) > 0.4f) "#14151a" else "#ffffff"
-            layers.put(ShopGroup.layer(groups, font ?: JSONArray().put("Noto Sans Regular"), css(color(Tint.TEXT)), halo))
+            layers.put(ShopGroup.layer(groups, font ?: JSONArray().put("Noto Sans Regular"), css(color(Tint.TEXT)), halo, Prefs(context).shopNames))
         }
         return style.put("layers", layers).toString()
     }
