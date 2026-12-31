@@ -74,7 +74,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
                 setAllGesturesEnabled(false)
             }
             m.addOnCameraMoveListener { marks.invalidate() }
-            m.setStyle(MapRenderer.styleFor(context, prefs.world))
+            m.setStyle(MapRenderer.styleFor(context, prefs.world)) { WallLog.add(context, "mapa en vivo: estilo listo") }
             refresh()
             wake()
         }

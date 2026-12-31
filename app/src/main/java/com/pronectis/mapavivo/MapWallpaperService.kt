@@ -37,6 +37,7 @@ class MapWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             setOffsetNotificationsEnabled(true)
+            log("creado")
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -45,6 +46,7 @@ class MapWallpaperService : WallpaperService() {
             if (now == opened && (stage != null || still != null)) return
             close()
             opened = now
+            log("superficie ${width}x$height válida=${holder.surface.isValid}")
             open(holder, width, height)
         }
 
@@ -54,11 +56,13 @@ class MapWallpaperService : WallpaperService() {
         }
 
         override fun onDestroy() {
+            log("cerrado")
             close()
             super.onDestroy()
         }
 
         override fun onVisibilityChanged(isVisible: Boolean) {
+            if (visible != isVisible) log(if (isVisible) "visible" else "oculto")
             visible = isVisible
             stage?.map?.run { if (isVisible) start() else stop() }
             still?.run { if (isVisible) start() else stop() }
@@ -87,13 +91,18 @@ class MapWallpaperService : WallpaperService() {
                     it.map.setPage(page)
                     if (visible) it.map.start()
                 }
+                log("mapa en vivo abierto")
             } catch (e: Exception) {
                 Log.e("MapaVivo", "No se pudo abrir el mapa en vivo", e)
+                log("falló: $e")
                 close()
                 LiveGuard.failed(this@MapWallpaperService, e)
                 openStill(holder, width, height)
             }
         }
+
+        private fun log(step: String) =
+            WallLog.add(this@MapWallpaperService, "${if (isPreview) "vista previa" else "fondo"} ${hashCode() and 0xfff}: $step")
 
         private fun openStill(holder: SurfaceHolder, width: Int, height: Int) {
             still = StillMap(this@MapWallpaperService, holder, width, height, isPreview).also { if (visible) it.start() }

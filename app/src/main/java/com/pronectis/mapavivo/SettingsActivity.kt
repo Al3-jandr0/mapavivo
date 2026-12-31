@@ -689,17 +689,50 @@ class SettingsActivity : Activity() {
     // --- Aplicar ---
 
     private fun applyWallpaper() {
-        val component = ComponentName(this, MapWallpaperService::class.java)
-        try {
-            startActivity(Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, component))
-        } catch (_: Exception) {
-            try {
-                startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
-            } catch (_: Exception) {
-                toast("Este teléfono no permite fondos animados.")
-            }
+        val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+            .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, MapWallpaperService::class.java))
+        if (!openPicker(intent)) showOtherWays()
+    }
+
+    /** Abre una pantalla del sistema para elegir el fondo; al volver se revisa si quedó puesto. */
+    private fun openPicker(intent: Intent): Boolean = try {
+        val screen = intent.resolveActivity(packageManager)?.flattenToShortString()
+        WallLog.add(this, "app: abro ${intent.action?.substringAfterLast('.')} → ${screen ?: "sin resolver"}")
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQ_WALLPAPER)
+        true
+    } catch (e: Exception) {
+        WallLog.add(this, "app: no abrió, $e")
+        false
+    }
+
+    @Deprecated("La versión nueva exige AndroidX.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_WALLPAPER) return
+        // El sistema tarda un momento en registrar el cambio.
+        window.decorView.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            val set = WallLog.isSet(this)
+            WallLog.add(this, "app: volvió con $resultCode, puesto=$set")
+            if (set) toast("Mapa Vivo es tu fondo") else showOtherWays()
+        }, 1200)
+    }
+
+    private fun showOtherWays() = Ui.sheet(this, "El fondo no quedó puesto", 0.7f, dim = true) { dialog, box ->
+        box.addView(Ui.text(this, "Probá elegir Mapa Vivo desde otra pantalla del teléfono, en la parte de fondos en vivo o animados.", 15f, Ui.MUTED))
+        fun option(label: String, color: Int, textColor: Int, action: () -> Unit) =
+            box.addView(Ui.wideButton(this, label, color, textColor) { dialog.dismiss(); action() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+        option("Ver la lista de fondos en vivo", Ui.PINK, Ui.DARK) {
+            if (!openPicker(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))) toast("Este teléfono no tiene esa pantalla.")
         }
+        option("Abrir los fondos del teléfono", Ui.FIELD, Color.WHITE) {
+            if (!openPicker(Intent(Intent.ACTION_SET_WALLPAPER))) toast("Este teléfono no tiene esa pantalla.")
+        }
+        option("Intentar de nuevo", Ui.FIELD, Color.WHITE) { applyWallpaper() }
+        option("Ver el diagnóstico", Ui.FIELD, Color.WHITE) { showReport() }
     }
 
     // --- Ciclo de vida (el MapView necesita que se le avise de cada paso) ---
@@ -760,6 +793,7 @@ class SettingsActivity : Activity() {
     companion object {
         private const val REQ_FOREGROUND = 1
         private const val REQ_BACKGROUND = 2
+        const val REQ_WALLPAPER = 3
         private const val MIN_ZOOM = 12.0
         private const val MAX_ZOOM = 18.0
     }
