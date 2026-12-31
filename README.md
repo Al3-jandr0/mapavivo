@@ -6,14 +6,14 @@ y cuatro paletas propias inspiradas en GTA VI: *Leonida: Misiones*, *Vice: Atard
 
 ## Cómo funciona
 
-- El fondo es un mapa en vivo: sigue tu ubicación y gira según hacia dónde apunta el celular.
+- El fondo sigue tu ubicación y se mece al mover el celular, siempre con el norte arriba.
 - Solo trabaja mientras se ve. Con otra app adelante o la pantalla apagada se apagan el mapa, la brújula
   y la ubicación. A la vista, dibuja solo si algo se movió, con un tope de 30 cuadros por segundo.
-- Paralaje opcional: el mapa es un 35 % más ancho que la pantalla y se desplaza al pasar de una
+- Paralaje opcional: el mapa es más ancho que la pantalla y se desplaza al pasar de una
   pantalla de inicio a otra.
 - Si no hay permiso de ubicación, usa la última zona guardada (o el Obelisco de Buenos Aires).
-- Un fondo de pantalla no puede contener vistas, así que `MapWallpaperService` crea una pantalla virtual
-  sobre su superficie y muestra ahí `LiveMap`, que es una vista común y se puede reusar en otra pantalla.
+- `StillMap` pide a MapLibre un mapa más grande que la pantalla y lo mueve sobre la superficie del fondo. No usa
+  un MapView en una pantalla virtual: en Android 16 eso congelaba la app y el sistema.
 
 ## Pantalla principal
 
@@ -72,7 +72,7 @@ No sirve para publicar en Play Store.
 
 | Archivo | Qué hace |
 |---|---|
-| `MapWallpaperService.kt` | El fondo de pantalla: abre la pantalla virtual y avisa cuándo se ve |
+| `MapWallpaperService.kt` | El fondo de pantalla: le da la superficie a `StillMap` y avisa cuándo se ve |
 | `StillMap.kt` | El motor del fondo: mapa dibujado aparte, movimiento, seguimiento y ajustes |
 | `Sway.kt` | El vaivén al mover el celular |
 | `Icons.kt` | Íconos en cuadraditos de negocios y lugares |
