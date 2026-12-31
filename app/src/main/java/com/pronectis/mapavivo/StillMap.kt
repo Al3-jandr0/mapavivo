@@ -145,27 +145,21 @@ class StillMap(
         inverse.mapPoints(at)
         val spot = sheet.render.at(at[0], at[1])
         val turn = ++taps
+        android.util.Log.i("MapaVivo", "PRUEBA toque $x,$y")
         ShopFinder.near(context, spot.latitude, spot.longitude) { shops ->
-            if (turn != taps || this.sheet !== sheet) return@near
-            pick(visible(sheet, shops ?: return@near).filter { (_, p) -> hypot(p.x - at[0], p.y - at[1]) < TAP_DP * density }
-                .minByOrNull { (_, p) -> hypot(p.x - at[0], p.y - at[1]) }?.first)
+            if (turn != taps || this.sheet !== sheet || shops == null) return@near
+            val close = shops.filter { it.subclass in types() }.map { it to sheet.render.pixel(it.lat, it.lon) }
+                .filter { (_, p) -> hypot(p.x - at[0], p.y - at[1]) < TAP_DP * density }
+            // Si dos se pisan, se ve el más importante: gana salvo que el toque esté claramente sobre el otro.
+            pick(close.minByOrNull { (shop, p) -> hypot(p.x - at[0], p.y - at[1]) / density + shop.rank * RANK_DP }?.first)
+            android.util.Log.i("MapaVivo", "PRUEBA ${shops.size} cerca=${close.map { (s, p) -> "${s.name}/${s.subclass}/${s.rank}/${hypot(p.x - at[0], p.y - at[1])}" }} todos=${shops.map { it to sheet.render.pixel(it.lat, it.lon) }.sortedBy { (_, p) -> hypot(p.x - at[0], p.y - at[1]) }.take(4).map { (s, p) -> "${s.name}/${s.subclass}/${s.rank}/${p.x},${p.y}" }} at=${at[0]},${at[1]} img=${sheet.image.width}")
         }
     }
+
+    /** Los rubros que están a la vista. */
+    private fun types() = prefs.shopGroups().flatMap { g -> g.kinds.flatMap { it.types } }.toSet()
 
     private fun tappable(sheet: Sheet) = sheet.zoom >= ShopGroup.MIN_ZOOM && Look.of(context, prefs.world).shows(Part.SHOPS)
-
-    /** Los negocios que se llegan a ver: MapLibre dibuja primero los más importantes y saltea los que se pisan. */
-    private fun visible(sheet: Sheet, shops: List<Shop>): List<Pair<Shop, PointF>> {
-        val types = prefs.shopGroups().flatMap { g -> g.kinds.flatMap { it.types } }.toSet()
-        val side = (ShopGroup.ICON_DP * ShopGroup.iconScale(sheet.zoom) + 2f) * density
-        val shown = mutableListOf<Pair<Shop, PointF>>()
-        shops.filter { it.subclass in types }.sortedBy { it.rank }.forEach { shop ->
-            val p = sheet.render.pixel(shop.lat, shop.lon)
-            if (p.x !in 0f..sheet.image.width.toFloat() || p.y !in 0f..sheet.image.height.toFloat()) return@forEach
-            if (shown.none { (_, q) -> abs(q.x - p.x) < side && abs(q.y - p.y) < side }) shown += shop to p
-        }
-        return shown
-    }
 
     private val unpick = Runnable { pick(null) }
 
@@ -367,6 +361,8 @@ class StillMap(
         const val PING_FRAME_MS = 40L
         const val RETRY_MS = 8000L
         const val TAP_DP = 24f
+        /** Cuánto pesa la importancia de un negocio frente a la distancia al toque. */
+        const val RANK_DP = 0.1f
         const val CARD_MS = 15_000L
     }
 }
