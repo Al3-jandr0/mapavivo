@@ -268,7 +268,7 @@ class SettingsActivity : Activity() {
         prefs.world = world
         map?.setStyle(MapRenderer.styleFor(this, world))
         goEdgeToEdge()
-        overlay.invalidate()
+        refreshOverlay()
     }
 
     private fun setTilt(on: Boolean) {
@@ -288,6 +288,7 @@ class SettingsActivity : Activity() {
     private fun refreshOverlay() {
         overlay.places = if (prefs.showPlaces) PlaceStore.all(this) else emptyList()
         overlay.fix = prefs.lastFix()
+        overlay.accent = look().color(Tint.ME)
         overlay.invalidate()
     }
 
@@ -470,26 +471,8 @@ class SettingsActivity : Activity() {
 
             toggle("Mostrar mis lugares", prefs.showPlaces) { prefs.showPlaces = it; refreshOverlay() }
             toggle("Tarjeta de misión al desbloquear", prefs.showHud) { prefs.showHud = it }
+            toggle("Girar el fondo con la brújula", prefs.rotate) { prefs.rotate = it }
             toggle("Mover el mapa al cambiar de pantalla", prefs.parallax) { prefs.parallax = it }
-
-            box.addView(Ui.text(this, "Actualizar el mapa como máximo cada", 13f, Ui.MUTED).apply { setPadding(0, dp(12), 0, dp(8)) })
-            val options = listOf(15 to "15 min", 30 to "30 min", 60 to "1 h", 180 to "3 h")
-            val row = LinearLayout(this)
-            fun paint() = options.forEachIndexed { i, (minutes, _) ->
-                val on = minutes == prefs.refreshMinutes
-                (row.getChildAt(i) as TextView).apply {
-                    background = Ui.pressable(if (on) Ui.LIGHT else Ui.FIELD, dp(22).toFloat())
-                    setTextColor(if (on) Ui.DARK else Color.WHITE)
-                }
-            }
-            options.forEach { (minutes, label) ->
-                row.addView(Ui.text(this, label, 14f).apply {
-                    gravity = Gravity.CENTER
-                    setOnClickListener { prefs.refreshMinutes = minutes; paint() }
-                }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(6) })
-            }
-            paint()
-            box.addView(row)
 
             box.addView(Ui.wideButton(this, "Personalizar el estilo", Ui.FIELD, Color.WHITE) {
                 dialog.dismiss()
@@ -642,28 +625,6 @@ class SettingsActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         mapView.onSaveInstanceState(outState)
-    }
-
-    /** Dibuja tu posición y tus lugares sobre el mapa en movimiento, igual que en el fondo. */
-    private inner class MapOverlay(context: Context) : View(context) {
-        var map: MapLibreMap? = null
-        var places: List<Place> = emptyList()
-        var fix: Pair<Double, Double>? = null
-        private val painter = PinPainter(resources.displayMetrics.density)
-
-        override fun onDraw(canvas: Canvas) {
-            val projection = map?.projection ?: return
-            val pins = places.map { p ->
-                val at = projection.toScreenLocation(LatLng(p.lat, p.lon))
-                Pin(p.name, p.kind, p.note, p.priority, p.lat, p.lon, at.x, at.y)
-            }
-            val here = fix
-            painter.drawPins(canvas, pins, 0f, 0f, 1f, width, height, here?.let { painter.nearest(pins, it.first, it.second) })
-            if (here != null) {
-                val at = projection.toScreenLocation(LatLng(here.first, here.second))
-                painter.drawMarker(canvas, at.x, at.y, look().color(Tint.ME))
-            }
-        }
     }
 
     /** Mira para ubicar un lugar: círculo con cruz del color del mundo elegido. */

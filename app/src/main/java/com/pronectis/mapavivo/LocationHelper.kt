@@ -7,11 +7,34 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Handler
 import android.os.Looper
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 
 object LocationHelper {
+
+    /** Sigue la ubicación hasta que se llama a la función que devuelve (null si no hay permiso). */
+    @SuppressLint("MissingPermission")
+    fun watch(context: Context, moved: (Location) -> Unit): (() -> Unit)? {
+        if (!hasPermission(context)) return null
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        val callback = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) { result.lastLocation?.let(moved) }
+        }
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 4_000)
+            .setMinUpdateDistanceMeters(3f)
+            .build()
+        return try {
+            client.requestLocationUpdates(request, callback, Looper.getMainLooper())
+            val stop: () -> Unit = { client.removeLocationUpdates(callback) }
+            stop
+        } catch (_: SecurityException) {
+            null
+        }
+    }
 
     fun hasPermission(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||

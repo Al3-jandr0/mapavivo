@@ -12,16 +12,16 @@ seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shar
 adb shell settings put global hide_error_dialogs 1; tap "Wait"
 adb install out/app-debug.apk; seed p.xml; adb logcat -c
 adb shell am start -W -n $P/.SettingsActivity; sleep 20; shot 01-misiones
-tap "Inclinar el mapa"; sleep 6; shot 02-3d
-tap "Elegir estilo"; tap "VICE: ATARDECER"; sleep 6; shot 03-atardecer-3d; tap "VICE: NEÓN"; sleep 6; shot 04-neon-3d; tap "LEONIDA: PLAYA"; sleep 6; shot 05-playa-3d
-tap "LEONIDA: MISIONES"; tap "Personalizar este estilo"; shot 06-editor
-tap "Parques"; tap "Calles"; sleep 5; shot 07-sin-parques; tap "Calles"
-adb shell input swipe 540 2100 540 1500 400; sleep 1; adb shell input swipe 540 2100 540 1500 400; sleep 1; shot 08-tamanos
-adb shell input swipe 540 2100 540 1500 400; sleep 1; tap "Color: Edificios"; shot 09-color
-tap "#ff7eb6"; sleep 5; shot 10-edificios-rosa
-adb shell input swipe 540 2150 540 1500 400; sleep 1; tap "Listo"; sleep 2; shot 11-vuelta; adb shell input keyevent BACK; sleep 1
-shot 12-app; tap "Usar como fondo"; sleep 9; shot 13-previa; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 9; shot 14-fondo
-adb shell "run-as com.pronectis.mapavivo cat shared_prefs/mapa_vivo.xml" | grep tweaks
-adb logcat -d | grep -E "FATAL|MapaVivo|AndroidRuntime: |Mbgl .*(E|W)" | tail -200 > out/log.txt
-grep -c "FATAL EXCEPTION" out/log.txt
+rot(){ adb emu physicalmodel set rotation $1; sleep 5; }
+sens(){ echo "[$1] sensores:"; adb shell dumpsys sensorservice | grep -iE "mapavivo" | head -4; echo "[$1] ubicacion:"; adb shell dumpsys location | grep -iE "mapavivo" | grep -iE "request|active" | head -3; echo "[$1] cpu:"; adb shell top -b -n 1 -d 3 | grep mapavivo | head -2; }
+tap "Inclinar el mapa"; sleep 4
+tap "Usar como fondo"; sleep 10; shot 02-previa; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 10; shot 03-inicio
+rot 0:0:90; shot 04-giro90; rot 0:0:180; shot 05-giro180; rot -45:0:0; shot 06-parado; sens visible; sleep 6; sens quieto
+adb emu geo fix -58.3645 -34.6040; sleep 9; shot 07-movido
+adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 13; sens tapado
+adb shell input keyevent HOME; sleep 2; shot 08-vuelta
+adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; sleep 4; shot 09-bloqueo; adb shell wm dismiss-keyguard; sleep 3; shot 10-desbloqueado
+adb shell am start -n $P/.SettingsActivity >/dev/null; sleep 6; tap "Elegir estilo"; tap "VICE: NEÓN"; sleep 3; adb shell input keyevent BACK; tap "Ajustes"; shot 11-ajustes; adb shell input keyevent HOME; sleep 6; shot 12-neon
+adb logcat -d | grep -E "FATAL|MapaVivo|AndroidRuntime: |Mbgl .*(E|W)" | grep -v uiautomator | tail -100 > out/log.txt
+grep -c "FATAL EXCEPTION" out/log.txt; grep -A12 "FATAL EXC\|MapaVivo" out/log.txt | head -40; adb shell dumpsys wallpaper | grep "mWallpaperComponent"
 true

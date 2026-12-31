@@ -44,9 +44,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_SHOW_HUD, true)
         set(v) = sp.edit().putBoolean(KEY_SHOW_HUD, v).apply()
 
-    var refreshMinutes: Int
-        get() = sp.getInt(KEY_REFRESH, 30)
-        set(v) = sp.edit().putInt(KEY_REFRESH, v).apply()
+    /** El mapa del fondo gira según hacia dónde apunta el celular. */
+    var rotate: Boolean
+        get() = sp.getBoolean(KEY_ROTATE, true)
+        set(v) = sp.edit().putBoolean(KEY_ROTATE, v).apply()
 
     /** Última ubicación conocida; sirve si no hay permiso o el GPS no responde. */
     fun lastFix(): Pair<Double, Double>? {
@@ -62,34 +63,21 @@ class Prefs(context: Context) {
             .apply()
     }
 
-    /** Cambia cuando cambia algo que obliga a volver a dibujar el mapa. */
-    fun styleKey() = "${world.file}|$zoom|$tilt3d|$parallax|${sp.getLong(KEY_PLACES_REV, 0)}|${sp.getLong(KEY_TWEAKS_REV, 0)}"
-
-    /** La configuración lo incrementa para pedir un redibujado inmediato. */
-    fun requestRedraw() = sp.edit().putLong(KEY_NONCE, System.nanoTime()).apply()
-
     companion object {
         const val KEY_WORLD = "world"
         const val KEY_ZOOM = "zoom"
         const val KEY_TILT = "tilt3d"
         const val KEY_PARALLAX = "parallax"
-        const val KEY_REFRESH = "refresh_minutes"
+        const val KEY_ROTATE = "rotate"
         private const val KEY_TWEAKS = "tweaks_"
         /** Cambia cada vez que se retoca un estilo. */
         const val KEY_TWEAKS_REV = "tweaks_rev"
-        const val KEY_NONCE = "redraw_nonce"
         const val KEY_SHOW_PLACES = "show_places"
         const val KEY_SHOW_HUD = "show_hud"
         /** Cambia cada vez que se agrega o borra un lugar. */
         const val KEY_PLACES_REV = "places_rev"
         private const val KEY_LAT = "last_lat"
         private const val KEY_LON = "last_lon"
-
-        /** Ajustes que, al cambiar, piden un mapa nuevo. */
-        val RENDER_KEYS = setOf(KEY_WORLD, KEY_ZOOM, KEY_TILT, KEY_PARALLAX, KEY_NONCE, KEY_PLACES_REV, KEY_TWEAKS_REV)
-
-        /** Ajustes que solo piden volver a pintar la imagen que ya hay. */
-        val DRAW_KEYS = setOf(KEY_SHOW_PLACES, KEY_SHOW_HUD)
 
         /** Si nunca hubo ubicación: el Obelisco, Buenos Aires. */
         const val DEFAULT_LAT = -34.6037

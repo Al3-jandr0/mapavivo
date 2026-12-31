@@ -6,15 +6,14 @@ y cuatro paletas propias inspiradas en GTA VI: *Leonida: Misiones*, *Vice: Atard
 
 ## Cómo funciona
 
-- No dibuja el mapa en vivo, para no gastar batería. Cuando el fondo se vuelve visible
-  (al desbloquear o volver al inicio), revisa si te moviste más de 120 m o si la imagen
-  tiene más tiempo que el elegido. Solo en ese caso pide la ubicación y genera un mapa nuevo con
-  `MapSnapshotter` de MapLibre.
-- Entre revisiones pasan al menos 2 minutos. La última imagen queda guardada, así que al reiniciar
-  el teléfono el fondo aparece al instante.
+- El fondo es un mapa en vivo: sigue tu ubicación y gira según hacia dónde apunta el celular.
+- Solo trabaja mientras se ve. Con otra app adelante o la pantalla apagada se apagan el mapa, la brújula
+  y la ubicación. A la vista, dibuja solo si algo se movió, con un tope de 30 cuadros por segundo.
 - Paralaje opcional: el mapa es un 35 % más ancho que la pantalla y se desplaza al pasar de una
   pantalla de inicio a otra.
 - Si no hay permiso de ubicación, usa la última zona guardada (o el Obelisco de Buenos Aires).
+- Un fondo de pantalla no puede contener vistas, así que `MapWallpaperService` crea una pantalla virtual
+  sobre su superficie y muestra ahí `LiveMap`, que es una vista común y se puede reusar en otra pantalla.
 
 ## Pantalla principal
 
@@ -76,7 +75,10 @@ No sirve para publicar en Play Store.
 
 | Archivo | Qué hace |
 |---|---|
-| `MapWallpaperService.kt` | El fondo de pantalla: decide cuándo redibujar, pinta el mapa, tu posición y la atribución |
+| `MapWallpaperService.kt` | El fondo de pantalla: abre la pantalla virtual y avisa cuándo se ve |
+| `LiveMap.kt` | El mapa en vivo: cámara, seguimiento, giro y ajustes |
+| `Compass.kt` | Hacia dónde apunta el celular |
+| `MapOverlay.kt` | Tu posición y tus lugares sobre un mapa en movimiento |
 | `MapRenderer.kt` | Genera la imagen del mapa con MapLibre y sirve las fuentes incluidas |
 | `LocationHelper.kt` | Pide la ubicación con consumo balanceado y un límite de tiempo |
 | `SettingsActivity.kt` | Pantalla principal: mapa a pantalla completa, botones y paneles |
@@ -91,7 +93,6 @@ No sirve para publicar en Play Store.
 
 ## Ideas para seguir
 
-- Usar `WorkManager` con geovallas para redibujar aunque no mires la pantalla.
 - Mostrar la ruta activa de Waypoint encima del mapa.
 - Cambiar de mundo según la hora (por ejemplo, Night City de noche).
 
