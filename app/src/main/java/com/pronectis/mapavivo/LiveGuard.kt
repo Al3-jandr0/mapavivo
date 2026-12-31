@@ -71,6 +71,7 @@ object LiveGuard {
         appendLine("Mapa Vivo ${info.versionName}")
         appendLine("${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})")
         appendLine("Mapa en vivo: ${if (isBlocked(context)) "apagado por una falla" else "activo"}")
+        appendLine(WallLog.state(context))
         Prefs(context).sp.getString(KEY_ERROR, null)?.let { appendLine(it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) exits(context).forEach { exit ->
             val date = SimpleDateFormat("dd/MM HH:mm:ss", Locale.ROOT).format(Date(exit.timestamp))
@@ -81,6 +82,7 @@ object LiveGuard {
             }
         }
         CrashLog.last(context)?.let { appendLine(it) }
+        WallLog.lines(context).forEach { appendLine(it) }
     }
 }
 

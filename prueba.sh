@@ -18,9 +18,8 @@ cpu(){ echo "[cpu $1]"; adb shell top -b -n 2 -d 4 | grep mapavivo | tail -1; }
 abrir(){ adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep $1; }
 fijar(){ abrir 5; tap "Usar como fondo"; sleep 5; [ -n "$1" ] && shot $1-vista; tap "Set wallpaper"; tap "$2"; adb shell input keyevent HOME; sleep 6; [ -n "$1" ] && shot $1-inicio; echo "pid $(adb shell pidof $P)"; adb shell dumpsys wallpaper | grep mWallpaperComponent | head -1; }
 if [ "$MODO" = ver ]; then
- abrir 12; fijar 01 "Home screen and lock screen"; sleep 10; cpu quieto
- adb shell screenrecord --time-limit 14 --size 540x1200 --bit-rate 3000000 /sdcard/v.mp4 & sleep 4; adb emu sensor set acceleration 6:5:5.5 >/dev/null; sleep 5; adb emu sensor set acceleration -4:6:6.6 >/dev/null; wait; sleep 1; adb pull /sdcard/v.mp4 out/v.mp4 >/dev/null
- adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; sleep 1; shot 11-bloqueo; adb shell dumpsys window | grep -iE "isKeyguardShowing|mDreamingLockscreen" | head -2
+ abrir 12; tap "Usar como fondo"; sleep 5; adb shell input keyevent BACK; sleep 4; shot 01-nopuesto; tap "Ver la lista de fondos en vivo"; sleep 4; shot 02-lista; adb shell input keyevent BACK; sleep 3; tap "Abrir los fondos del teléfono"; sleep 5; shot 03-fondos; adb shell am force-stop com.android.wallpaper; abrir 3; adb shell input keyevent BACK; sleep 1
+ abrir 5; tap "Usar como fondo"; sleep 5; tap "Set wallpaper"; tap "Home screen and lock screen"; sleep 4; shot 04-volver; abrir 4; tap "Ajustes"; tap "Diagnóstico del fondo"; sleep 1; shot 05-diagnostico; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
 else
  for n in 1 2 3 4; do fijar "" "Home screen"; done; fijar 01 "Home screen and lock screen"
 fi
