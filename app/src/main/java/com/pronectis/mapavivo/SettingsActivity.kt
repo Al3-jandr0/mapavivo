@@ -54,6 +54,7 @@ class SettingsActivity : Activity() {
     private lateinit var searchBox: EditText
     private lateinit var permissionChip: TextView
     private lateinit var tiltButton: TextView
+    private lateinit var credit: TextView
 
     private var map: MapLibreMap? = null
     private var photo: MapSnapshotter? = null
@@ -61,6 +62,7 @@ class SettingsActivity : Activity() {
     private var placing = false
 
     private fun dp(value: Int) = Ui.dp(this, value)
+    private fun look() = Look.of(this, prefs.world)
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,7 +81,7 @@ class SettingsActivity : Activity() {
 
     private fun buildScreen(): View {
         val root = FrameLayout(this)
-        root.setBackgroundColor(prefs.world.ground)
+        root.setBackgroundColor(look().color(Tint.GROUND))
         root.addView(mapView, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         root.addView(overlay, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         crosshair = CrosshairView(this).apply { visibility = View.GONE }
@@ -111,7 +113,7 @@ class SettingsActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun goEdgeToEdge() {
         // Sobre un mapa claro, los íconos del teléfono van oscuros para que se lean.
-        val icons = if (Color.luminance(prefs.world.ground) > 0.35f)
+        val icons = if (Color.luminance(look().color(Tint.GROUND)) > 0.35f)
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or icons
@@ -121,7 +123,7 @@ class SettingsActivity : Activity() {
         fun circle(gravity: Int) = FrameLayout.LayoutParams(dp(56), dp(56), gravity)
         parent.addView(Ui.roundButton(this, R.drawable.ic_menu, "Ajustes") { showSettings() }, circle(Gravity.TOP or Gravity.START))
         parent.addView(Ui.roundButton(this, R.drawable.ic_shuffle, "Estilo al azar") {
-            setWorld((World.entries - prefs.world).random())
+            setWorld(World.entries.filter { it.isGta6 && it != prefs.world }.random())
             toast(prefs.world.title)
         }, circle(Gravity.TOP or Gravity.END))
 
@@ -173,10 +175,11 @@ class SettingsActivity : Activity() {
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_place, "Agregar lugar") { setPlacing(true) },
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_camera, "Guardar imagen") { savePhoto() },
             ), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
-            addView(Ui.text(this@SettingsActivity, MapRenderer.ATTRIBUTION, 10f).apply {
+            credit = Ui.text(this@SettingsActivity, MapRenderer.ATTRIBUTION, 10f).apply {
                 setPadding(dp(10), dp(3), dp(10), dp(3))
                 background = Ui.rounded(Color.argb(150, 23, 24, 28), dp(10).toFloat())
-            }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = dp(12); gravity = Gravity.CENTER_HORIZONTAL })
+            }
+            addView(credit, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = dp(12); gravity = Gravity.CENTER_HORIZONTAL })
         }
         parent.clipChildren = false
         parent.addView(rows, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
@@ -229,7 +232,7 @@ class SettingsActivity : Activity() {
         overlay.map = m
         m.uiSettings.apply {
             isLogoEnabled = false
-            isAttributionEnabled = false // La atribución está siempre a la vista, debajo de los botones.
+            isAttributionEnabled = false // Se muestra [credit], debajo de los botones.
             isCompassEnabled = false
             isRotateGesturesEnabled = false
             isTiltGesturesEnabled = false
@@ -253,6 +256,7 @@ class SettingsActivity : Activity() {
             m.animateCamera(CameraUpdateFactory.newLatLng(point))
             true
         }
+        credit.animate().alpha(0f).setStartDelay(8_000).setDuration(600)
         refreshOverlay()
         updateFix()
     }
@@ -410,9 +414,15 @@ class SettingsActivity : Activity() {
     // --- Estilos ---
 
     private fun showWorlds() {
-        Ui.sheet(this, "Elegí un estilo", 0.38f, dim = false) { _, box ->
+        Ui.sheet(this, "Elegí un estilo", 0.42f, dim = false) { dialog, box ->
+            box.addView(Ui.wideButton(this, "Personalizar este estilo", Ui.PINK, Ui.DARK) {
+                dialog.dismiss()
+                StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show()
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
             val thumbs = mutableListOf<Pair<World, WorldThumb>>()
-            World.entries.chunked(3).forEach { group ->
+            fun section(title: String, worlds: List<World>) {
+              box.addView(Ui.text(this, title, 13f, Ui.MUTED).apply { setPadding(0, dp(14), 0, dp(8)) })
+              worlds.chunked(3).forEach { group ->
                 val row = LinearLayout(this)
                 group.forEach { world ->
                     val thumb = WorldThumb(this, world).apply { chosen = world == prefs.world }
@@ -435,9 +445,15 @@ class SettingsActivity : Activity() {
                 }
                 repeat(3 - group.size) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
                 box.addView(row)
+              }
             }
+            section("Inspirados en GTA 6", World.entries.filter { it.isGta6 })
+            section("Otros juegos", World.entries.filter { !it.isGta6 })
         }
     }
+
+    /** El editor cambió algo: se vuelve a cargar el estilo en el mapa. */
+    private fun onLookChanged() = setWorld(prefs.world)
 
     // --- Ajustes ---
 
@@ -475,10 +491,14 @@ class SettingsActivity : Activity() {
             paint()
             box.addView(row)
 
+            box.addView(Ui.wideButton(this, "Personalizar el estilo", Ui.FIELD, Color.WHITE) {
+                dialog.dismiss()
+                StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show()
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(20) })
             box.addView(Ui.wideButton(this, "Mis lugares (${PlaceStore.all(this).size})", Ui.FIELD, Color.WHITE) {
                 dialog.dismiss()
                 showMyPlaces()
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(20) })
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
 
             val status = when {
                 !LocationHelper.hasPermission(this) -> "Ubicación: sin permiso. El fondo muestra la última zona guardada."
@@ -641,7 +661,7 @@ class SettingsActivity : Activity() {
             painter.drawPins(canvas, pins, 0f, 0f, 1f, width, height, here?.let { painter.nearest(pins, it.first, it.second) })
             if (here != null) {
                 val at = projection.toScreenLocation(LatLng(here.first, here.second))
-                painter.drawMarker(canvas, at.x, at.y, prefs.world.accent)
+                painter.drawMarker(canvas, at.x, at.y, look().color(Tint.ME))
             }
         }
     }
@@ -665,7 +685,7 @@ class SettingsActivity : Activity() {
                 canvas.drawLine(cx, cy + r * 0.4f, cx, cy + r + 4f * d, paint)
             }
             stroke(Color.argb(200, 0, 0, 0), 5f * d)
-            stroke(prefs.world.accent, 2.5f * d)
+            stroke(look().color(Tint.ME), 2.5f * d)
         }
     }
 

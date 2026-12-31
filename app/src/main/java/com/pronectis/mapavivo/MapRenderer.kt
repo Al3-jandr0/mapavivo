@@ -29,7 +29,11 @@ class RenderResult(val bitmap: Bitmap, val pins: List<Pin>)
 object MapRenderer {
     private const val TAG = "MapaVivo"
 
-    /** Crédito obligatorio de los datos del mapa: tiene que verse siempre junto al mapa. */
+    /**
+     * Crédito obligatorio de los datos del mapa. Las pautas de OSM (osmfoundation.org/wiki/Attribution)
+     * permiten ocultarlo tras 5 segundos o mostrarlo solo al inicio, si se puede volver a encontrar:
+     * aparece al abrir la app y en la vista previa del fondo, y queda fijo en Ajustes y en las imágenes guardadas.
+     */
     const val ATTRIBUTION = "OpenFreeMap © OpenMapTiles · Datos © OpenStreetMap"
     private var initialized = false
 
@@ -81,7 +85,7 @@ object MapRenderer {
 
     /** Estilo del mundo con sus texturas ya cargadas, para un mapa interactivo. */
     fun styleFor(context: Context, world: World): Style.Builder {
-        val json = context.assets.open("styles/${world.file}.json").bufferedReader().use { it.readText() }
+        val json = Look.of(context, world).styleJson(context)
         return textures(context).entries.fold(Style.Builder().fromJson(json)) { style, (id, bitmap) -> style.withImage(id, bitmap) }
     }
 
@@ -125,7 +129,7 @@ object MapRenderer {
         val ratio = res.displayMetrics.density.coerceIn(1f, 3f)
         val w = max(64, (widthPx / ratio).roundToInt())
         val h = max(64, (heightPx / ratio).roundToInt())
-        val json = context.assets.open("styles/${world.file}.json").bufferedReader().use { it.readText() }
+        val json = Look.of(context, world).styleJson(context)
         val camera = CameraPosition.Builder()
             .target(LatLng(lat, lon))
             .zoom(zoom.toDouble())
@@ -138,7 +142,7 @@ object MapRenderer {
             .withPixelRatio(ratio)
             .withLogo(false)
         // La librería estampa su propia atribución, que quedaba encimada con la nuestra y con la barra
-        // del teléfono. Se omite acá porque quien usa la imagen siempre dibuja [ATTRIBUTION].
+        // del teléfono. Se omite acá porque quien usa la imagen siempre muestra [ATTRIBUTION] según esas pautas.
         val snapshotter = object : MapSnapshotter(context.applicationContext, options) {
             override fun addOverlay(mapSnapshot: MapSnapshot) = Unit
         }
