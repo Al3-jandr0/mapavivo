@@ -87,7 +87,7 @@ object MapRenderer {
     fun styleFor(context: Context, world: World): Style.Builder {
         val json = Look.of(context, world).styleJson(context)
         return textures(context).entries.fold(Style.Builder().fromJson(json)) { style, (id, bitmap) -> style.withImage(id, bitmap) }
-            .let { style -> ShopGroup.entries.fold(style) { s, g -> s.withImage(g.imageId, g.image(context.resources.displayMetrics.density)) } }
+            .let { style -> ShopGroup.images(context).entries.fold(style) { s, (id, bitmap) -> s.withImage(id, bitmap) } }
     }
 
     /** Ubica cada lugar en la imagen. Lo hace el propio MapLibre, así también sirve con el mapa inclinado. */
@@ -151,7 +151,7 @@ object MapRenderer {
             override fun onDidFinishLoadingStyle() = Unit
             override fun onStyleImageMissing(id: String) {
                 // Texturas que algunos mundos usan como relleno (Pixel World, pergaminos, etc.).
-                ShopGroup.byImage(id)?.let { snapshotter.addImage(id, it.image(res.displayMetrics.density), false); return }
+                ShopGroup.image(context, id)?.let { snapshotter.addImage(id, it, false); return }
                 val drawable = when (id) {
                     "pixel-grass" -> R.drawable.pixel_grass
                     "pixel-stone" -> R.drawable.pixel_stone

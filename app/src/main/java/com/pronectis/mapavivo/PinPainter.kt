@@ -19,7 +19,7 @@ import kotlin.math.sin
  */
 data class Pin(
     val name: String,
-    val icon: String,
+    val glyph: Int,
     val color: Int,
     val lat: Double,
     val lon: Double,
@@ -33,10 +33,10 @@ data class Pin(
 
         /** Lugares primero, para que las misiones queden dibujadas encima. */
         fun of(places: List<Place>, missions: List<Mission>): List<Pin> =
-            places.map { Pin(it.name, it.kind.icon, it.kind.color, it.lat, it.lon) } +
+            places.map { Pin(it.name, it.kind.glyph, it.kind.color, it.lat, it.lon) } +
                 missions.mapNotNull { m ->
                     val (lat, lon) = m.spot(places) ?: return@mapNotNull null
-                    Pin(m.title, "❗", MISSION_COLOR, lat, lon, m.priority, places.any { it.id == m.placeId })
+                    Pin(m.title, R.drawable.g_alert, MISSION_COLOR, lat, lon, m.priority, places.any { it.id == m.placeId })
                 }
 
         fun of(context: Context): List<Pin> =
@@ -45,15 +45,15 @@ data class Pin(
 }
 
 /**
- * Dibuja los lugares importantes como puntos de radar con nombre, y las misiones como una gota oscura
+ * Dibuja los lugares importantes como cuadrados oscuros con su silueta y nombre, y las misiones como una gota oscura
  * con borde rosa y sus corazones. Lo que queda fuera de la pantalla se pega al borde, más chico,
  * señalando la dirección. También dibuja tu posición y la tarjeta de misión.
  */
-class PinPainter(private val density: Float) {
+class PinPainter(context: Context) {
+    private val density = context.resources.displayMetrics.density
+    private val icons = Icons(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val icon = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val tipPath = Path()
     private val circlePath = Path()
 
@@ -115,7 +115,7 @@ class PinPainter(private val density: Float) {
                 val ty = sy + (if (mission) 14f else 25f) * density
                 canvas.drawText(text, sx, ty, labelStroke)
                 canvas.drawText(text, sx, ty, labelFill)
-                val hearts = "♥".repeat(pin.priority)
+                val hearts = Mission.hearts(pin.priority)
                 canvas.drawText(hearts, sx, ty + 12f * density, heartsStroke)
                 canvas.drawText(hearts, sx, ty + 12f * density, heartsFill)
             } else {
@@ -154,6 +154,15 @@ class PinPainter(private val density: Float) {
         canvas.drawCircle(cx, cy, 7f * density, fill)
     }
 
+    /** Onda que sale de tu posición; [t] va de 0 a 1. */
+    fun drawPing(canvas: Canvas, cx: Float, cy: Float, accent: Int, t: Float) {
+        val out = 1f - (1f - t) * (1f - t)
+        edge.color = accent
+        edge.alpha = (190 * (1f - t)).toInt()
+        edge.strokeWidth = (4f - 2.5f * t) * density
+        canvas.drawCircle(cx, cy, (12f + 62f * out) * density, edge)
+    }
+
     /** Crédito del mapa, abajo a la izquierda y por encima de la barra de navegación. */
     fun drawAttribution(canvas: Canvas, viewH: Int) {
         canvas.drawText(MapRenderer.ATTRIBUTION, 12f * density, viewH - 58f * density, creditStroke)
@@ -190,7 +199,7 @@ class PinPainter(private val density: Float) {
         } + if (open.size > 1) " · 1 DE ${open.size}" else ""
         cardSmall.color = fill.color
         canvas.drawText(header, l + pad, t + 24f * density, cardSmall)
-        canvas.drawText("♥".repeat(next.priority), r - pad, t + 24f * density, cardHearts)
+        canvas.drawText(Mission.hearts(next.priority), r - pad, t + 24f * density, cardHearts)
         canvas.drawText(shorten(next.title.uppercase(), 26), l + pad, t + 50f * density, cardBig)
 
         // Línea fina de separación, igual que en la tarjeta de referencia.
@@ -198,10 +207,12 @@ class PinPainter(private val density: Float) {
         canvas.drawRect(l + pad, t + 60f * density, r - pad, t + 61f * density, fill)
 
         cardSmall.color = Color.argb(210, 255, 255, 255)
-        val where = if (place != null) "${place.kind.icon}  ${shorten(place.name.uppercase(), 22)}" else if (dist != null) "📍  EN EL MAPA" else ""
+        val where = if (place != null) shorten(place.name.uppercase(), 22) else if (dist != null) "EN EL MAPA" else ""
         val date = next.due?.let { Mission.dateLabel(it) }
         val right = listOfNotNull(date, dist?.let { formatDistance(it) }).joinToString(" · ")
-        canvas.drawText(where, l + pad, t + 78f * density, cardSmall)
+        if (where.isNotEmpty()) icons.glyph(canvas, place?.kind?.glyph ?: R.drawable.g_pin, place?.kind?.color ?: Pin.MISSION_COLOR,
+            l + pad + 7f * density, t + 74f * density, 14f * density)
+        canvas.drawText(where, l + pad + 20f * density, t + 78f * density, cardSmall)
         canvas.drawText(right, r - pad, t + 78f * density, cardRight)
     }
 
@@ -228,25 +239,12 @@ class PinPainter(private val density: Float) {
         edge.strokeWidth = 2.5f * density
         canvas.drawPath(tipPath, edge)
 
-        icon.textSize = r * 1.05f
-        icon.alpha = 255
-        val fm = icon.fontMetrics
-        canvas.drawText(pin.icon, cx, cy - (fm.ascent + fm.descent) / 2f, icon)
+        icons.glyph(canvas, pin.glyph, pin.color, cx, cy, r * 1.35f)
     }
 
-    /** Punto de radar: un lugar, o cualquier marca que quedó fuera de la pantalla. */
+    /** Cuadrado oscuro con la silueta: un lugar, o cualquier marca que quedó fuera de la pantalla. */
     private fun blip(canvas: Canvas, cx: Float, cy: Float, radius: Float, pin: Pin, alpha: Int) {
-        fill.color = pin.color
-        fill.alpha = alpha
-        canvas.drawCircle(cx, cy, radius, fill)
-        ring.color = Color.WHITE
-        ring.alpha = alpha
-        ring.strokeWidth = 2f * density
-        canvas.drawCircle(cx, cy, radius, ring)
-        icon.textSize = radius * 1.1f
-        icon.alpha = alpha
-        val fm = icon.fontMetrics
-        canvas.drawText(pin.icon, cx, cy - (fm.ascent + fm.descent) / 2f, icon)
+        icons.tile(canvas, pin.glyph, Icons.DARK, pin.color, pin.color, cx, cy, radius * 2.2f, alpha)
     }
 
     private fun shorten(text: String, max: Int) = if (text.length <= max) text else text.take(max - 1) + "…"

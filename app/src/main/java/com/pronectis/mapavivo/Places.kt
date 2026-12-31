@@ -8,19 +8,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Tipos de lugar importante, con su color e ícono, como los puntos del radar de GTA. */
-enum class PlaceKind(val title: String, val icon: String, val color: Int) {
-    CASA("Casa", "🏠", 0xFF3D9BE9.toInt()),
-    AMIGOS("Casa de amigos", "👥", 0xFF2FB8C9.toInt()),
-    FAMILIA("Familia", "💞", 0xFFE0569B.toInt()),
-    TRABAJO("Trabajo", "💼", 0xFFE9A23D.toInt()),
-    ESTUDIO("Estudio", "🎓", 0xFF5C6BC0.toInt()),
-    GIMNASIO("Gimnasio", "💪", 0xFFE2483D.toInt()),
-    COMIDA("Comida", "🍔", 0xFFEF8A2B.toInt()),
-    CAFE("Café", "☕", 0xFF8B5E3C.toInt()),
-    COMPRAS("Compras", "🛒", 0xFF3DB26B.toInt()),
-    JUEGOS("Juegos", "🎮", 0xFF7B5CE0.toInt()),
-    TRANSPORTE("Transporte", "🚉", 0xFF5C6B7A.toInt()),
-    INTERES("Otro", "⭐", 0xFFE8C21F.toInt()),
+enum class PlaceKind(val title: String, val glyph: Int, val color: Int) {
+    CASA("Casa", R.drawable.g_house, 0xFF9CF59C.toInt()),
+    AMIGOS("Casa de amigos", R.drawable.g_friends, 0xFF6FE3F0.toInt()),
+    FAMILIA("Familia", R.drawable.g_heart, 0xFFFF8FC4.toInt()),
+    TRABAJO("Trabajo", R.drawable.g_briefcase, 0xFFFFC46B.toInt()),
+    ESTUDIO("Estudio", R.drawable.g_school, 0xFFA3AEFF.toInt()),
+    GIMNASIO("Gimnasio", R.drawable.g_dumbbell, 0xFFFF8A80.toInt()),
+    COMIDA("Comida", R.drawable.g_silverware, 0xFFFFA95C.toInt()),
+    CAFE("Café", R.drawable.g_coffee, 0xFFE0B083.toInt()),
+    COMPRAS("Compras", R.drawable.g_basket, 0xFF86E3A8.toInt()),
+    JUEGOS("Juegos", R.drawable.g_gamepad, 0xFFBFA6FF.toInt()),
+    TRANSPORTE("Transporte", R.drawable.g_train, 0xFFC3D0DE.toInt()),
+    INTERES("Otro", R.drawable.g_star, 0xFFFFE066.toInt()),
     ;
 
     companion object {
@@ -91,7 +91,7 @@ object PlaceSheet {
             val name = Ui.field(activity, "Nombre (ej. Casa de Juan)")
             box.addView(name, gap(0))
             box.addView(Ui.text(activity, "Tipo", 13f, Ui.MUTED), gap(16))
-            box.addView(Ui.chips(activity, kinds.map { "${it.icon}  ${it.title}" }, 0) { kind = kinds[it] }, gap(8))
+            box.addView(Ui.chips(activity, kinds.map { Icons.label(activity, it, it.title) }, 0) { kind = kinds[it] }, gap(8))
             box.addView(Ui.wideButton(activity, "Guardar lugar", Ui.PINK, Ui.DARK) {
                 val title = name.text.toString().trim().ifEmpty { kind.title }.take(40)
                 val place = Place(System.currentTimeMillis(), title, lat, lon, kind)

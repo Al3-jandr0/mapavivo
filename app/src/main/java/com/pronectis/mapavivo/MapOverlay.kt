@@ -17,7 +17,9 @@ class MapOverlay(context: Context) : View(context) {
     var shift = 0f
     /** Hacia dónde apunta el celular, o null si no se sabe. */
     var heading: Float? = null
-    private val painter = PinPainter(resources.displayMetrics.density)
+    /** Avance de la onda sobre tu posición, de 0 a 1; null si no hay ninguna. */
+    var ping: Float? = null
+    private val painter = PinPainter(context)
 
     override fun onDraw(canvas: Canvas) {
         val map = map ?: return
@@ -29,6 +31,7 @@ class MapOverlay(context: Context) : View(context) {
         painter.drawPins(canvas, placed, 0f, 0f, 1f, width, height)
         if (here != null) {
             val at = map.projection.toScreenLocation(LatLng(here.first, here.second))
+            ping?.let { painter.drawPing(canvas, at.x + shift, at.y, accent, it) }
             painter.drawMarker(canvas, at.x + shift, at.y, accent, heading?.let { it - map.cameraPosition.bearing.toFloat() })
         }
     }

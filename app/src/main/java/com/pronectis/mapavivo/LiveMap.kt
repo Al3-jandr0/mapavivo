@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.widget.FrameLayout
 import org.maplibre.android.camera.CameraPosition
@@ -16,7 +17,7 @@ import org.maplibre.android.maps.MapView
 import kotlin.math.abs
 
 /**
- * El mapa en vivo: te sigue, gira con la brújula y toma al instante los cambios de los ajustes.
+ * El mapa en vivo: te sigue, se mueve con el celular (ver [Motion]) y toma al instante los cambios de los ajustes.
  * Es una vista común para poder usarla tanto en el fondo de pantalla como en una pantalla propia.
  *
  * Solo trabaja entre [start] y [stop]. Aun encendido, dibuja únicamente cuando algo se movió.
@@ -39,11 +40,15 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     private var bearing = 0f
     private var toLat: Double
     private var toLon: Double
-    private var heading: Float? = null
     private var ticking = false
     private var pageOffset = 0.5f
 
-    private val compass = Compass(context) { heading = it; wake() }
+    private val compass = Compass(context) { wake() }
+    private val sway = Sway()
+    /** Va de 0 a 1 al aparecer el fondo: el mapa entra acercándose. */
+    private var entry = 1f
+    private var entryStart = 0L
+    private var nextPing = 0L
 
     init {
         MapRenderer.ensureInit(context)
@@ -78,8 +83,8 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
 
     private fun look() = Look.of(context, prefs.world)
 
-    private fun camera() = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(prefs.zoom.toDouble())
-        .tilt(if (prefs.tilt3d) 50.0 else 0.0).bearing(bearing.toDouble()).build()
+    private fun camera() = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(prefs.zoom - ENTRY_ZOOM * (1.0 - entry) * (1.0 - entry))
+        .tilt(if (prefs.tilt3d) 50.0 + LEAN_DEG * sway.lean else 0.0).bearing(bearing.toDouble()).build()
 
     // --- Encendido ---
 
@@ -92,7 +97,13 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
         mapView.onStart()
         mapView.onResume()
         compass.setPlace(toLat, toLon)
-        compass.start()
+        if (prefs.motion == Motion.QUIETO) compass.stop() else compass.start()
+        sway.reset()
+        val now = SystemClock.uptimeMillis()
+        entry = 0f
+        entryStart = now
+        nextPing = now + ENTRY_MS
+        handler.postDelayed(ping, ENTRY_MS)
         stopLocation = LocationHelper.watch(context) { location ->
             prefs.saveFix(location.latitude, location.longitude)
             toLat = location.latitude
@@ -113,6 +124,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
         stopLocation?.invoke()
         stopLocation = null
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(ping)
         ticking = false
         mapView.onPause()
         // Se suelta del todo recién a los 10 s: desbloquear enseguida no tiene que recargar nada.
@@ -141,15 +153,28 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
         override fun run() {
             ticking = false
             if (!running || map == null) return
-            val target = if (prefs.rotate) heading ?: bearing else 0f
-            val turn = ((target - bearing) % 360f + 540f) % 360f - 180f
+            val now = SystemClock.uptimeMillis()
+            val heading = compass.heading
+            val motion = prefs.motion
+            val swaying = motion == Motion.SUAVE && heading != null && sway.step(heading, compass.roll, compass.pitch, now)
+            val target = when (motion) {
+                Motion.SUAVE -> sway.turn
+                Motion.BRUJULA -> heading ?: bearing
+                Motion.QUIETO -> 0f
+            }
+            val turn = Sway.angle(target - bearing)
+            val entering = entry < 1f
+            if (entering) entry = ((now - entryStart) / ENTRY_MS.toFloat()).coerceIn(0f, 1f)
             val dLat = toLat - lat
             val dLon = toLon - lon
             val turning = abs(turn) > 0.6f
             val moving = abs(dLat) > 2e-6 || abs(dLon) > 2e-6
-            if (turning) bearing = (bearing + turn * 0.2f + 360f) % 360f
+            // El vaivén ya viene suavizado; el giro completo se acerca de a poco.
+            if (motion == Motion.SUAVE) bearing = (sway.turn + 360f) % 360f
+            else if (turning) bearing = (bearing + turn * 0.2f + 360f) % 360f
             if (moving) { lat += dLat * 0.12; lon += dLon * 0.12 }
-            if (turning || moving) {
+            if (turning || moving || swaying || entering) {
+                if (swaying) slide()
                 moveCamera()
                 ticking = true
                 handler.postDelayed(this, FRAME_MS)
@@ -157,9 +182,25 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
             marks.fix = if (prefs.lastFix() != null) lat to lon else null
             // La brújula avisa 30 veces por segundo aunque el teléfono esté quieto: sin cambios, no se dibuja.
             val shown = marks.heading
-            if (turning || moving || shown == null || abs(shown - (heading ?: shown)) > 1f) {
+            if (turning || moving || swaying || entering || shown == null || abs(shown - (heading ?: shown)) > 1f) {
                 marks.heading = heading
                 marks.invalidate()
+            }
+        }
+    }
+
+    /** Onda de radar sobre tu posición, cada tantos segundos: muestra que el mapa está vivo aun quieto. */
+    private val ping = object : Runnable {
+        override fun run() {
+            if (!running || prefs.motion == Motion.QUIETO) return
+            val t = (SystemClock.uptimeMillis() - nextPing) / PING_MS.toFloat()
+            marks.ping = t.takeIf { it in 0f..1f }
+            marks.invalidate()
+            if (t < 1f) {
+                handler.postDelayed(this, PING_FRAME_MS)
+            } else {
+                nextPing += PING_EVERY_MS
+                handler.postAtTime(this, nextPing)
             }
         }
     }
@@ -174,7 +215,10 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     }
 
     private fun slide() {
-        mapView.translationX = (0.5f - pageOffset) * (mapView.width - width)
+        val spare = mapView.width - width
+        // El vaivén usa el mapa que sobra a los costados, sin pasarse del borde.
+        mapView.translationX = ((0.5f - pageOffset) * spare + sway.side * SIDE_DP * resources.displayMetrics.density)
+            .coerceIn(-spare / 2f, spare / 2f)
         marks.shift = mapView.x
         marks.invalidate()
     }
@@ -209,7 +253,20 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
                 handler.postDelayed(restyle, 300)
             }
             Prefs.KEY_ZOOM, Prefs.KEY_TILT -> moveCamera()
-            Prefs.KEY_ROTATE -> wake()
+            Prefs.KEY_MOTION -> {
+                sway.reset()
+                slide()
+                if (running) {
+                    handler.removeCallbacks(ping)
+                    marks.ping = null
+                    if (prefs.motion == Motion.QUIETO) compass.stop() else {
+                        compass.start()
+                        nextPing = SystemClock.uptimeMillis()
+                        handler.post(ping)
+                    }
+                }
+                wake()
+            }
             Prefs.KEY_PARALLAX -> requestLayout()
             Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD -> refresh()
         }
@@ -223,7 +280,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
 
     /** Lo que queda quieto sobre el mapa: la tarjeta de misión y, en la vista previa, el crédito. */
     private inner class CardView(context: Context) : View(context) {
-        private val painter = PinPainter(resources.displayMetrics.density)
+        private val painter = PinPainter(context)
 
         override fun onDraw(canvas: Canvas) {
             if (prefs.showHud) {
@@ -238,5 +295,12 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     private companion object {
         const val PARALLAX = 1.35f
         const val FRAME_MS = 33L
+        const val ENTRY_MS = 1100L
+        const val ENTRY_ZOOM = 0.7
+        const val LEAN_DEG = 7.0
+        const val SIDE_DP = 34f
+        const val PING_MS = 1300L
+        const val PING_EVERY_MS = 4500L
+        const val PING_FRAME_MS = 40L
     }
 }
