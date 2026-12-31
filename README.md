@@ -21,6 +21,11 @@ y cuatro paletas propias inspiradas en GTA VI: *Leonida: Misiones*, *Vice: Atard
 - Reloj opcional con la semana (`Ajustes > Reloj del inicio`), con altura y tamaño a gusto. No aparece en el bloqueo.
 - Copia de seguridad en un archivo (`Ajustes > Copia de seguridad`). No incluye la última ubicación.
 
+## Pantalla de inicio (a prueba)
+
+Se prende en `Ajustes > Pantalla de inicio`. `HomeActivity` viene deshabilitada en el manifest para que instalar la app no
+cambie nada. Si se cierra dos veces seguidas al arrancar, `HomeGuard` la abre sin mapa.
+
 ## Pantalla principal
 
 El mapa ocupa toda la pantalla y es la vista previa del fondo:
@@ -97,6 +102,10 @@ No sirve para publicar en Play Store.
 | `ShopFinder.kt` | Qué negocio hay en un punto y su enlace a Google Maps |
 | `ClockPainter.kt` | El reloj del inicio |
 | `Backup.kt` | Copia de seguridad: qué se guarda y cómo se revisa al recuperarla |
+| `HomeActivity.kt` | Pantalla de inicio: mapa, reloj, misión, apps al costado y lista de apps |
+| `HomeSetup.kt` | Prender y apagar el inicio, y el modo seguro |
+| `Apps.kt` | Apps instaladas y las elegidas para el costado |
+| `ShopSheet.kt` | Ficha de un negocio en un mapa interactivo |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
 | `Worlds.kt` | Los 32 mundos, con sus colores |
 | `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |

@@ -13,8 +13,13 @@
     <!-- Para abrir las alarmas al tocar el reloj. No se crean alarmas. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <!-- Para ofrecer "Desinstalar" en la lista de apps del inicio; el teléfono siempre pregunta. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <!-- Para saber qué pantallas del teléfono permiten elegir un fondo en vivo. -->
     <queries>
+        <!-- Las apps que se pueden abrir, para el inicio. -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
         <intent><action android:name="android.service.wallpaper.CHANGE_LIVE_WALLPAPER" /></intent>
         <intent><action android:name="android.service.wallpaper.LIVE_WALLPAPER_CHOOSER" /></intent>
         <intent><action android:name="android.intent.action.SET_WALLPAPER" /></intent>
@@ -35,6 +40,27 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Pantalla de inicio. Viene apagada: la prende [HomeSetup] cuando se la elige en Ajustes. -->
+        <activity
+            android:name=".HomeActivity"
+            android:enabled="false"
+            android:clearTaskOnLaunch="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resumeWhilePausing="true"
+            android:screenOrientation="portrait"
+            android:stateNotNeeded="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
