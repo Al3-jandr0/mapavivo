@@ -8,24 +8,13 @@ for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
         a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 Q
 ); echo "tap $1 -> $c"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
-adb install -r out/*.apk
-for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do adb shell pm grant $P android.permission.$p; done
-adb emu geo fix -58.3645 -34.6085
-adb logcat -c
-adb shell am start -W -n $P/.SettingsActivity; sleep 30; shot 01-inicio
-tap "Elegir estilo"; shot 02-estilos
-for w in "VICE: ATARDECER" "VICE: NEÓN" "LEONIDA: PLAYA"; do tap "$w"; sleep 8; shot "03-${w##*: }"; done
+seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shared_prefs; run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do adb shell pm grant $P android.permission.$p; done; }
+adb install viejo.apk; seed viejo.xml; adb shell am start -W -n $P/.SettingsActivity; sleep 25; shot 00-version-anterior; adb uninstall $P
+adb install out/app-debug.apk; seed p.xml; adb logcat -c
+adb shell am start -W -n $P/.SettingsActivity; sleep 20; shot 01-misiones
+tap "Elegir estilo"; tap "VICE: NEÓN"; sleep 8; shot 02-neon; tap "VICE: ATARDECER"; sleep 6; shot 03-atardecer; tap "LIBERTY CITY"; tap "LEONIDA: MISIONES"
 adb shell input keyevent BACK; sleep 1
-tap "Inclinar el mapa"; sleep 6; shot 04-3d
-tap "Agregar lugar"; shot 05-mira
-tap "Guardar acá"; shot 06-lugar
-tap "Nombre (ej. Casa de Juan)"; adb shell input text Cafe; adb shell input keyevent BACK; sleep 1
-tap "♥♥"; tap "Guardar lugar"; sleep 2; shot 07-guardado
-tap "Ajustes"; shot 08-ajustes; adb shell input keyevent BACK; sleep 1
-tap "Guardar imagen"; sleep 12; adb shell ls -l "/sdcard/Pictures/Mapa\ Vivo/"
-tap "Usar como fondo"; sleep 15; shot 09-aplicar
-tap "Set wallpaper"; shot 10-opciones
-tap "Home and lock screens"; tap "Home screen and lock screen"; tap "Home screen"; adb shell input keyevent HOME; sleep 12; shot 11-fondo
-adb logcat -d | grep -E "AndroidRuntime|MapaVivo|FATAL|Mbgl" | tail -80 > out/log.txt
-adb shell dumpsys wallpaper | grep -i component > out/wallpaper.txt
+tap "Usar como fondo"; sleep 9; shot 04-previa; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 9; shot 05-fondo
+adb logcat -d > out/log.txt
+grep -c "FATAL EXCEPTION" out/log.txt; grep -iE "mbgl|maplibre" out/log.txt | grep -iE " [EW] " | cut -c1-240 | sort -u -k6 | head -30
 true

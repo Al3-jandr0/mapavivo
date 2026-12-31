@@ -21,6 +21,8 @@ jobs:
           set -o pipefail
           chmod +x gradlew && ./gradlew --no-daemon assembleDebug 2>&1 | tee out/build.txt
           cp app/build/outputs/apk/debug/*.apk out/
+          git fetch -q --depth=1 origin main && git worktree add -q ../viejo FETCH_HEAD
+          (cd ../viejo && chmod +x gradlew && ./gradlew --no-daemon -q assembleDebug) && cp ../viejo/app/build/outputs/apk/debug/*.apk viejo.apk
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
