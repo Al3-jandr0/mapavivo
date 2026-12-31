@@ -1,0 +1,171 @@
+package com.pronectis.mapavivo
+
+import android.app.Activity
+import android.app.Dialog
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+/** Piezas visuales compartidas: botones flotantes, paneles inferiores y miniaturas. */
+object Ui {
+    val LIGHT = 0xFFF8F8F8.toInt()
+    val DARK = 0xFF17181C.toInt()
+    val SHEET = 0xFF1B1C22.toInt()
+    val FIELD = 0xFF2A2C34.toInt()
+    val MUTED = 0xFFB3B6C0.toInt()
+    val PINK = 0xFFFF7EB6.toInt()
+
+    const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+    const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+
+    fun dp(context: Context, value: Int) = (value * context.resources.displayMetrics.density).toInt()
+
+    fun rounded(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radius }
+
+    /** Fondo redondeado que responde al toque. */
+    fun pressable(color: Int, radius: Float) = RippleDrawable(
+        ColorStateList.valueOf(Color.argb(60, 128, 128, 128)), rounded(color, radius), null,
+    )
+
+    fun roundButton(context: Context, icon: Int, label: String, action: () -> Unit) = ImageButton(context).apply {
+        setImageResource(icon)
+        contentDescription = label
+        tooltipText = label
+        background = pressable(LIGHT, dp(context, 32).toFloat())
+        elevation = dp(context, 6).toFloat()
+        setOnClickListener { action() }
+    }
+
+    fun text(context: Context, value: String, sp: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(context).apply {
+        text = value
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+        setTextColor(color)
+        if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    /** Botón ancho con texto. */
+    fun wideButton(context: Context, label: String, color: Int, textColor: Int, action: () -> Unit) =
+        text(context, label, 15f, textColor, bold = true).apply {
+            gravity = Gravity.CENTER
+            minHeight = dp(context, 50)
+            background = pressable(color, dp(context, 25).toFloat())
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+
+    /**
+     * Panel que sube desde abajo. Con [dim] en false, el mapa se sigue viendo sin oscurecer
+     * (sirve para elegir el estilo y ver el cambio en el momento).
+     */
+    fun sheet(activity: Activity, title: String, maxHeight: Float, dim: Boolean, fill: (Dialog, LinearLayout) -> Unit): Dialog {
+        val pad = dp(activity, 20)
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, 0, pad, pad)
+        }
+        fill(dialog, content)
+        val limit = (activity.resources.displayMetrics.heightPixels * maxHeight).toInt()
+        val scroll = object : ScrollView(activity) {
+            override fun onMeasure(w: Int, h: Int) =
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST))
+        }.apply { addView(content) }
+        val radius = dp(activity, 26).toFloat()
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(SHEET)
+                cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+            }
+            addView(View(activity).apply { background = rounded(0xFF50535E.toInt(), radius) },
+                LinearLayout.LayoutParams(dp(activity, 40), dp(activity, 4)).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    topMargin = dp(activity, 10)
+                })
+            addView(text(activity, title, 20f, bold = true).apply { setPadding(pad, dp(activity, 12), pad, dp(activity, 12)) })
+            addView(scroll, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+        dialog.setContentView(root)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            decorView.setPadding(0, 0, 0, 0)
+            setGravity(Gravity.BOTTOM)
+            setLayout(MATCH, WRAP)
+            setWindowAnimations(android.R.style.Animation_InputMethod)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            navigationBarColor = SHEET
+            if (dim) setDimAmount(0.45f) else clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+        dialog.show()
+        return dialog
+    }
+}
+
+/** Miniatura de un mundo: un pedacito de mapa inventado con sus colores. */
+class WorldThumb(context: Context, private val world: World) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+    var chosen = false
+        set(value) { field = value; invalidate() }
+
+    override fun onDraw(canvas: Canvas) {
+        val d = resources.displayMetrics.density
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val box = RectF(2 * d, 2 * d, w - 2 * d, h - 2 * d)
+        canvas.save()
+        path.reset()
+        path.addRoundRect(box, 14 * d, 14 * d, Path.Direction.CW)
+        canvas.clipPath(path)
+        canvas.drawColor(world.ground)
+        paint.style = Paint.Style.FILL
+        paint.color = world.water
+        path.reset()
+        path.moveTo(0f, 0f); path.lineTo(w * 0.7f, 0f)
+        path.quadTo(w * 0.42f, h * 0.22f, 0f, h * 0.42f); path.close()
+        canvas.drawPath(path, paint)
+        paint.color = world.park
+        canvas.drawRect(w * 0.62f, h * 0.62f, w * 0.86f, h * 0.86f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2 * d
+        paint.color = world.road
+        for (i in 0..3) {
+            val o = w * (0.1f + i * 0.28f)
+            canvas.drawLine(o, h, o + w * 0.55f, h * 0.3f, paint)
+            canvas.drawLine(0f, h * (0.35f + i * 0.24f), w, h * (0.55f + i * 0.24f), paint)
+        }
+        paint.strokeWidth = 4 * d
+        paint.color = world.major
+        canvas.drawLine(0f, h * 0.8f, w, h * 0.32f, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.WHITE
+        canvas.drawCircle(w * 0.5f, h * 0.56f, 6 * d, paint)
+        paint.color = world.accent
+        canvas.drawCircle(w * 0.5f, h * 0.56f, 4 * d, paint)
+        canvas.restore()
+        if (chosen) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 3 * d
+            paint.color = Color.WHITE
+            canvas.drawRoundRect(box, 14 * d, 14 * d, paint)
+        }
+    }
+}

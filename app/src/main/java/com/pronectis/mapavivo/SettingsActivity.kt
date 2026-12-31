@@ -5,226 +5,530 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.content.ComponentName
+import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.location.Geocoder
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import android.view.Gravity
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.ProgressBar
-import android.widget.SeekBar
-import android.widget.Spinner
+import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.snapshotter.MapSnapshotter
+import java.util.Locale
+import kotlin.concurrent.thread
+import kotlin.math.abs
+import kotlin.math.min
 
-/** Pantalla de configuración: elegir mundo, zoom, permisos y aplicar el fondo. */
+/**
+ * Pantalla principal: el mapa ocupa todo y es a la vez la vista previa del fondo, con botones
+ * flotantes encima. Los ajustes, los estilos y los lugares se abren en paneles desde abajo.
+ */
 class SettingsActivity : Activity() {
     private lateinit var prefs: Prefs
-    private lateinit var preview: ImageView
-    private lateinit var loading: ProgressBar
-    private lateinit var zoomLabel: TextView
-    private lateinit var locationStatus: TextView
-    private lateinit var permissionButton: Button
-    private lateinit var myPlacesButton: Button
+    private lateinit var mapView: MapView
+    private lateinit var overlay: MapOverlay
+    private lateinit var controls: FrameLayout
+    private lateinit var placeBar: LinearLayout
+    private lateinit var crosshair: View
+    private lateinit var searchBar: LinearLayout
+    private lateinit var searchBox: EditText
+    private lateinit var permissionChip: TextView
+    private lateinit var tiltButton: TextView
 
-    private val handler = Handler(Looper.getMainLooper())
-    private var previewSnapshotter: MapSnapshotter? = null
+    private var map: MapLibreMap? = null
+    private var photo: MapSnapshotter? = null
+    private var pinching = false
+    private var placing = false
 
-    private val refreshOptions = listOf(15 to "15 minutos", 30 to "30 minutos", 60 to "1 hora", 180 to "3 horas")
+    private fun dp(value: Int) = Ui.dp(this, value)
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_settings)
         prefs = Prefs(this)
-        preview = findViewById(R.id.preview)
-        loading = findViewById(R.id.progress)
-        zoomLabel = findViewById(R.id.zoomLabel)
-        locationStatus = findViewById(R.id.locationStatus)
-        permissionButton = findViewById(R.id.permission)
-        myPlacesButton = findViewById(R.id.myPlaces)
+        MapRenderer.ensureInit(this)
+        mapView = MapView(this)
+        mapView.onCreate(savedInstanceState)
+        overlay = MapOverlay(this)
+        setContentView(buildScreen())
+        goEdgeToEdge()
+        mapView.getMapAsync(::onMapReady)
+    }
 
-        // Mundo
-        val worlds = World.entries
-        findViewById<Spinner>(R.id.world).apply {
-            adapter = ArrayAdapter(this@SettingsActivity, android.R.layout.simple_spinner_dropdown_item, worlds.map { it.title })
-            setSelection(worlds.indexOf(prefs.world))
-            onItemSelectedListener = onSelect { position ->
-                if (worlds[position] != prefs.world) { prefs.world = worlds[position]; schedulePreview() }
+    // --- Armado de la pantalla ---
+
+    private fun buildScreen(): View {
+        val root = FrameLayout(this)
+        root.setBackgroundColor(prefs.world.ground)
+        root.addView(mapView, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        root.addView(overlay, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        crosshair = CrosshairView(this).apply { visibility = View.GONE }
+        root.addView(crosshair, FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER))
+
+        // Todo lo que se toca va en una capa que respeta la barra de estado y la de navegación.
+        val safe = FrameLayout(this)
+        controls = FrameLayout(this)
+        buildControls(controls)
+        safe.addView(controls, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        placeBar = buildPlaceBar()
+        safe.addView(placeBar, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
+        searchBar = buildSearchBar()
+        safe.addView(searchBar, FrameLayout.LayoutParams(Ui.MATCH, dp(56), Gravity.TOP))
+        safe.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+                view.setPadding(dp(16) + bars.left, dp(12) + bars.top, dp(16) + bars.right, dp(12) + bars.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                view.setPadding(dp(16), dp(12) + insets.systemWindowInsetTop, dp(16), dp(12) + insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+        root.addView(safe, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        return root
+    }
+
+    @Suppress("DEPRECATION")
+    private fun goEdgeToEdge() {
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    }
+
+    private fun buildControls(parent: FrameLayout) {
+        fun circle(gravity: Int) = FrameLayout.LayoutParams(dp(56), dp(56), gravity)
+        parent.addView(Ui.roundButton(this, R.drawable.ic_menu, "Ajustes") { showSettings() }, circle(Gravity.TOP or Gravity.START))
+        parent.addView(Ui.roundButton(this, R.drawable.ic_shuffle, "Estilo al azar") {
+            setWorld((World.entries - prefs.world).random())
+            toast(prefs.world.title)
+        }, circle(Gravity.TOP or Gravity.END))
+
+        val apply = Ui.text(this, "Usar como fondo", 16f, Ui.DARK, bold = true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(22), 0, dp(22), 0)
+            background = Ui.pressable(Ui.LIGHT, dp(28).toFloat())
+            elevation = dp(6).toFloat()
+            setOnClickListener { applyWallpaper() }
+        }
+        parent.addView(apply, FrameLayout.LayoutParams(Ui.WRAP, dp(56), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+
+        permissionChip = Ui.text(this, "", 14f, Ui.DARK, bold = true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            background = Ui.pressable(0xFFFFD483.toInt(), dp(22).toFloat())
+            elevation = dp(6).toFloat()
+            setOnClickListener { requestLocation() }
+        }
+        parent.addView(permissionChip, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(70) })
+
+        tiltButton = Ui.text(this, "3D", 17f, Ui.DARK, bold = true).apply {
+            gravity = Gravity.CENTER
+            elevation = dp(6).toFloat()
+            contentDescription = "Inclinar el mapa"
+            setOnClickListener { setTilt(!prefs.tilt3d) }
+        }
+        paintTiltButton()
+
+        fun row(vararg views: View) = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            clipChildren = false
+            clipToPadding = false
+            views.forEach { view ->
+                addView(view, LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginStart = dp(17); marginEnd = dp(17) })
             }
         }
-
-        // Zoom: 13.0 a 17.0 en pasos de 0.5
-        findViewById<SeekBar>(R.id.zoom).apply {
-            progress = ((prefs.zoom - 13f) * 2).toInt().coerceIn(0, 8)
-            updateZoomLabel(prefs.zoom)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                    val zoom = 13f + value / 2f
-                    updateZoomLabel(zoom)
-                    if (fromUser) { prefs.zoom = zoom; schedulePreview() }
-                }
-                override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar) = Unit
-            })
+        val rows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            addView(row(
+                Ui.roundButton(this@SettingsActivity, R.drawable.ic_search, "Buscar dirección") { showSearch(true) },
+                tiltButton,
+                Ui.roundButton(this@SettingsActivity, R.drawable.ic_locate, "Ir a mi ubicación") { goToMyLocation() },
+            ))
+            addView(row(
+                Ui.roundButton(this@SettingsActivity, R.drawable.ic_palette, "Elegir estilo") { showWorlds() },
+                Ui.roundButton(this@SettingsActivity, R.drawable.ic_place, "Agregar lugar") { setPlacing(true) },
+                Ui.roundButton(this@SettingsActivity, R.drawable.ic_camera, "Guardar imagen") { savePhoto() },
+            ), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
+            addView(Ui.text(this@SettingsActivity, MapRenderer.ATTRIBUTION, 10f).apply {
+                gravity = Gravity.CENTER
+                setShadowLayer(4f, 0f, 0f, Color.BLACK)
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
         }
-
-        findViewById<Switch>(R.id.tilt).apply {
-            isChecked = prefs.tilt3d
-            setOnCheckedChangeListener { _, checked -> prefs.tilt3d = checked; schedulePreview() }
-        }
-        findViewById<Switch>(R.id.parallax).apply {
-            isChecked = prefs.parallax
-            setOnCheckedChangeListener { _, checked -> prefs.parallax = checked }
-        }
-
-        findViewById<Switch>(R.id.showPlaces).apply {
-            isChecked = prefs.showPlaces
-            setOnCheckedChangeListener { _, checked -> prefs.showPlaces = checked; schedulePreview() }
-        }
-        findViewById<Switch>(R.id.showHud).apply {
-            isChecked = prefs.showHud
-            setOnCheckedChangeListener { _, checked -> prefs.showHud = checked }
-        }
-        findViewById<Button>(R.id.addPlace).setOnClickListener {
-            startActivity(Intent(this, PlacePickerActivity::class.java))
-        }
-        findViewById<Button>(R.id.saveHere).setOnClickListener { saveCurrentLocation() }
-        myPlacesButton.setOnClickListener { showMyPlaces() }
-
-        findViewById<Spinner>(R.id.refresh).apply {
-            adapter = ArrayAdapter(this@SettingsActivity, android.R.layout.simple_spinner_dropdown_item, refreshOptions.map { it.second })
-            setSelection(refreshOptions.indexOfFirst { it.first == prefs.refreshMinutes }.coerceAtLeast(0))
-            onItemSelectedListener = onSelect { position -> prefs.refreshMinutes = refreshOptions[position].first }
-        }
-
-        permissionButton.setOnClickListener { requestLocation() }
-        findViewById<Button>(R.id.apply).setOnClickListener { applyWallpaper() }
+        parent.clipChildren = false
+        parent.addView(rows, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
     }
 
-    override fun onResume() {
-        super.onResume()
-        updateLocationStatus()
-        updatePlacesButton()
-        // Con la app abierta siempre se puede leer la ubicación: la guardamos para el fondo.
-        if (LocationHelper.hasPermission(this)) {
-            LocationHelper.current(this) { location ->
-                if (location != null) prefs.saveFix(location.latitude, location.longitude)
-                renderPreview()
-            }
-        } else {
-            renderPreview()
+    /** Barra que reemplaza a los botones mientras se elige dónde va un lugar nuevo. */
+    private fun buildPlaceBar() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        visibility = View.GONE
+        background = Ui.rounded(Ui.SHEET, dp(24).toFloat())
+        elevation = dp(8).toFloat()
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+        addView(Ui.text(context, "Mové el mapa hasta que la mira quede sobre el lugar", 15f))
+        addView(LinearLayout(context).apply {
+            addView(Ui.wideButton(context, "Cancelar", Ui.FIELD, Color.WHITE) { setPlacing(false) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(Ui.wideButton(context, "Guardar acá", Ui.PINK, Ui.DARK) { saveAtCenter() },
+                LinearLayout.LayoutParams(0, Ui.WRAP, 1.4f).apply { marginStart = dp(10) })
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
+        addView(Ui.text(context, MapRenderer.ATTRIBUTION, 10f, Ui.MUTED).apply { gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
+    }
+
+    private fun buildSearchBar() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        visibility = View.GONE
+        background = Ui.rounded(Ui.LIGHT, dp(28).toFloat())
+        elevation = dp(8).toFloat()
+        setPadding(dp(20), 0, dp(4), 0)
+        searchBox = EditText(context).apply {
+            hint = "Buscar dirección o lugar"
+            setSingleLine()
+            background = null
+            setTextColor(Ui.DARK)
+            setHintTextColor(0xFF6B6E78.toInt())
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setOnEditorActionListener { _, _, _ -> runSearch(); true }
         }
+        addView(searchBox, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
+        addView(Ui.text(context, "✕", 18f, Ui.DARK).apply {
+            gravity = Gravity.CENTER
+            contentDescription = "Cerrar búsqueda"
+            setOnClickListener { showSearch(false) }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
     }
 
-    override fun onDestroy() {
-        previewSnapshotter?.cancel()
-        handler.removeCallbacksAndMessages(null)
-        super.onDestroy()
-    }
+    // --- Mapa ---
 
-    private fun updateZoomLabel(zoom: Float) {
-        val detail = when {
-            zoom < 14f -> "ciudad"
-            zoom < 15.5f -> "barrio"
-            zoom < 16.5f -> "cuadras"
-            else -> "calles de cerca"
+    private fun onMapReady(m: MapLibreMap) {
+        map = m
+        overlay.map = m
+        m.uiSettings.apply {
+            isLogoEnabled = false
+            isAttributionEnabled = false // La atribución está siempre a la vista, debajo de los botones.
+            isCompassEnabled = false
+            isRotateGesturesEnabled = false
+            isTiltGesturesEnabled = false
         }
-        zoomLabel.text = "Zoom: %.1f (%s)".format(zoom, detail)
-    }
-
-    // --- Vista previa ---
-
-    private val previewRunnable = Runnable { renderPreview() }
-
-    private fun schedulePreview() {
-        handler.removeCallbacks(previewRunnable)
-        handler.postDelayed(previewRunnable, 450)
-    }
-
-    private fun renderPreview() {
-        val w = preview.width
-        val h = preview.height
-        if (w == 0 || h == 0) { preview.post { renderPreview() }; return }
-        previewSnapshotter?.cancel()
-        loading.visibility = View.VISIBLE
+        m.setMinZoomPreference(MIN_ZOOM)
+        m.setMaxZoomPreference(MAX_ZOOM)
+        m.setStyle(MapRenderer.styleFor(this, prefs.world))
         val (lat, lon) = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
-        val places = PlaceStore.all(this)
-        previewSnapshotter = MapRenderer.render(this, prefs.world, lat, lon, prefs.zoom, prefs.tilt3d, w, h, places) { result ->
-            previewSnapshotter = null
-            loading.visibility = View.GONE
-            if (result != null) preview.setImageBitmap(withPins(result))
-            else Toast.makeText(this, "No se pudo cargar el mapa. ¿Hay conexión?", Toast.LENGTH_SHORT).show()
+        m.moveCamera(CameraUpdateFactory.newCameraPosition(camera(LatLng(lat, lon))))
+        m.addOnCameraMoveListener { overlay.invalidate() }
+        m.addOnCameraMoveStartedListener { reason -> pinching = reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE }
+        m.addOnCameraIdleListener {
+            overlay.invalidate()
+            // El zoom que se elige con los dedos es el que usa el fondo, salvo que se esté ubicando un lugar.
+            val zoom = m.cameraPosition.zoom.toFloat()
+            if (pinching && !placing && abs(zoom - prefs.zoom) > 0.05f) prefs.zoom = zoom
+            pinching = false
+        }
+        m.addOnMapLongClickListener { point ->
+            setPlacing(true)
+            m.animateCamera(CameraUpdateFactory.newLatLng(point))
+            true
+        }
+        refreshOverlay()
+        updateFix()
+    }
+
+    private fun camera(target: LatLng) = CameraPosition.Builder()
+        .target(target).zoom(prefs.zoom.toDouble()).tilt(if (prefs.tilt3d) 50.0 else 0.0).bearing(0.0).build()
+
+    private fun setWorld(world: World) {
+        prefs.world = world
+        map?.setStyle(MapRenderer.styleFor(this, world))
+        overlay.invalidate()
+    }
+
+    private fun setTilt(on: Boolean) {
+        prefs.tilt3d = on
+        paintTiltButton()
+        val m = map ?: return
+        m.cameraPosition.target?.let { m.animateCamera(CameraUpdateFactory.newCameraPosition(camera(it))) }
+    }
+
+    private fun paintTiltButton() {
+        val on = prefs.tilt3d
+        tiltButton.background = Ui.pressable(if (on) Ui.DARK else Ui.LIGHT, dp(32).toFloat())
+        tiltButton.setTextColor(if (on) Color.WHITE else Ui.DARK)
+        tiltButton.isSelected = on
+    }
+
+    private fun refreshOverlay() {
+        overlay.places = if (prefs.showPlaces) PlaceStore.all(this) else emptyList()
+        overlay.fix = prefs.lastFix()
+        overlay.invalidate()
+    }
+
+    /** Lee la ubicación y centra el mapa si todavía estaba en la anterior. */
+    private fun updateFix(recenter: Boolean = false) {
+        if (!LocationHelper.hasPermission(this)) return
+        val before = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
+        LocationHelper.current(this) { location ->
+            if (isFinishing || isDestroyed) return@current
+            if (location == null) {
+                if (recenter) toast("No se pudo obtener tu ubicación.")
+                return@current
+            }
+            prefs.saveFix(location.latitude, location.longitude)
+            refreshOverlay()
+            val m = map ?: return@current
+            val target = m.cameraPosition.target
+            val untouched = target != null && abs(target.latitude - before.first) < 1e-4 && abs(target.longitude - before.second) < 1e-4
+            if (recenter || (untouched && !placing)) {
+                m.animateCamera(CameraUpdateFactory.newCameraPosition(camera(LatLng(location.latitude, location.longitude))))
+            }
         }
     }
 
-    /** Copia del mapa con los lugares dibujados encima, para la vista previa. */
-    private fun withPins(result: RenderResult): Bitmap {
-        if (!prefs.showPlaces || result.pins.isEmpty()) return result.bitmap
-        val copy = result.bitmap.copy(Bitmap.Config.ARGB_8888, true) ?: return result.bitmap
-        PinPainter(resources.displayMetrics.density)
-            .drawPins(Canvas(copy), result.pins, 0f, 0f, 1f, copy.width, copy.height)
-        return copy
+    private fun goToMyLocation() {
+        if (LocationHelper.hasPermission(this)) updateFix(recenter = true) else requestLocation()
+    }
+
+    // --- Buscar ---
+
+    private fun showSearch(show: Boolean) {
+        searchBar.visibility = if (show) View.VISIBLE else View.GONE
+        val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        if (show) {
+            searchBox.requestFocus()
+            searchBox.post { keyboard.showSoftInput(searchBox, 0) }
+        } else {
+            keyboard.hideSoftInputFromWindow(searchBox.windowToken, 0)
+        }
+    }
+
+    private fun runSearch() {
+        val query = searchBox.text.toString().trim()
+        if (query.isEmpty()) return
+        if (!Geocoder.isPresent()) { toast("Este teléfono no tiene buscador de direcciones."); return }
+        thread {
+            @Suppress("DEPRECATION")
+            val found = try {
+                Geocoder(this, Locale.getDefault()).getFromLocationName(query, 1)?.firstOrNull()
+            } catch (_: Exception) {
+                null
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (found == null) {
+                    toast("No encontré ese lugar.")
+                } else {
+                    showSearch(false)
+                    map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(found.latitude, found.longitude), 16.0))
+                }
+            }
+        }
     }
 
     // --- Lugares ---
 
-    private fun updatePlacesButton() {
-        myPlacesButton.text = "Mis lugares (${PlaceStore.all(this).size})"
+    private fun setPlacing(on: Boolean) {
+        placing = on
+        controls.visibility = if (on) View.GONE else View.VISIBLE
+        placeBar.visibility = if (on) View.VISIBLE else View.GONE
+        crosshair.visibility = if (on) View.VISIBLE else View.GONE
+        if (on) showSearch(false)
     }
 
-    private fun saveCurrentLocation() {
-        if (!LocationHelper.hasPermission(this)) {
-            Toast.makeText(this, "Primero permití la ubicación.", Toast.LENGTH_LONG).show()
-            return
-        }
-        LocationHelper.current(this) { location ->
-            if (location == null) {
-                Toast.makeText(this, "No se pudo obtener tu ubicación.", Toast.LENGTH_SHORT).show()
-            } else {
-                PlaceDialog.show(this, location.latitude, location.longitude) {
-                    updatePlacesButton()
-                    renderPreview()
-                }
-            }
+    private fun saveAtCenter() {
+        val target = map?.cameraPosition?.target ?: return
+        PlaceSheet.show(this, target.latitude, target.longitude) { place ->
+            setPlacing(false)
+            refreshOverlay()
+            toast("Guardado: ${place.kind.icon} ${place.name}")
         }
     }
 
     private fun showMyPlaces() {
         val places = PlaceStore.all(this)
-        if (places.isEmpty()) {
-            Toast.makeText(this, "Todavía no anotaste ningún lugar.", Toast.LENGTH_SHORT).show()
-            return
+        Ui.sheet(this, "Mis lugares", 0.6f, dim = true) { dialog, box ->
+            if (places.isEmpty()) {
+                box.addView(Ui.text(this, "Todavía no anotaste ninguno. Tocá el botón del pin, o mantené apretado el mapa donde quieras marcar.", 15f, Ui.MUTED))
+            }
+            places.forEach { place ->
+                box.addView(LinearLayout(this).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    val detail = listOf(place.note, "♥".repeat(place.priority)).filter { it.isNotEmpty() }.joinToString(" · ")
+                    addView(Ui.text(context, "${place.kind.icon}  ${place.name}\n$detail", 15f).apply {
+                        setPadding(0, dp(10), 0, dp(10))
+                        setOnClickListener {
+                            dialog.dismiss()
+                            map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(place.lat, place.lon)))
+                        }
+                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(Ui.text(context, "Borrar", 14f, Ui.PINK, bold = true).apply {
+                        gravity = Gravity.CENTER
+                        minHeight = dp(48)
+                        setPadding(dp(12), 0, 0, 0)
+                        setOnClickListener { confirmDelete(place) { dialog.dismiss(); showMyPlaces() } }
+                    })
+                })
+            }
         }
-        val labels = places.map { place ->
-            val goal = if (place.note.isNotEmpty()) " · ${place.note}" else ""
-            "${place.kind.icon}  ${place.name}$goal"
-        }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Mis lugares (tocá uno para borrarlo)")
-            .setItems(labels) { _, index -> confirmDelete(places[index]) }
-            .setNegativeButton("Cerrar", null)
-            .show()
     }
 
-    private fun confirmDelete(place: Place) {
+    private fun confirmDelete(place: Place, done: () -> Unit) {
         AlertDialog.Builder(this)
             .setTitle("¿Borrar \"${place.name}\"?")
             .setPositiveButton("Borrar") { _, _ ->
                 PlaceStore.remove(this, place.id)
-                updatePlacesButton()
-                renderPreview()
+                refreshOverlay()
+                done()
             }
             .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    // --- Estilos ---
+
+    private fun showWorlds() {
+        Ui.sheet(this, "Elegí un estilo", 0.38f, dim = false) { _, box ->
+            val thumbs = mutableListOf<Pair<World, WorldThumb>>()
+            World.entries.chunked(3).forEach { group ->
+                val row = LinearLayout(this)
+                group.forEach { world ->
+                    val thumb = WorldThumb(this, world).apply { chosen = world == prefs.world }
+                    thumbs += world to thumb
+                    row.addView(LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(4), 0, dp(4), dp(12))
+                        contentDescription = world.title
+                        addView(thumb, LinearLayout.LayoutParams(Ui.MATCH, dp(84)))
+                        addView(Ui.text(context, world.title, 11f).apply {
+                            gravity = Gravity.CENTER
+                            maxLines = 1
+                            setPadding(0, dp(4), 0, 0)
+                        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+                        setOnClickListener {
+                            setWorld(world)
+                            thumbs.forEach { (w, t) -> t.chosen = w == world }
+                        }
+                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                }
+                repeat(3 - group.size) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
+                box.addView(row)
+            }
+        }
+    }
+
+    // --- Ajustes ---
+
+    private fun showSettings() {
+        Ui.sheet(this, "Ajustes", 0.7f, dim = true) { dialog, box ->
+            fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).apply {
+                text = label
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                minHeight = dp(54)
+                isChecked = value
+                setOnCheckedChangeListener { _, checked -> change(checked) }
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+
+            toggle("Mostrar mis lugares", prefs.showPlaces) { prefs.showPlaces = it; refreshOverlay() }
+            toggle("Tarjeta de misión al desbloquear", prefs.showHud) { prefs.showHud = it }
+            toggle("Mover el mapa al cambiar de pantalla", prefs.parallax) { prefs.parallax = it }
+
+            box.addView(Ui.text(this, "Actualizar el mapa como máximo cada", 13f, Ui.MUTED).apply { setPadding(0, dp(12), 0, dp(8)) })
+            val options = listOf(15 to "15 min", 30 to "30 min", 60 to "1 h", 180 to "3 h")
+            val row = LinearLayout(this)
+            fun paint() = options.forEachIndexed { i, (minutes, _) ->
+                val on = minutes == prefs.refreshMinutes
+                (row.getChildAt(i) as TextView).apply {
+                    background = Ui.pressable(if (on) Ui.LIGHT else Ui.FIELD, dp(22).toFloat())
+                    setTextColor(if (on) Ui.DARK else Color.WHITE)
+                }
+            }
+            options.forEach { (minutes, label) ->
+                row.addView(Ui.text(this, label, 14f).apply {
+                    gravity = Gravity.CENTER
+                    setOnClickListener { prefs.refreshMinutes = minutes; paint() }
+                }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(6) })
+            }
+            paint()
+            box.addView(row)
+
+            box.addView(Ui.wideButton(this, "Mis lugares (${PlaceStore.all(this).size})", Ui.FIELD, Color.WHITE) {
+                dialog.dismiss()
+                showMyPlaces()
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(20) })
+
+            val status = when {
+                !LocationHelper.hasPermission(this) -> "Ubicación: sin permiso. El fondo muestra la última zona guardada."
+                !hasBackground() -> "Ubicación: solo con la app abierta."
+                else -> "Ubicación: permitida todo el tiempo ✓"
+            }
+            box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
+            box.addView(Ui.text(this,
+                "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Sin relación con los juegos ni sus editoras.",
+                11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
+        }
+    }
+
+    // --- Imagen ---
+
+    private fun savePhoto() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) { toast("Guardar la imagen necesita Android 10 o más nuevo."); return }
+        val m = map ?: return
+        val target = m.cameraPosition.target ?: return
+        if (photo != null) return
+        toast("Preparando la imagen…")
+        val places = if (prefs.showPlaces) PlaceStore.all(this) else emptyList()
+        photo = MapRenderer.render(
+            this, prefs.world, target.latitude, target.longitude, m.cameraPosition.zoom.toFloat(),
+            prefs.tilt3d, mapView.width, mapView.height, places,
+        ) { result ->
+            photo = null
+            if (result == null) { toast("No se pudo cargar el mapa. ¿Hay conexión?"); return@render }
+            val image = result.bitmap.copy(Bitmap.Config.ARGB_8888, true)
+            PinPainter(resources.displayMetrics.density).apply {
+                val canvas = Canvas(image)
+                drawPins(canvas, result.pins, 0f, 0f, 1f, image.width, image.height)
+                drawAttribution(canvas, image.height)
+            }
+            thread {
+                val ok = writeToGallery(image)
+                runOnUiThread { toast(if (ok) "Guardada en Imágenes › Mapa Vivo" else "No se pudo guardar la imagen.") }
+            }
+        }
+    }
+
+    private fun writeToGallery(image: Bitmap): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        return try {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "mapa-vivo-${System.currentTimeMillis()}.png")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Mapa Vivo")
+            }
+            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+            contentResolver.openOutputStream(uri)?.use { image.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     // --- Ubicación ---
@@ -233,17 +537,14 @@ class SettingsActivity : Activity() {
 
     private fun hasBackground() = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || has(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 
-    private fun updateLocationStatus() {
-        val (text, button) = when {
-            !LocationHelper.hasPermission(this) ->
-                "Ubicación: sin permiso. El fondo va a mostrar la última zona guardada." to "Permitir ubicación"
-            !hasBackground() ->
-                "Ubicación: solo con la app abierta. Para que el fondo te siga, elegí \"Permitir todo el tiempo\"." to "Permitir todo el tiempo"
-            else -> "Ubicación: permitida todo el tiempo ✓" to null
+    private fun updatePermissionChip() {
+        val label = when {
+            !LocationHelper.hasPermission(this) -> "Permitir ubicación"
+            !hasBackground() -> "Permitir ubicación todo el tiempo"
+            else -> null
         }
-        locationStatus.text = text
-        permissionButton.visibility = if (button == null) View.GONE else View.VISIBLE
-        if (button != null) permissionButton.text = button
+        permissionChip.visibility = if (label == null) View.GONE else View.VISIBLE
+        permissionChip.text = label
     }
 
     private fun requestLocation() {
@@ -253,7 +554,7 @@ class SettingsActivity : Activity() {
             // Android exige pedir la ubicación "todo el tiempo" por separado; en Android 11+ abre los ajustes.
             AlertDialog.Builder(this)
                 .setTitle("Ubicación en segundo plano")
-                .setMessage("El fondo de pantalla funciona aunque la app esté cerrada. Para que el mapa se actualice cuando te movés, en la siguiente pantalla elegí \"Permitir todo el tiempo\". La ubicación no sale del teléfono: solo se usa para centrar el mapa.")
+                .setMessage("El fondo de pantalla funciona aunque la app esté cerrada. Para que el mapa se actualice cuando te movés, en la siguiente pantalla elegí \"Permitir todo el tiempo\". La ubicación se usa solo para centrar el mapa.")
                 .setPositiveButton("Continuar") { _, _ ->
                     requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), REQ_BACKGROUND)
                 }
@@ -264,13 +565,10 @@ class SettingsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        updateLocationStatus()
+        updatePermissionChip()
         if (requestCode == REQ_FOREGROUND && LocationHelper.hasPermission(this)) {
-            LocationHelper.current(this) { location ->
-                if (location != null) prefs.saveFix(location.latitude, location.longitude)
-                renderPreview()
-                if (!hasBackground()) requestLocation()
-            }
+            updateFix(recenter = true)
+            if (!hasBackground()) requestLocation()
         }
     }
 
@@ -285,18 +583,92 @@ class SettingsActivity : Activity() {
             try {
                 startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
             } catch (_: Exception) {
-                Toast.makeText(this, "Este teléfono no permite fondos animados.", Toast.LENGTH_LONG).show()
+                toast("Este teléfono no permite fondos animados.")
             }
         }
     }
 
-    private fun onSelect(action: (Int) -> Unit) = object : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = action(position)
-        override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+    // --- Ciclo de vida (el MapView necesita que se le avise de cada paso) ---
+
+    @Deprecated("La versión nueva exige AndroidX; esta alcanza para cerrar la búsqueda o la mira.")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        when {
+            searchBar.visibility == View.VISIBLE -> showSearch(false)
+            placing -> setPlacing(false)
+            else -> super.onBackPressed()
+        }
+    }
+
+    override fun onStart() { super.onStart(); mapView.onStart() }
+    override fun onResume() {
+        super.onResume()
+        mapView.onResume()
+        updatePermissionChip()
+        if (map != null) updateFix()
+    }
+    override fun onPause() { mapView.onPause(); super.onPause() }
+    override fun onStop() { mapView.onStop(); super.onStop() }
+    override fun onLowMemory() { super.onLowMemory(); mapView.onLowMemory() }
+    override fun onDestroy() {
+        photo?.cancel()
+        mapView.onDestroy()
+        super.onDestroy()
+    }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        mapView.onSaveInstanceState(outState)
+    }
+
+    /** Dibuja tu posición y tus lugares sobre el mapa en movimiento, igual que en el fondo. */
+    private inner class MapOverlay(context: Context) : View(context) {
+        var map: MapLibreMap? = null
+        var places: List<Place> = emptyList()
+        var fix: Pair<Double, Double>? = null
+        private val painter = PinPainter(resources.displayMetrics.density)
+
+        override fun onDraw(canvas: Canvas) {
+            val projection = map?.projection ?: return
+            val pins = places.map { p ->
+                val at = projection.toScreenLocation(LatLng(p.lat, p.lon))
+                Pin(p.name, p.kind, p.note, p.priority, p.lat, p.lon, at.x, at.y)
+            }
+            val here = fix
+            painter.drawPins(canvas, pins, 0f, 0f, 1f, width, height, here?.let { painter.nearest(pins, it.first, it.second) })
+            if (here != null) {
+                val at = projection.toScreenLocation(LatLng(here.first, here.second))
+                painter.drawMarker(canvas, at.x, at.y, prefs.world.accent)
+            }
+        }
+    }
+
+    /** Mira para ubicar un lugar: círculo con cruz del color del mundo elegido. */
+    private inner class CrosshairView(context: Context) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        override fun onDraw(canvas: Canvas) {
+            val d = resources.displayMetrics.density
+            val cx = width / 2f
+            val cy = height / 2f
+            val r = min(width, height) / 2f - 6f * d
+            fun stroke(color: Int, w: Float) {
+                paint.color = color
+                paint.strokeWidth = w
+                canvas.drawCircle(cx, cy, r, paint)
+                canvas.drawLine(cx - r - 4f * d, cy, cx - r * 0.4f, cy, paint)
+                canvas.drawLine(cx + r * 0.4f, cy, cx + r + 4f * d, cy, paint)
+                canvas.drawLine(cx, cy - r - 4f * d, cx, cy - r * 0.4f, paint)
+                canvas.drawLine(cx, cy + r * 0.4f, cx, cy + r + 4f * d, paint)
+            }
+            stroke(Color.argb(200, 0, 0, 0), 5f * d)
+            stroke(prefs.world.accent, 2.5f * d)
+        }
     }
 
     companion object {
         private const val REQ_FOREGROUND = 1
         private const val REQ_BACKGROUND = 2
+        private const val MIN_ZOOM = 12.0
+        private const val MAX_ZOOM = 18.0
     }
 }

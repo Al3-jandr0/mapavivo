@@ -1,13 +1,15 @@
 package com.pronectis.mapavivo
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Color
 import android.text.InputType
-import android.widget.ArrayAdapter
+import android.view.Gravity
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -97,54 +99,70 @@ object PlaceStore {
     }
 }
 
-/** Ventana para nombrar un lugar nuevo, elegir su tipo y, si querés, ponerle un objetivo. */
-object PlaceDialog {
-    fun show(activity: Activity, lat: Double, lon: Double, onSaved: (Place) -> Unit) {
-        val pad = (20 * activity.resources.displayMetrics.density).toInt()
-        val kinds = PlaceKind.entries
+/** Panel para nombrar un lugar nuevo, elegir su tipo, su prioridad y, si querés, un objetivo. */
+object PlaceSheet {
+    private fun field(activity: Activity, label: String) = EditText(activity).apply {
+        hint = label
+        setSingleLine()
+        setTextColor(Color.WHITE)
+        setHintTextColor(Ui.MUTED)
+        background = Ui.rounded(Ui.FIELD, Ui.dp(activity, 14).toFloat())
+        val pad = Ui.dp(activity, 14)
+        setPadding(pad, pad, pad, pad)
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    }
 
-        val name = EditText(activity).apply {
-            hint = "Nombre (ej. Casa de Juan)"
-            setSingleLine()
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    /** Fila de opciones en forma de píldora; llama a [picked] con la posición elegida. */
+    private fun chips(activity: Activity, labels: List<String>, picked: (Int) -> Unit): LinearLayout {
+        val row = LinearLayout(activity)
+        val radius = Ui.dp(activity, 20).toFloat()
+        val views = mutableListOf<TextView>()
+        fun paint(selected: Int) = views.forEachIndexed { i, chip ->
+            chip.isSelected = i == selected
+            chip.background = Ui.pressable(if (i == selected) Ui.LIGHT else Ui.FIELD, radius)
+            chip.setTextColor(if (i == selected) Ui.DARK else Color.WHITE)
         }
-        val note = EditText(activity).apply {
-            hint = "Objetivo opcional (ej. Comprar café)"
-            setSingleLine()
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        }
-        val spinner = Spinner(activity).apply {
-            adapter = ArrayAdapter(
-                activity, android.R.layout.simple_spinner_dropdown_item,
-                kinds.map { "${it.icon}  ${it.title}" },
-            )
-        }
-        val priority = Spinner(activity).apply {
-            adapter = ArrayAdapter(
-                activity, android.R.layout.simple_spinner_dropdown_item,
-                listOf("Prioridad: ♥", "Prioridad: ♥♥", "Prioridad: ♥♥♥"),
-            )
-        }
-        val box = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad / 2, pad, 0)
-            addView(name)
-            addView(note)
-            addView(spinner)
-            addView(priority)
-        }
-
-        AlertDialog.Builder(activity)
-            .setTitle("Nuevo lugar")
-            .setView(box)
-            .setPositiveButton("Guardar") { _, _ ->
-                val kind = kinds[spinner.selectedItemPosition]
-                val title = name.text.toString().trim().ifEmpty { kind.title }.take(40)
-                val place = Place(System.currentTimeMillis(), title, lat, lon, kind, note.text.toString().trim().take(60), priority.selectedItemPosition + 1)
-                if (PlaceStore.add(activity, place)) onSaved(place)
-                else android.widget.Toast.makeText(activity, "Llegaste al máximo de lugares.", android.widget.Toast.LENGTH_LONG).show()
+        labels.forEachIndexed { i, label ->
+            val chip = Ui.text(activity, label, 14f).apply {
+                gravity = Gravity.CENTER
+                minHeight = Ui.dp(activity, 44)
+                setPadding(Ui.dp(activity, 14), 0, Ui.dp(activity, 14), 0)
+                setOnClickListener { paint(i); picked(i) }
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+            views += chip
+            row.addView(chip, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { marginEnd = Ui.dp(activity, 8) })
+        }
+        paint(0)
+        return row
+    }
+
+    fun show(activity: Activity, lat: Double, lon: Double, onSaved: (Place) -> Unit) {
+        val kinds = PlaceKind.entries
+        var kind = kinds.first()
+        var priority = 1
+        Ui.sheet(activity, "Nuevo lugar", 0.7f, dim = true) { dialog, box ->
+            fun gap(top: Int) = LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, top) }
+            val name = field(activity, "Nombre (ej. Casa de Juan)")
+            val note = field(activity, "Objetivo opcional (ej. Comprar café)")
+            box.addView(name, gap(0))
+            box.addView(note, gap(10))
+            box.addView(Ui.text(activity, "Tipo", 13f, Ui.MUTED), gap(16))
+            box.addView(HorizontalScrollView(activity).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(chips(activity, kinds.map { "${it.icon}  ${it.title}" }) { kind = kinds[it] })
+            }, gap(8))
+            box.addView(Ui.text(activity, "Prioridad", 13f, Ui.MUTED), gap(16))
+            box.addView(chips(activity, listOf("♥", "♥♥", "♥♥♥")) { priority = it + 1 }, gap(8))
+            box.addView(Ui.wideButton(activity, "Guardar lugar", Ui.PINK, Ui.DARK) {
+                val title = name.text.toString().trim().ifEmpty { kind.title }.take(40)
+                val place = Place(System.currentTimeMillis(), title, lat, lon, kind, note.text.toString().trim().take(60), priority)
+                if (PlaceStore.add(activity, place)) {
+                    dialog.dismiss()
+                    onSaved(place)
+                } else {
+                    Toast.makeText(activity, "Llegaste al máximo de lugares.", Toast.LENGTH_LONG).show()
+                }
+            }, gap(20))
+        }
     }
 }

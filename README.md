@@ -1,7 +1,8 @@
 # Mapa Vivo
 
 Fondo de pantalla animado para Android que muestra tu zona con los estilos de mapa
-"de videojuego" de [Waypoint](https://github.com/the-geeky-couldron/waypoint) (27 mundos).
+"de videojuego" de [Waypoint](https://github.com/the-geeky-couldron/waypoint) (27 mundos)
+y tres paletas propias inspiradas en GTA VI: *Vice: Atardecer*, *Vice: Neón* y *Leonida: Playa*.
 
 ## Cómo funciona
 
@@ -15,12 +16,20 @@ Fondo de pantalla animado para Android que muestra tu zona con los estilos de ma
   pantalla de inicio a otra.
 - Si no hay permiso de ubicación, usa la última zona guardada (o el Obelisco de Buenos Aires).
 
-## Lugares anotados (versión 0.2)
+## Pantalla principal
 
-- **Agregar lugar en el mapa**: abre un mapa a pantalla completa. Movés el mapa hasta que la mira
-  quede sobre el sitio, tocás *Guardar lugar aquí* y le ponés nombre, tipo y, si querés, un objetivo
-  (por ejemplo "Comprar café"). También podés buscar una dirección.
-- **Guardar mi ubicación actual**: anota donde estás parado.
+El mapa ocupa toda la pantalla y es la vista previa del fondo:
+
+- **Pellizcar** el mapa elige el zoom del fondo. **3D** lo inclina.
+- **Paleta**: elegir estilo con miniaturas. **Flechas cruzadas**: estilo al azar.
+- **Pin**: agregar un lugar con la mira (también manteniendo apretado el mapa).
+- **Lupa** y **ubicación**: buscar una dirección o volver a donde estás.
+- **Cámara**: guarda la vista como imagen (Android 10 o más nuevo).
+- **Menú**: el resto de los ajustes y la lista de lugares.
+
+## Lugares anotados
+
+- A cada lugar le ponés nombre, tipo, prioridad y, si querés, un objetivo (por ejemplo "Comprar café").
 - Cada lugar es un pin en forma de gota con el ícono de su tipo (casa, trabajo, gimnasio, comida, trámites,
   regalos, citas, destino/misión, etc.), nombre y prioridad de 1 a 3 corazones. El más cercano lleva un aro
   blanco. Los lugares fuera de la pantalla se pegan al borde, como puntos chicos señalando la dirección.
@@ -44,12 +53,15 @@ Fondo de pantalla animado para Android que muestra tu zona con los estilos de ma
 2. El workflow `.github/workflows/build.yml` compila solo.
 3. Descargá el APK desde *Actions → Compilar APK → Artifacts*.
 
+`app/debug.keystore` es una clave de prueba fija, para que cada APK se instale encima del anterior.
+No sirve para publicar en Play Store.
+
 ## Usar
 
-1. Abrí **Mapa Vivo**, elegí el mundo, el zoom y si querés la vista 3D.
+1. Abrí **Mapa Vivo** y elegí el estilo, el zoom y si querés la vista 3D.
 2. Tocá **Permitir ubicación** y, en la segunda pantalla, elegí **Permitir todo el tiempo**.
    Sin ese permiso, Android no le da la ubicación al fondo cuando la app está cerrada.
-3. Tocá **Usar como fondo de pantalla** y elegí inicio, bloqueo o ambos.
+3. Tocá **Usar como fondo** y elegí inicio, bloqueo o ambos.
 
 ## Archivos
 
@@ -58,12 +70,12 @@ Fondo de pantalla animado para Android que muestra tu zona con los estilos de ma
 | `MapWallpaperService.kt` | El fondo de pantalla: decide cuándo redibujar, pinta el mapa, tu posición y la atribución |
 | `MapRenderer.kt` | Genera la imagen del mapa con MapLibre y sirve las fuentes incluidas |
 | `LocationHelper.kt` | Pide la ubicación con consumo balanceado y un límite de tiempo |
-| `SettingsActivity.kt` | Pantalla de ajustes con vista previa |
+| `SettingsActivity.kt` | Pantalla principal: mapa a pantalla completa, botones y paneles |
+| `Ui.kt` | Botones, paneles inferiores y miniaturas de los estilos |
 | `Prefs.kt` | Ajustes compartidos |
-| `Places.kt` | Lugares anotados: tipos, guardado y ventana para crearlos |
+| `Places.kt` | Lugares anotados: tipos, guardado y panel para crearlos |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
-| `PlacePickerActivity.kt` | Mapa a pantalla completa para anotar lugares |
-| `Worlds.kt` | Los 27 mundos, con sus colores |
+| `Worlds.kt` | Los 30 mundos, con sus colores |
 | `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |
 
 ## Ideas para seguir

@@ -4,7 +4,6 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.location.Location
@@ -57,13 +56,7 @@ class MapWallpaperService : WallpaperService() {
         private var settingsChanged = false
 
         private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        private val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val painter = PinPainter(density)
-        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(200, 255, 255, 255)
-            textSize = 9f * density
-            setShadowLayer(2f * density, 0f, 0f, Color.argb(180, 0, 0, 0))
-        }
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
@@ -122,7 +115,7 @@ class MapWallpaperService : WallpaperService() {
             if (visible || isPreview) refresh(force = true)
         }
 
-        private fun renderKey() = "${prefs.styleKey()}|${surfaceWidth}x$surfaceHeight"
+        private fun renderKey() = "v$IMAGE_VERSION|${prefs.styleKey()}|${surfaceWidth}x$surfaceHeight"
 
         /** Decide si hace falta un mapa nuevo y, si hace falta, lo pide. */
         private fun refresh(force: Boolean) {
@@ -200,29 +193,15 @@ class MapWallpaperService : WallpaperService() {
                         val near = if (bitmapHasFix) painter.nearest(pins, bitmapLat, bitmapLon) else null
                         painter.drawPins(canvas, pins, left, top, scale, surfaceWidth, surfaceHeight, near)
                     }
-                    if (bitmapHasFix) drawMarker(canvas, left + drawnW / 2f, top + drawnH / 2f, world.accent)
+                    if (bitmapHasFix) painter.drawMarker(canvas, left + drawnW / 2f, top + drawnH / 2f, world.accent)
                     if (prefs.showPlaces && prefs.showHud && bitmapHasFix && pins.isNotEmpty()) {
                         painter.drawCard(canvas, pins, bitmapLat, bitmapLon, world.accent, surfaceWidth, surfaceHeight)
                     }
                 }
-                // Atribución obligatoria de los datos del mapa.
-                val text = "© OpenFreeMap  © OpenStreetMap"
-                canvas.drawText(text, surfaceWidth - textPaint.measureText(text) - 8f * density,
-                    surfaceHeight - 14f * density, textPaint)
+                painter.drawAttribution(canvas, surfaceHeight)
             } finally {
                 holder.unlockCanvasAndPost(canvas)
             }
-        }
-
-        /** Tu posición: halo, borde blanco y centro con el color del mundo. */
-        private fun drawMarker(canvas: Canvas, cx: Float, cy: Float, accent: Int) {
-            markerPaint.style = Paint.Style.FILL
-            markerPaint.color = Color.argb(70, Color.red(accent), Color.green(accent), Color.blue(accent))
-            canvas.drawCircle(cx, cy, 22f * density, markerPaint)
-            markerPaint.color = Color.WHITE
-            canvas.drawCircle(cx, cy, 10f * density, markerPaint)
-            markerPaint.color = accent
-            canvas.drawCircle(cx, cy, 7f * density, markerPaint)
         }
 
         // --- Caché en disco: al reiniciar el teléfono el fondo aparece al instante. ---
@@ -267,6 +246,8 @@ class MapWallpaperService : WallpaperService() {
     }
 
     companion object {
+        /** Subirlo cuando cambia cómo se dibuja la imagen, para no reusar una vieja guardada. */
+        private const val IMAGE_VERSION = 3
         private const val PARALLAX_FACTOR = 1.35f
         private const val MOVE_THRESHOLD_M = 120f
         private const val MIN_CHECK_GAP_MS = 2 * 60_000L

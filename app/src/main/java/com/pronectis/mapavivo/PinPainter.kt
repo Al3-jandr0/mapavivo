@@ -77,6 +77,12 @@ class PinPainter(private val density: Float) {
     private val heartsStroke = textPaint(10f, Paint.Align.CENTER, stroke = true)
     private val heartsFill = textPaint(10f, Paint.Align.CENTER, stroke = false).apply { color = HEART }
 
+    private val creditStroke = textPaint(8.5f, Paint.Align.LEFT, stroke = true).apply {
+        strokeWidth = 2f * density
+        color = Color.argb(150, 0, 0, 0)
+    }
+    private val creditFill = textPaint(8.5f, Paint.Align.LEFT, stroke = false).apply { color = Color.argb(215, 255, 255, 255) }
+
     private val cardSmall = textPaint(11f, Paint.Align.LEFT, stroke = false)
     private val cardBig = textPaint(18f, Paint.Align.LEFT, stroke = false)
     private val cardRight = textPaint(11f, Paint.Align.RIGHT, stroke = false)
@@ -136,6 +142,22 @@ class PinPainter(private val density: Float) {
                 blip(canvas, cx + dx * t, cy + dy * t, 10f * density, pin.kind)
             }
         }
+    }
+
+    /** Tu posición: halo, borde blanco y centro con el color del mundo. */
+    fun drawMarker(canvas: Canvas, cx: Float, cy: Float, accent: Int) {
+        fill.color = Color.argb(70, Color.red(accent), Color.green(accent), Color.blue(accent))
+        canvas.drawCircle(cx, cy, 22f * density, fill)
+        fill.color = Color.WHITE
+        canvas.drawCircle(cx, cy, 10f * density, fill)
+        fill.color = accent
+        canvas.drawCircle(cx, cy, 7f * density, fill)
+    }
+
+    /** Crédito del mapa, abajo a la izquierda y por encima de la barra de navegación. */
+    fun drawAttribution(canvas: Canvas, viewH: Int) {
+        canvas.drawText(MapRenderer.ATTRIBUTION, 12f * density, viewH - 58f * density, creditStroke)
+        canvas.drawText(MapRenderer.ATTRIBUTION, 12f * density, viewH - 58f * density, creditFill)
     }
 
     /**

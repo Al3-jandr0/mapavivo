@@ -28,6 +28,9 @@ class RenderResult(val bitmap: Bitmap, val pins: List<Pin>)
  */
 object MapRenderer {
     private const val TAG = "MapaVivo"
+
+    /** Crédito obligatorio de los datos del mapa: tiene que verse siempre junto al mapa. */
+    const val ATTRIBUTION = "OpenFreeMap © OpenMapTiles · Datos © OpenStreetMap"
     private var initialized = false
 
     // Tipografías propias de los estilos (vienen en assets/glyphs, adaptado de Waypoint MapGlyphs.kt).
@@ -62,7 +65,7 @@ object MapRenderer {
         initialized = true
     }
 
-    /** Debe llamarse antes de crear un MapView propio (lo usa el selector de lugares). */
+    /** Debe llamarse antes de crear un MapView propio (lo usa la pantalla principal). */
     fun ensureInit(context: Context) = init(context)
 
     /** Texturas de relleno que usan algunos mundos, por el nombre que piden los estilos. */
@@ -74,6 +77,12 @@ object MapRenderer {
             "pixel-water" to R.drawable.pixel_water,
             "paper-fibre" to R.drawable.paper_fibre,
         ).mapValues { BitmapFactory.decodeResource(res, it.value) }
+    }
+
+    /** Estilo del mundo con sus texturas ya cargadas, para un mapa interactivo. */
+    fun styleFor(context: Context, world: World): Style.Builder {
+        val json = context.assets.open("styles/${world.file}.json").bufferedReader().use { it.readText() }
+        return textures(context).entries.fold(Style.Builder().fromJson(json)) { style, (id, bitmap) -> style.withImage(id, bitmap) }
     }
 
     /** Ubica cada lugar en la imagen. Lo hace el propio MapLibre, así también sirve con el mapa inclinado. */
@@ -128,7 +137,11 @@ object MapRenderer {
             .withCameraPosition(camera)
             .withPixelRatio(ratio)
             .withLogo(false)
-        val snapshotter = MapSnapshotter(context.applicationContext, options)
+        // La librería estampa su propia atribución, que quedaba encimada con la nuestra y con la barra
+        // del teléfono. Se omite acá porque quien usa la imagen siempre dibuja [ATTRIBUTION].
+        val snapshotter = object : MapSnapshotter(context.applicationContext, options) {
+            override fun addOverlay(mapSnapshot: MapSnapshot) = Unit
+        }
         snapshotter.setObserver(object : MapSnapshotter.Observer {
             override fun onDidFinishLoadingStyle() = Unit
             override fun onStyleImageMissing(id: String) {
