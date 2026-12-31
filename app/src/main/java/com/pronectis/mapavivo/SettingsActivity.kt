@@ -648,7 +648,7 @@ class SettingsActivity : Activity() {
                 setTextColor(Color.WHITE)
                 minHeight = dp(50)
                 isChecked = value
-                setOnCheckedChangeListener { _, on -> change(on); overlay.invalidate() }
+                setOnCheckedChangeListener { _, on -> change(on); this@SettingsActivity.overlay.invalidate() }
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
             fun slider(label: String, from: Float, to: Float, value: Float, change: (Float) -> Unit) {
                 box.addView(Ui.text(this, label, 16f).apply { setPadding(0, dp(8), 0, 0) })
@@ -658,7 +658,7 @@ class SettingsActivity : Activity() {
                     progress = ((value - from) / (to - from) * 100).roundToInt()
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                         override fun onProgressChanged(bar: SeekBar, at: Int, byUser: Boolean) {
-                            if (byUser) { change(from + (to - from) * at / 100f); overlay.invalidate() }
+                            if (byUser) { change(from + (to - from) * at / 100f); this@SettingsActivity.overlay.invalidate() }
                         }
                         override fun onStartTrackingTouch(bar: SeekBar) = Unit
                         override fun onStopTrackingTouch(bar: SeekBar) = Unit
