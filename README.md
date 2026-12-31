@@ -73,7 +73,9 @@ No sirve para publicar en Play Store.
 | Archivo | Qué hace |
 |---|---|
 | `MapWallpaperService.kt` | El fondo de pantalla: abre la pantalla virtual y avisa cuándo se ve |
-| `LiveMap.kt` | El mapa en vivo: cámara, seguimiento, giro y ajustes |
+| `StillMap.kt` | El motor del fondo: mapa dibujado aparte, movimiento, seguimiento y ajustes |
+| `Sway.kt` | El vaivén al mover el celular |
+| `Icons.kt` | Íconos en cuadraditos de negocios y lugares |
 | `Compass.kt` | Hacia dónde apunta el celular |
 | `MapOverlay.kt` | Tu posición y tus lugares sobre un mapa en movimiento |
 | `MapRenderer.kt` | Genera la imagen del mapa con MapLibre y sirve las fuentes incluidas |

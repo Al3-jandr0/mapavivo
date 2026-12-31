@@ -596,17 +596,12 @@ class SettingsActivity : Activity() {
     }
 
     private fun showReport() {
-        val report = LiveGuard.report(this)
-        Ui.sheet(this, "Diagnóstico del fondo", 0.7f, dim = true) { dialog, box ->
+        val report = Diagnosis.report(this)
+        Ui.sheet(this, "Diagnóstico del fondo", 0.7f, dim = true) { _, box ->
             box.addView(Ui.wideButton(this, "Copiar", Ui.PINK, Ui.DARK) {
                 getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Mapa Vivo", report))
                 toast("Copiado")
             })
-            if (LiveGuard.isBlocked(this)) box.addView(Ui.wideButton(this, "Reintentar el mapa en vivo", Ui.FIELD, Color.WHITE) {
-                LiveGuard.retry(this)
-                dialog.dismiss()
-                applyWallpaper()
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
             box.addView(Ui.text(this, report, 12f, Ui.MUTED).apply { setPadding(0, dp(16), 0, 0); setTextIsSelectable(true) })
         }
     }
