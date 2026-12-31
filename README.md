@@ -15,6 +15,9 @@ y cuatro paletas propias inspiradas en GTA VI: *Leonida: Misiones*, *Vice: Atard
 - `StillMap` pide a MapLibre un mapa más grande que la pantalla y lo mueve sobre la superficie del fondo. No usa
   un MapView en una pantalla virtual: en Android 16 eso congelaba la app y el sistema.
 
+- Tocar un negocio en una parte vacía del inicio muestra su ficha, y desde ahí se abre en Google Maps. Depende de que
+  el inicio del teléfono avise los toques al fondo (`COMMAND_TAP`). `ShopFinder` lee la tesela del mapa para saber qué hay ahí.
+
 ## Pantalla principal
 
 El mapa ocupa toda la pantalla y es la vista previa del fondo:
@@ -88,8 +91,9 @@ No sirve para publicar en Play Store.
 | `Places.kt` | Lugares importantes: tipos, guardado y panel para crearlos |
 | `Missions.kt` | Misiones: datos, orden, panel y paso de los datos viejos |
 | `Shops.kt` | Tipos de negocio, sus íconos y la capa del mapa |
+| `ShopFinder.kt` | Qué negocio hay en un punto y su enlace a Google Maps |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
-| `Worlds.kt` | Los 31 mundos, con sus colores |
+| `Worlds.kt` | Los 32 mundos, con sus colores |
 | `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |
 
 ## Ideas para seguir

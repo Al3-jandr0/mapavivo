@@ -12,7 +12,7 @@ seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shar
 
 APK=out/app-debug.apk; [ "$MODO" = viejo ] && APK=viejo.apk
 adb root >/dev/null; adb wait-for-device; adb shell settings put global hide_error_dialogs 1; tap "Wait"
-adb install $APK >/dev/null; seed p.xml; adb logcat -c; adb logcat -G 4M
+[ "$MODO" = toque ] && sed -i 's#<map>#<map><string name="motion">QUIETO</string>#' p.xml; adb install $APK >/dev/null; seed p.xml; adb logcat -c; adb logcat -G 4M
 adb emu geo fix -58.3645 -34.6085 >/dev/null; adb emu sensor set acceleration 0:6:7.8 >/dev/null; adb emu sensor set magnetic-field 0:22:-20 >/dev/null
 cpu(){ echo "[cpu $1]"; adb shell top -b -n 2 -d 4 | grep mapavivo | tail -1; }
 abrir(){ adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep $1; }
@@ -21,9 +21,9 @@ frente(){ echo "[al frente $1]"; adb shell dumpsys activity activities | grep -m
 if [ "$MODO" = toque ]; then
  abrir 14; shot 00-app; adb shell input tap 320 1060; sleep 3; shot 01-app-ficha; tap "Ver en Google Maps"; sleep 6; frente app; shot 02-app-maps
  abrir 3; tap "Elegir estilo"; shot 03-estilos; adb shell input keyevent BACK; sleep 1; tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen"; adb shell input keyevent HOME; sleep 9; shot 04-inicio
- adb shell input tap 412 1060; sleep 4; shot 05-toque; adb shell input tap 540 712; sleep 8; frente fondo; shot 06-maps
- adb shell input keyevent HOME; sleep 4; adb shell input tap 730 772; sleep 2; shot 07-otro; adb shell input tap 560 1300; sleep 2; shot 08-cierra
- adb logcat -d | grep -iE "Background activity|BAL_|MapaVivo" | tail -15; adb shell pm list packages | grep apps.maps; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
+ adb shell input tap 320 1060; sleep 4; shot 05-toque; adb shell input tap 540 712; sleep 8; frente fondo; tap "~kip"; sleep 6; shot 06-maps
+ adb shell input keyevent HOME; sleep 4; adb shell input tap 256 1342; sleep 2; shot 07-otro; adb shell input tap 560 1300; sleep 2; shot 08-cierra
+ adb logcat -d | grep -E "Background activity|BAL_BLOCK|apps.maps.*START|START.*apps.maps|MapaVivo:" | tail -15; adb shell pm list packages | grep apps.maps; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
 elif [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; shot 00-vista; tap "Set wallpaper"; tap "Home screen"; sleep 7; shot 01-volver; tap "Usar como fondo"; shot 02-yapuesto; adb shell input keyevent HOME; sleep 9; shot 03-inicio; cpu quieto
  adb shell screenrecord --time-limit 12 --size 540x1200 --bit-rate 3000000 /sdcard/v.mp4 & sleep 3; adb emu sensor set acceleration 6:5:5.5 >/dev/null; sleep 4; adb emu geo fix -58.3642 -34.6087 >/dev/null; wait; sleep 1; adb pull /sdcard/v.mp4 out/v.mp4 >/dev/null; shot 04-camine
