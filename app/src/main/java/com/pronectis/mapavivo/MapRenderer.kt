@@ -87,19 +87,20 @@ object MapRenderer {
     fun styleFor(context: Context, world: World): Style.Builder {
         val json = Look.of(context, world).styleJson(context)
         return textures(context).entries.fold(Style.Builder().fromJson(json)) { style, (id, bitmap) -> style.withImage(id, bitmap) }
+            .let { style -> ShopGroup.entries.fold(style) { s, g -> s.withImage(g.imageId, g.image(context.resources.displayMetrics.density)) } }
     }
 
     /** Ubica cada lugar en la imagen. Lo hace el propio MapLibre, así también sirve con el mapa inclinado. */
-    private fun projectPins(snapshot: MapSnapshot, bmp: Bitmap, lat: Double, lon: Double, places: List<Place>): List<Pin> {
-        if (places.isEmpty()) return emptyList()
+    private fun projectPins(snapshot: MapSnapshot, bmp: Bitmap, lat: Double, lon: Double, pins: List<Pin>): List<Pin> {
+        if (pins.isEmpty()) return emptyList()
         return try {
             // El centro del mapa cae justo en el medio de la imagen: de ahí sale la escala dp -> píxeles.
             val center = snapshot.pixelForLatLng(LatLng(lat, lon))
             val k = if (center.x > 1f) bmp.width / 2f / center.x else 1f
-            places.mapNotNull { p ->
+            pins.mapNotNull { p ->
                 val pt = snapshot.pixelForLatLng(LatLng(p.lat, p.lon))
                 if (pt.x.isNaN() || pt.y.isNaN()) null
-                else Pin(p.name, p.kind, p.note, p.priority, p.lat, p.lon, pt.x * k, pt.y * k)
+                else p.copy(x = pt.x * k, y = pt.y * k)
             }
         } catch (e: Exception) {
             Log.w(TAG, "No se pudieron ubicar los lugares", e)
@@ -120,7 +121,7 @@ object MapRenderer {
         tilt3d: Boolean,
         widthPx: Int,
         heightPx: Int,
-        places: List<Place>,
+        pins: List<Pin>,
         done: (RenderResult?) -> Unit,
     ): MapSnapshotter {
         init(context)
@@ -150,6 +151,7 @@ object MapRenderer {
             override fun onDidFinishLoadingStyle() = Unit
             override fun onStyleImageMissing(id: String) {
                 // Texturas que algunos mundos usan como relleno (Pixel World, pergaminos, etc.).
+                ShopGroup.byImage(id)?.let { snapshotter.addImage(id, it.image(res.displayMetrics.density), false); return }
                 val drawable = when (id) {
                     "pixel-grass" -> R.drawable.pixel_grass
                     "pixel-stone" -> R.drawable.pixel_stone
@@ -162,7 +164,7 @@ object MapRenderer {
         })
         snapshotter.start({ snapshot ->
             val bmp = snapshot.bitmap
-            done(RenderResult(bmp, projectPins(snapshot, bmp, lat, lon, places)))
+            done(RenderResult(bmp, projectPins(snapshot, bmp, lat, lon, pins)))
         }, { error ->
             Log.w(TAG, "No se pudo dibujar el mapa (${world.file}): $error")
             done(null)

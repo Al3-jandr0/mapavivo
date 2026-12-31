@@ -9,24 +9,27 @@ import org.maplibre.android.maps.MapLibreMap
 /** Dibuja tu posición y tus lugares sobre un mapa en movimiento. */
 class MapOverlay(context: Context) : View(context) {
     var map: MapLibreMap? = null
-    var places: List<Place> = emptyList()
+    /** Lugares importantes y misiones; acá se les pone la posición en pantalla. */
+    var pins: List<Pin> = emptyList()
     var fix: Pair<Double, Double>? = null
     var accent = 0
+    /** Cuánto está corrido el mapa hacia la derecha respecto de esta vista. */
+    var shift = 0f
     /** Hacia dónde apunta el celular, o null si no se sabe. */
     var heading: Float? = null
     private val painter = PinPainter(resources.displayMetrics.density)
 
     override fun onDraw(canvas: Canvas) {
         val map = map ?: return
-        val pins = places.map { p ->
+        val placed = pins.map { p ->
             val at = map.projection.toScreenLocation(LatLng(p.lat, p.lon))
-            Pin(p.name, p.kind, p.note, p.priority, p.lat, p.lon, at.x, at.y)
+            p.copy(x = at.x + shift, y = at.y)
         }
         val here = fix
-        painter.drawPins(canvas, pins, 0f, 0f, 1f, width, height, here?.let { painter.nearest(pins, it.first, it.second) })
+        painter.drawPins(canvas, placed, 0f, 0f, 1f, width, height)
         if (here != null) {
             val at = map.projection.toScreenLocation(LatLng(here.first, here.second))
-            painter.drawMarker(canvas, at.x, at.y, accent, heading?.let { it - map.cameraPosition.bearing.toFloat() })
+            painter.drawMarker(canvas, at.x + shift, at.y, accent, heading?.let { it - map.cameraPosition.bearing.toFloat() })
         }
     }
 }

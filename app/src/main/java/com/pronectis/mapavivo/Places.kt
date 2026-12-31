@@ -2,33 +2,25 @@ package com.pronectis.mapavivo
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
-import android.text.InputType
-import android.view.Gravity
-import android.widget.EditText
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Tipos de lugar: cada uno es un "blip" con su color e ícono, como en el radar de GTA. */
+/** Tipos de lugar importante, con su color e ícono, como los puntos del radar de GTA. */
 enum class PlaceKind(val title: String, val icon: String, val color: Int) {
-    DESTINO("Destino / misión", "📍", 0xFFC24BE0.toInt()),
     CASA("Casa", "🏠", 0xFF3D9BE9.toInt()),
+    AMIGOS("Casa de amigos", "👥", 0xFF2FB8C9.toInt()),
+    FAMILIA("Familia", "💞", 0xFFE0569B.toInt()),
     TRABAJO("Trabajo", "💼", 0xFFE9A23D.toInt()),
+    ESTUDIO("Estudio", "🎓", 0xFF5C6BC0.toInt()),
     GIMNASIO("Gimnasio", "💪", 0xFFE2483D.toInt()),
     COMIDA("Comida", "🍔", 0xFFEF8A2B.toInt()),
     CAFE("Café", "☕", 0xFF8B5E3C.toInt()),
     COMPRAS("Compras", "🛒", 0xFF3DB26B.toInt()),
-    AMIGOS("Amigos", "👥", 0xFF2FB8C9.toInt()),
     JUEGOS("Juegos", "🎮", 0xFF7B5CE0.toInt()),
     TRANSPORTE("Transporte", "🚉", 0xFF5C6B7A.toInt()),
-    INTERES("De interés", "⭐", 0xFFE8C21F.toInt()),
-    TRAMITES("Trámites", "💲", 0xFF4FA36B.toInt()),
-    REGALOS("Regalos", "🎁", 0xFFE0569B.toInt()),
-    CITAS("Citas", "💕", 0xFFFF5EA8.toInt()),
+    INTERES("Otro", "⭐", 0xFFE8C21F.toInt()),
     ;
 
     companion object {
@@ -36,127 +28,74 @@ enum class PlaceKind(val title: String, val icon: String, val color: Int) {
     }
 }
 
-/** Un lugar anotado por vos. [note] es el "objetivo" opcional (ej. "Comprar café"); [priority] va de 1 a 3 corazones. */
-data class Place(
-    val id: Long,
-    val name: String,
-    val lat: Double,
-    val lon: Double,
-    val kind: PlaceKind,
-    val note: String = "",
-    val priority: Int = 1,
-) {
-    fun toJson(): JSONObject = JSONObject()
-        .put("id", id).put("n", name).put("la", lat).put("lo", lon)
-        .put("k", kind.name).put("note", note).put("p", priority)
+/** Un lugar importante para vos: tu casa, la de un amigo, el trabajo. Lo que hay que hacer va en [Mission]. */
+data class Place(val id: Long, val name: String, val lat: Double, val lon: Double, val kind: PlaceKind) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("n", name).put("la", lat).put("lo", lon).put("k", kind.name)
 
     companion object {
-        fun fromJson(o: JSONObject) = Place(
-            id = o.getLong("id"),
-            name = o.getString("n"),
-            lat = o.getDouble("la"),
-            lon = o.getDouble("lo"),
-            kind = PlaceKind.fromName(o.optString("k")),
-            note = o.optString("note", ""),
-            priority = o.optInt("p", 1).coerceIn(1, 3),
-        )
+        fun fromJson(o: JSONObject) =
+            Place(o.getLong("id"), o.getString("n"), o.getDouble("la"), o.getDouble("lo"), PlaceKind.fromName(o.optString("k")))
     }
 }
 
-/** Guarda los lugares en los ajustes de la app (JSON). Cada cambio pide un mapa nuevo al fondo. */
-object PlaceStore {
-    private const val KEY = "places_json"
-    const val MAX_PLACES = 200
+/** Lista guardada en los ajustes de la app como JSON; cada cambio actualiza [revKey] para avisarle al mapa. */
+abstract class JsonStore<T>(private val key: String, private val revKey: String) {
+    protected abstract fun read(o: JSONObject): T
+    protected abstract fun write(item: T): JSONObject
+    protected abstract fun id(item: T): Long
 
-    fun all(context: Context): List<Place> {
-        val raw = Prefs(context).sp.getString(KEY, null) ?: return emptyList()
+    fun all(context: Context): List<T> {
+        val raw = Prefs(context).sp.getString(key, null) ?: return emptyList()
         return try {
             val arr = JSONArray(raw)
-            (0 until arr.length()).map { Place.fromJson(arr.getJSONObject(it)) }
-        } catch (_: Exception) {
+            (0 until arr.length()).map { read(arr.getJSONObject(it)) }
+        } catch (_: org.json.JSONException) {
             emptyList()
         }
     }
 
-    /** Devuelve false si ya hay demasiados lugares. */
-    fun add(context: Context, place: Place): Boolean {
+    /** Agrega o reemplaza por id. Devuelve false si ya hay demasiados. */
+    fun put(context: Context, item: T): Boolean {
         val list = all(context)
-        if (list.size >= MAX_PLACES) return false
-        save(context, list + place)
+        val at = list.indexOfFirst { id(it) == id(item) }
+        if (at < 0 && list.size >= MAX) return false
+        save(context, if (at < 0) list + item else list.toMutableList().also { it[at] = item })
         return true
     }
 
-    fun remove(context: Context, id: Long) = save(context, all(context).filter { it.id != id })
+    fun remove(context: Context, id: Long) = save(context, all(context).filter { id(it) != id })
 
-    private fun save(context: Context, list: List<Place>) {
+    fun save(context: Context, list: List<T>) {
         val arr = JSONArray()
-        list.forEach { arr.put(it.toJson()) }
+        list.forEach { arr.put(write(it)) }
         // Un solo guardado: así el fondo se entera del cambio con los datos ya escritos.
-        Prefs(context).sp.edit()
-            .putString(KEY, arr.toString())
-            .putLong(Prefs.KEY_PLACES_REV, System.nanoTime())
-            .apply()
+        Prefs(context).sp.edit().putString(key, arr.toString()).putLong(revKey, System.nanoTime()).apply()
     }
+
+    private companion object { const val MAX = 300 }
 }
 
-/** Panel para nombrar un lugar nuevo, elegir su tipo, su prioridad y, si querés, un objetivo. */
+object PlaceStore : JsonStore<Place>(Prefs.KEY_PLACES, Prefs.KEY_PLACES_REV) {
+    override fun read(o: JSONObject) = Place.fromJson(o)
+    override fun write(item: Place) = item.toJson()
+    override fun id(item: Place) = item.id
+}
+
+/** Panel para nombrar un lugar nuevo y elegir su tipo. */
 object PlaceSheet {
-    private fun field(activity: Activity, label: String) = EditText(activity).apply {
-        hint = label
-        setSingleLine()
-        setTextColor(Color.WHITE)
-        setHintTextColor(Ui.MUTED)
-        background = Ui.rounded(Ui.FIELD, Ui.dp(activity, 14).toFloat())
-        val pad = Ui.dp(activity, 14)
-        setPadding(pad, pad, pad, pad)
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-    }
-
-    /** Fila de opciones en forma de píldora; llama a [picked] con la posición elegida. */
-    private fun chips(activity: Activity, labels: List<String>, picked: (Int) -> Unit): LinearLayout {
-        val row = LinearLayout(activity)
-        val radius = Ui.dp(activity, 20).toFloat()
-        val views = mutableListOf<TextView>()
-        fun paint(selected: Int) = views.forEachIndexed { i, chip ->
-            chip.isSelected = i == selected
-            chip.background = Ui.pressable(if (i == selected) Ui.LIGHT else Ui.FIELD, radius)
-            chip.setTextColor(if (i == selected) Ui.DARK else Color.WHITE)
-        }
-        labels.forEachIndexed { i, label ->
-            val chip = Ui.text(activity, label, 14f).apply {
-                gravity = Gravity.CENTER
-                minHeight = Ui.dp(activity, 44)
-                setPadding(Ui.dp(activity, 14), 0, Ui.dp(activity, 14), 0)
-                setOnClickListener { paint(i); picked(i) }
-            }
-            views += chip
-            row.addView(chip, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { marginEnd = Ui.dp(activity, 8) })
-        }
-        paint(0)
-        return row
-    }
-
     fun show(activity: Activity, lat: Double, lon: Double, onSaved: (Place) -> Unit) {
         val kinds = PlaceKind.entries
         var kind = kinds.first()
-        var priority = 1
-        Ui.sheet(activity, "Nuevo lugar", 0.7f, dim = true) { dialog, box ->
+        Ui.sheet(activity, "Nuevo lugar importante", 0.7f, dim = true) { dialog, box ->
             fun gap(top: Int) = LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, top) }
-            val name = field(activity, "Nombre (ej. Casa de Juan)")
-            val note = field(activity, "Objetivo opcional (ej. Comprar café)")
+            val name = Ui.field(activity, "Nombre (ej. Casa de Juan)")
             box.addView(name, gap(0))
-            box.addView(note, gap(10))
             box.addView(Ui.text(activity, "Tipo", 13f, Ui.MUTED), gap(16))
-            box.addView(HorizontalScrollView(activity).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(chips(activity, kinds.map { "${it.icon}  ${it.title}" }) { kind = kinds[it] })
-            }, gap(8))
-            box.addView(Ui.text(activity, "Prioridad", 13f, Ui.MUTED), gap(16))
-            box.addView(chips(activity, listOf("♥", "♥♥", "♥♥♥")) { priority = it + 1 }, gap(8))
+            box.addView(Ui.chips(activity, kinds.map { "${it.icon}  ${it.title}" }, 0) { kind = kinds[it] }, gap(8))
             box.addView(Ui.wideButton(activity, "Guardar lugar", Ui.PINK, Ui.DARK) {
                 val title = name.text.toString().trim().ifEmpty { kind.title }.take(40)
-                val place = Place(System.currentTimeMillis(), title, lat, lon, kind, note.text.toString().trim().take(60), priority)
-                if (PlaceStore.add(activity, place)) {
+                val place = Place(System.currentTimeMillis(), title, lat, lon, kind)
+                if (PlaceStore.put(activity, place)) {
                     dialog.dismiss()
                     onSaved(place)
                 } else {

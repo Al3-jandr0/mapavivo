@@ -47,6 +47,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
 
     init {
         MapRenderer.ensureInit(context)
+        MissionStore.migrate(context)
         val (startLat, startLon) = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
         lat = startLat; lon = startLon; toLat = startLat; toLon = startLon
         val ground = look().color(Tint.GROUND)
@@ -153,9 +154,13 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
                 ticking = true
                 handler.postDelayed(this, FRAME_MS)
             }
-            marks.heading = heading
             marks.fix = if (prefs.lastFix() != null) lat to lon else null
-            marks.invalidate()
+            // La brújula avisa 30 veces por segundo aunque el teléfono esté quieto: sin cambios, no se dibuja.
+            val shown = marks.heading
+            if (turning || moving || shown == null || abs(shown - (heading ?: shown)) > 1f) {
+                marks.heading = heading
+                marks.invalidate()
+            }
         }
     }
 
@@ -169,31 +174,29 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     }
 
     private fun slide() {
-        val shift = (0.5f - pageOffset) * (mapView.width - width)
-        mapView.translationX = shift
-        marks.translationX = shift
+        mapView.translationX = (0.5f - pageOffset) * (mapView.width - width)
+        marks.shift = mapView.x
+        marks.invalidate()
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val wide = if (prefs.parallax) (MeasureSpec.getSize(widthSpec) * PARALLAX).toInt() else LayoutParams.MATCH_PARENT
-        for (view in listOf(mapView, marks)) {
-            (view.layoutParams as LayoutParams).apply { width = wide; height = LayoutParams.MATCH_PARENT }
-        }
+        (mapView.layoutParams as LayoutParams).apply { width = wide; height = LayoutParams.MATCH_PARENT }
         super.onMeasure(widthSpec, heightSpec)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         // Centrado: lo que sobra queda repartido a los dos lados.
         val side = (mapView.measuredWidth - (r - l)) / 2
-        for (view in listOf<View>(mapView, marks)) view.layout(-side, 0, -side + view.measuredWidth, b - t)
-        card.layout(0, 0, r - l, b - t)
+        mapView.layout(-side, 0, -side + mapView.measuredWidth, b - t)
+        for (view in listOf<View>(marks, card)) view.layout(0, 0, r - l, b - t)
         slide()
     }
 
     // --- Ajustes ---
 
     private fun refresh() {
-        marks.places = if (prefs.showPlaces) PlaceStore.all(context) else emptyList()
+        marks.pins = Pin.of(context)
         marks.accent = look().color(Tint.ME)
         marks.invalidate()
         card.invalidate()
@@ -208,7 +211,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
             Prefs.KEY_ZOOM, Prefs.KEY_TILT -> moveCamera()
             Prefs.KEY_ROTATE -> wake()
             Prefs.KEY_PARALLAX -> requestLayout()
-            Prefs.KEY_PLACES_REV, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD -> refresh()
+            Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD -> refresh()
         }
     }
 
@@ -223,10 +226,10 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
         private val painter = PinPainter(resources.displayMetrics.density)
 
         override fun onDraw(canvas: Canvas) {
-            val here = prefs.lastFix()
-            if (here != null && prefs.showPlaces && prefs.showHud && marks.places.isNotEmpty()) {
-                val pins = marks.places.map { Pin(it.name, it.kind, it.note, it.priority, it.lat, it.lon, 0f, 0f) }
-                painter.drawCard(canvas, pins, here.first, here.second, marks.accent, width, height)
+            if (prefs.showHud) {
+                val here = prefs.lastFix()
+                val places = PlaceStore.all(context)
+                painter.drawCard(canvas, MissionStore.sorted(MissionStore.open(context), places, here), places, here, width, height)
             }
             if (showCredit) painter.drawAttribution(canvas, height)
         }

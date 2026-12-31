@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.os.Build
+import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -20,6 +21,8 @@ import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -60,6 +63,44 @@ object Ui {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
         setTextColor(color)
         if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    fun field(context: Context, label: String) = EditText(context).apply {
+        hint = label
+        setSingleLine()
+        setTextColor(Color.WHITE)
+        setHintTextColor(MUTED)
+        background = rounded(FIELD, dp(context, 14).toFloat())
+        val pad = dp(context, 14)
+        setPadding(pad, pad, pad, pad)
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    }
+
+    /** Fila deslizable de opciones en forma de píldora; llama a [picked] con la posición elegida. */
+    fun chips(context: Context, labels: List<String>, selected: Int, picked: (Int) -> Unit): View {
+        val row = LinearLayout(context)
+        val radius = dp(context, 20).toFloat()
+        val views = mutableListOf<TextView>()
+        fun paint(chosen: Int) = views.forEachIndexed { i, chip ->
+            chip.isSelected = i == chosen
+            chip.background = pressable(if (i == chosen) LIGHT else FIELD, radius)
+            chip.setTextColor(if (i == chosen) DARK else Color.WHITE)
+        }
+        labels.forEachIndexed { i, label ->
+            val chip = text(context, label, 14f).apply {
+                gravity = Gravity.CENTER
+                minHeight = dp(context, 44)
+                setPadding(dp(context, 14), 0, dp(context, 14), 0)
+                setOnClickListener { paint(i); picked(i) }
+            }
+            views += chip
+            row.addView(chip, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(context, 8) })
+        }
+        paint(selected)
+        return HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row)
+        }
     }
 
     /** Botón ancho con texto. */
