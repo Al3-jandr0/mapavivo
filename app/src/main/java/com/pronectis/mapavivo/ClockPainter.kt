@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.provider.AlarmClock
 import android.text.format.DateFormat
@@ -23,6 +25,7 @@ class ClockPainter(private val context: Context) {
     } catch (_: RuntimeException) { Typeface.DEFAULT_BOLD }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; textAlign = Paint.Align.CENTER }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val veil = Paint()
 
     /** Dónde va el reloj con los ajustes de ahora. Sirve también para que la tarjeta de misión no se le encime. */
     fun area(prefs: Prefs, viewW: Int, viewH: Int): RectF {
@@ -38,6 +41,13 @@ class ClockPainter(private val context: Context) {
         val unit = density * prefs.clockSize
         val color = look.color(Tint.TEXT)
         val accent = look.color(Tint.ME)
+        // Un velo del color del suelo, para que los íconos del mapa no se mezclen con los números.
+        val ground = look.color(Tint.GROUND) and 0xFFFFFF
+        val from = area.top - 40f * density
+        val to = area.bottom + 24f * density
+        veil.shader = LinearGradient(0f, from, 0f, to, intArrayOf(ground, ground or (0xB8 shl 24), ground or (0xB8 shl 24), ground),
+            floatArrayOf(0f, 0.3f, 0.8f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, from, viewW.toFloat(), to, veil)
         // La sombra separa la hora del mapa, sea claro u oscuro.
         text.setShadowLayer(7f * density, 0f, 1.5f * density, if (Color.luminance(color) > 0.4f) Color.argb(190, 0, 0, 0) else Color.argb(210, 255, 255, 255))
         text.color = color
