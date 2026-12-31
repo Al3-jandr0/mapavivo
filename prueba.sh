@@ -24,14 +24,14 @@ inicio(){ tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen 
 if [ "$MODO" = copia ]; then
  abrir 12; tap "Ajustes"; baja; tap "Copia de seguridad"; shot 02-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3; echo "[antes]"; datos
  adb shell am force-stop $P; sed 's/<string name="places_json">.*<.string>//; s/leonida_noche/vice_neon/' p.xml > q.xml; seed q.xml; echo "[borrado]"; datos
- abrir 8; tap "Ajustes"; baja; tap "Copia de seguridad"; tap "Recuperar una copia"; sleep 4; shot 05-elegir; tap "~.json"; sleep 3; shot 06-confirma; tap "RECUPERAR"; tap "Recuperar"; sleep 5; shot 07-recuperada; echo "[despues]"; datos
+ abrir 8; tap "Ajustes"; baja; tap "Copia de seguridad"; tap "Recuperar una copia"; sleep 4; shot 05-elegir; adb shell input tap 294 900; sleep 3; shot 06-confirma; tap "RECUPERAR"; tap "Recuperar"; sleep 5; shot 07-recuperada; echo "[despues]"; datos
 elif [ "$MODO" = reloj ]; then
- abrir 12; tap "Ajustes"; baja; shot 00-ajustes; tap "Reloj del inicio"; tap "Mostrar el reloj"; sleep 1; shot 01-reloj; adb shell input keyevent BACK; sleep 1; inicio; shot 09-inicio
- adb shell input keyevent POWER; sleep 2; adb shell input keyevent POWER; sleep 3; shot 10-bloqueo; adb shell wm dismiss-keyguard; sleep 3; shot 11-desbloqueo; sleep 61; shot 12-minuto; datos
+ abrir 12; tap "Ajustes"; baja; shot 00-ajustes; tap "Reloj del inicio"; tap "Mostrar el reloj"; sleep 1; shot 01-reloj; adb shell input keyevent BACK; sleep 1; inicio; sleep 8; shot 09-inicio; adb shell locksettings set-pin 1111
+ adb shell input keyevent POWER; sleep 2; adb shell input keyevent POWER; sleep 3; shot 10-bloqueo; adb shell wm dismiss-keyguard; sleep 2; adb shell input text 1111; adb shell input keyevent 66; sleep 4; shot 11-desbloqueo; datos
  adb shell input tap 540 200; sleep 5; frente alarmas; shot 13-alarmas; adb logcat -d | grep -E "SET_ALARM|SHOW_ALARMS|MapaVivo:" | tail -4
 elif [ "$MODO" = mejoras ]; then
  abrir 14; shot 00-colores; tap "Inclinar el mapa"; sleep 2; shot 01-inclina; tap "Inclinación del 3D"; sleep 1; shot 02-medio; adb shell input swipe 600 1730 850 1730 500; sleep 1; shot 03-mas; datos
- tap "Ajustes"; baja; tap "Negocios en el mapa"; sleep 1; shot 04-panel; tap "Paradas de colectivo en el fondo"; adb shell input keyevent BACK; sleep 1; inicio; shot 05-inicio; datos
+ tap "Ajustes"; baja; tap "Negocios en el mapa"; sleep 1; shot 04-panel; tap "Paradas de colectivo en el fondo"; adb shell input keyevent BACK; sleep 1; inicio; sleep 15; shot 05-inicio; datos
 elif [ "$MODO" = toque ]; then
  abrir 14; shot 00-app; adb shell input tap 320 1060; sleep 3; shot 01-app-ficha; tap "Ver en Google Maps"; sleep 6; frente app; shot 02-app-maps
  abrir 3; tap "Elegir estilo"; shot 03-estilos; adb shell input keyevent BACK; sleep 1; tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen"; adb shell input keyevent HOME; sleep 20; shot 04-inicio
