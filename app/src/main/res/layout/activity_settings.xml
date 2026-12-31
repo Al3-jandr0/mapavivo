@@ -79,6 +79,42 @@
 
         <TextView
             style="@style/Label"
+            android:text="Lugares" />
+
+        <Switch
+            android:id="@+id/showPlaces"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Mostrar mis lugares en el mapa"
+            android:textColor="#FFFFFF" />
+
+        <Switch
+            android:id="@+id/showHud"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Aviso del lugar más cercano (objetivo y distancia)"
+            android:textColor="#FFFFFF" />
+
+        <Button
+            android:id="@+id/addPlace"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Agregar lugar en el mapa" />
+
+        <Button
+            android:id="@+id/saveHere"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Guardar mi ubicación actual" />
+
+        <Button
+            android:id="@+id/myPlaces"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mis lugares" />
+
+        <TextView
+            style="@style/Label"
             android:text="Buscar mapa nuevo como máximo cada" />
 
         <Spinner

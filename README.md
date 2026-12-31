@@ -15,6 +15,21 @@ Fondo de pantalla animado para Android que muestra tu zona con los estilos de ma
   pantalla de inicio a otra.
 - Si no hay permiso de ubicación, usa la última zona guardada (o el Obelisco de Buenos Aires).
 
+## Lugares anotados (versión 0.2)
+
+- **Agregar lugar en el mapa**: abre un mapa a pantalla completa. Movés el mapa hasta que la mira
+  quede sobre el sitio, tocás *Guardar lugar aquí* y le ponés nombre, tipo y, si querés, un objetivo
+  (por ejemplo "Comprar café"). También podés buscar una dirección.
+- **Guardar mi ubicación actual**: anota donde estás parado.
+- Cada lugar es un pin en forma de gota con el ícono de su tipo (casa, trabajo, gimnasio, comida, trámites,
+  regalos, citas, destino/misión, etc.), nombre y prioridad de 1 a 3 corazones. El más cercano lleva un aro
+  blanco. Los lugares fuera de la pantalla se pegan al borde, como puntos chicos señalando la dirección.
+- **Tarjeta de misión** al desbloquear: muestra el objetivo del lugar más cercano, la prioridad y la distancia.
+  A menos de 60 m dice "OBJETIVO CUMPLIDO". Se puede apagar en los ajustes.
+- Los lugares se dibujan sobre el mapa cada vez que desbloqueás, junto con tu posición. Tus widgets de
+  KWGT siguen funcionando encima del fondo, igual que con Cartogram.
+- Los lugares se guardan solo en el teléfono.
+
 ## Compilar
 
 **Opción A: Android Studio**
@@ -45,6 +60,9 @@ Fondo de pantalla animado para Android que muestra tu zona con los estilos de ma
 | `LocationHelper.kt` | Pide la ubicación con consumo balanceado y un límite de tiempo |
 | `SettingsActivity.kt` | Pantalla de ajustes con vista previa |
 | `Prefs.kt` | Ajustes compartidos |
+| `Places.kt` | Lugares anotados: tipos, guardado y ventana para crearlos |
+| `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
+| `PlacePickerActivity.kt` | Mapa a pantalla completa para anotar lugares |
 | `Worlds.kt` | Los 27 mundos, con sus colores |
 | `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |
 

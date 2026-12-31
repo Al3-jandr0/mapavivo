@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -32,6 +34,7 @@ class SettingsActivity : Activity() {
     private lateinit var zoomLabel: TextView
     private lateinit var locationStatus: TextView
     private lateinit var permissionButton: Button
+    private lateinit var myPlacesButton: Button
 
     private val handler = Handler(Looper.getMainLooper())
     private var previewSnapshotter: MapSnapshotter? = null
@@ -47,6 +50,7 @@ class SettingsActivity : Activity() {
         zoomLabel = findViewById(R.id.zoomLabel)
         locationStatus = findViewById(R.id.locationStatus)
         permissionButton = findViewById(R.id.permission)
+        myPlacesButton = findViewById(R.id.myPlaces)
 
         // Mundo
         val worlds = World.entries
@@ -82,6 +86,20 @@ class SettingsActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> prefs.parallax = checked }
         }
 
+        findViewById<Switch>(R.id.showPlaces).apply {
+            isChecked = prefs.showPlaces
+            setOnCheckedChangeListener { _, checked -> prefs.showPlaces = checked; schedulePreview() }
+        }
+        findViewById<Switch>(R.id.showHud).apply {
+            isChecked = prefs.showHud
+            setOnCheckedChangeListener { _, checked -> prefs.showHud = checked }
+        }
+        findViewById<Button>(R.id.addPlace).setOnClickListener {
+            startActivity(Intent(this, PlacePickerActivity::class.java))
+        }
+        findViewById<Button>(R.id.saveHere).setOnClickListener { saveCurrentLocation() }
+        myPlacesButton.setOnClickListener { showMyPlaces() }
+
         findViewById<Spinner>(R.id.refresh).apply {
             adapter = ArrayAdapter(this@SettingsActivity, android.R.layout.simple_spinner_dropdown_item, refreshOptions.map { it.second })
             setSelection(refreshOptions.indexOfFirst { it.first == prefs.refreshMinutes }.coerceAtLeast(0))
@@ -95,6 +113,7 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         updateLocationStatus()
+        updatePlacesButton()
         // Con la app abierta siempre se puede leer la ubicación: la guardamos para el fondo.
         if (LocationHelper.hasPermission(this)) {
             LocationHelper.current(this) { location ->
@@ -138,12 +157,74 @@ class SettingsActivity : Activity() {
         previewSnapshotter?.cancel()
         loading.visibility = View.VISIBLE
         val (lat, lon) = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
-        previewSnapshotter = MapRenderer.render(this, prefs.world, lat, lon, prefs.zoom, prefs.tilt3d, w, h) { bitmap ->
+        val places = PlaceStore.all(this)
+        previewSnapshotter = MapRenderer.render(this, prefs.world, lat, lon, prefs.zoom, prefs.tilt3d, w, h, places) { result ->
             previewSnapshotter = null
             loading.visibility = View.GONE
-            if (bitmap != null) preview.setImageBitmap(bitmap)
+            if (result != null) preview.setImageBitmap(withPins(result))
             else Toast.makeText(this, "No se pudo cargar el mapa. ¿Hay conexión?", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /** Copia del mapa con los lugares dibujados encima, para la vista previa. */
+    private fun withPins(result: RenderResult): Bitmap {
+        if (!prefs.showPlaces || result.pins.isEmpty()) return result.bitmap
+        val copy = result.bitmap.copy(Bitmap.Config.ARGB_8888, true) ?: return result.bitmap
+        PinPainter(resources.displayMetrics.density)
+            .drawPins(Canvas(copy), result.pins, 0f, 0f, 1f, copy.width, copy.height)
+        return copy
+    }
+
+    // --- Lugares ---
+
+    private fun updatePlacesButton() {
+        myPlacesButton.text = "Mis lugares (${PlaceStore.all(this).size})"
+    }
+
+    private fun saveCurrentLocation() {
+        if (!LocationHelper.hasPermission(this)) {
+            Toast.makeText(this, "Primero permití la ubicación.", Toast.LENGTH_LONG).show()
+            return
+        }
+        LocationHelper.current(this) { location ->
+            if (location == null) {
+                Toast.makeText(this, "No se pudo obtener tu ubicación.", Toast.LENGTH_SHORT).show()
+            } else {
+                PlaceDialog.show(this, location.latitude, location.longitude) {
+                    updatePlacesButton()
+                    renderPreview()
+                }
+            }
+        }
+    }
+
+    private fun showMyPlaces() {
+        val places = PlaceStore.all(this)
+        if (places.isEmpty()) {
+            Toast.makeText(this, "Todavía no anotaste ningún lugar.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = places.map { place ->
+            val goal = if (place.note.isNotEmpty()) " · ${place.note}" else ""
+            "${place.kind.icon}  ${place.name}$goal"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Mis lugares (tocá uno para borrarlo)")
+            .setItems(labels) { _, index -> confirmDelete(places[index]) }
+            .setNegativeButton("Cerrar", null)
+            .show()
+    }
+
+    private fun confirmDelete(place: Place) {
+        AlertDialog.Builder(this)
+            .setTitle("¿Borrar \"${place.name}\"?")
+            .setPositiveButton("Borrar") { _, _ ->
+                PlaceStore.remove(this, place.id)
+                updatePlacesButton()
+                renderPreview()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     // --- Ubicación ---

@@ -48,6 +48,7 @@ class MapWallpaperService : WallpaperService() {
         private var bitmapLat = Double.NaN
         private var bitmapLon = Double.NaN
         private var bitmapHasFix = false
+        private var pins: List<Pin> = emptyList()
         private var renderedAt = 0L
 
         private var snapshotter: MapSnapshotter? = null
@@ -57,6 +58,7 @@ class MapWallpaperService : WallpaperService() {
 
         private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         private val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val painter = PinPainter(density)
         private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(200, 255, 255, 255)
             textSize = 9f * density
@@ -106,7 +108,9 @@ class MapWallpaperService : WallpaperService() {
         }
 
         override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
-            if (key == null || key !in Prefs.RENDER_KEYS) return
+            if (key == null) return
+            if (key in Prefs.DRAW_KEYS) { draw(); return }
+            if (key !in Prefs.RENDER_KEYS) return
             // Se juntan varios cambios seguidos (por ejemplo, al mover el zoom) en un solo redibujado.
             settingsChanged = true
             handler.removeCallbacks(redrawAfterSettings)
@@ -156,19 +160,21 @@ class MapWallpaperService : WallpaperService() {
             // Con paralaje, el mapa es más ancho que la pantalla para poder desplazarlo.
             val factor = if (prefs.parallax) PARALLAX_FACTOR else 1f
             val width = (surfaceWidth * factor).toInt()
+            val places = PlaceStore.all(this@MapWallpaperService)
             snapshotter = MapRenderer.render(
-                this@MapWallpaperService, prefs.world, lat, lon, prefs.zoom, prefs.tilt3d, width, surfaceHeight,
+                this@MapWallpaperService, prefs.world, lat, lon, prefs.zoom, prefs.tilt3d, width, surfaceHeight, places,
             ) { result ->
                 snapshotter = null
                 if (result != null) {
-                    bitmap = result
+                    bitmap = result.bitmap
+                    pins = result.pins
                     bitmapKey = key
                     bitmapLat = lat
                     bitmapLon = lon
                     bitmapHasFix = hasFix
                     renderedAt = System.currentTimeMillis()
                     draw()
-                    saveCachedMap(result, key, lat, lon, hasFix)
+                    saveCachedMap(result.bitmap, key, lat, lon, hasFix, result.pins)
                 }
             }
         }
@@ -190,7 +196,14 @@ class MapWallpaperService : WallpaperService() {
                     val left = if (prefs.parallax) -extraX * xOffset else -extraX / 2f
                     val top = (surfaceHeight - drawnH) / 2f
                     canvas.drawBitmap(bmp, null, RectF(left, top, left + drawnW, top + drawnH), bitmapPaint)
+                    if (prefs.showPlaces && pins.isNotEmpty()) {
+                        val near = if (bitmapHasFix) painter.nearest(pins, bitmapLat, bitmapLon) else null
+                        painter.drawPins(canvas, pins, left, top, scale, surfaceWidth, surfaceHeight, near)
+                    }
                     if (bitmapHasFix) drawMarker(canvas, left + drawnW / 2f, top + drawnH / 2f, world.accent)
+                    if (prefs.showPlaces && prefs.showHud && bitmapHasFix && pins.isNotEmpty()) {
+                        painter.drawCard(canvas, pins, bitmapLat, bitmapLon, world.accent, surfaceWidth, surfaceHeight)
+                    }
                 }
                 // Atribución obligatoria de los datos del mapa.
                 val text = "© OpenFreeMap  © OpenStreetMap"
@@ -214,7 +227,7 @@ class MapWallpaperService : WallpaperService() {
 
         // --- Caché en disco: al reiniciar el teléfono el fondo aparece al instante. ---
 
-        private fun saveCachedMap(bmp: Bitmap, key: String, lat: Double, lon: Double, hasFix: Boolean) {
+        private fun saveCachedMap(bmp: Bitmap, key: String, lat: Double, lon: Double, hasFix: Boolean, pins: List<Pin>) {
             val at = renderedAt
             io.execute {
                 try {
@@ -224,6 +237,7 @@ class MapWallpaperService : WallpaperService() {
                         .putLong(CACHE_LAT, java.lang.Double.doubleToRawLongBits(lat))
                         .putLong(CACHE_LON, java.lang.Double.doubleToRawLongBits(lon))
                         .putBoolean(CACHE_FIX, hasFix)
+                        .putString(CACHE_PINS, Pin.toJson(pins))
                         .putLong(CACHE_AT, at)
                         .apply()
                 } catch (e: Exception) {
@@ -244,6 +258,7 @@ class MapWallpaperService : WallpaperService() {
                     bitmapLat = java.lang.Double.longBitsToDouble(sp.getLong(CACHE_LAT, 0))
                     bitmapLon = java.lang.Double.longBitsToDouble(sp.getLong(CACHE_LON, 0))
                     bitmapHasFix = sp.getBoolean(CACHE_FIX, false)
+                    pins = Pin.fromJson(sp.getString(CACHE_PINS, null))
                     renderedAt = sp.getLong(CACHE_AT, 0)
                     draw()
                 }
@@ -260,5 +275,6 @@ class MapWallpaperService : WallpaperService() {
         private const val CACHE_LON = "cache_lon"
         private const val CACHE_FIX = "cache_fix"
         private const val CACHE_AT = "cache_at"
+        private const val CACHE_PINS = "cache_pins"
     }
 }

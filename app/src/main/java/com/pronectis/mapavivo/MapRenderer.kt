@@ -14,9 +14,13 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.Style
 import org.maplibre.android.module.http.HttpRequestUtil
+import org.maplibre.android.snapshotter.MapSnapshot
 import org.maplibre.android.snapshotter.MapSnapshotter
 import kotlin.math.max
 import kotlin.math.roundToInt
+
+/** El mapa dibujado y dónde cayó cada lugar anotado, en píxeles de esa imagen. */
+class RenderResult(val bitmap: Bitmap, val pins: List<Pin>)
 
 /**
  * Dibuja una "foto" del mapa con MapSnapshotter: no necesita una vista en pantalla,
@@ -58,6 +62,38 @@ object MapRenderer {
         initialized = true
     }
 
+    /** Debe llamarse antes de crear un MapView propio (lo usa el selector de lugares). */
+    fun ensureInit(context: Context) = init(context)
+
+    /** Texturas de relleno que usan algunos mundos, por el nombre que piden los estilos. */
+    fun textures(context: Context): Map<String, Bitmap> {
+        val res = context.resources
+        return mapOf(
+            "pixel-grass" to R.drawable.pixel_grass,
+            "pixel-stone" to R.drawable.pixel_stone,
+            "pixel-water" to R.drawable.pixel_water,
+            "paper-fibre" to R.drawable.paper_fibre,
+        ).mapValues { BitmapFactory.decodeResource(res, it.value) }
+    }
+
+    /** Ubica cada lugar en la imagen. Lo hace el propio MapLibre, así también sirve con el mapa inclinado. */
+    private fun projectPins(snapshot: MapSnapshot, bmp: Bitmap, lat: Double, lon: Double, places: List<Place>): List<Pin> {
+        if (places.isEmpty()) return emptyList()
+        return try {
+            // El centro del mapa cae justo en el medio de la imagen: de ahí sale la escala dp -> píxeles.
+            val center = snapshot.pixelForLatLng(LatLng(lat, lon))
+            val k = if (center.x > 1f) bmp.width / 2f / center.x else 1f
+            places.mapNotNull { p ->
+                val pt = snapshot.pixelForLatLng(LatLng(p.lat, p.lon))
+                if (pt.x.isNaN() || pt.y.isNaN()) null
+                else Pin(p.name, p.kind, p.note, p.priority, p.lat, p.lon, pt.x * k, pt.y * k)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudieron ubicar los lugares", e)
+            emptyList()
+        }
+    }
+
     /**
      * Genera un mapa de [widthPx] x [heightPx] píxeles reales centrado en (lat, lon).
      * Devuelve el snapshotter para poder cancelarlo; [done] recibe null si falló.
@@ -71,7 +107,8 @@ object MapRenderer {
         tilt3d: Boolean,
         widthPx: Int,
         heightPx: Int,
-        done: (Bitmap?) -> Unit,
+        places: List<Place>,
+        done: (RenderResult?) -> Unit,
     ): MapSnapshotter {
         init(context)
         val res = context.resources
@@ -107,7 +144,8 @@ object MapRenderer {
             }
         })
         snapshotter.start({ snapshot ->
-            done(snapshot.bitmap)
+            val bmp = snapshot.bitmap
+            done(RenderResult(bmp, projectPins(snapshot, bmp, lat, lon, places)))
         }, { error ->
             Log.w(TAG, "No se pudo dibujar el mapa (${world.file}): $error")
             done(null)

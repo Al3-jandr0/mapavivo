@@ -25,6 +25,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_PARALLAX, true)
         set(v) = sp.edit().putBoolean(KEY_PARALLAX, v).apply()
 
+    /** Dibujar tus lugares anotados sobre el mapa. */
+    var showPlaces: Boolean
+        get() = sp.getBoolean(KEY_SHOW_PLACES, true)
+        set(v) = sp.edit().putBoolean(KEY_SHOW_PLACES, v).apply()
+
+    /** Mostrar el aviso del lugar más cercano (objetivo y distancia). */
+    var showHud: Boolean
+        get() = sp.getBoolean(KEY_SHOW_HUD, true)
+        set(v) = sp.edit().putBoolean(KEY_SHOW_HUD, v).apply()
+
     var refreshMinutes: Int
         get() = sp.getInt(KEY_REFRESH, 30)
         set(v) = sp.edit().putInt(KEY_REFRESH, v).apply()
@@ -44,7 +54,7 @@ class Prefs(context: Context) {
     }
 
     /** Cambia cuando cambia algo que obliga a volver a dibujar el mapa. */
-    fun styleKey() = "${world.file}|$zoom|$tilt3d|$parallax"
+    fun styleKey() = "${world.file}|$zoom|$tilt3d|$parallax|${sp.getLong(KEY_PLACES_REV, 0)}"
 
     /** La configuración lo incrementa para pedir un redibujado inmediato. */
     fun requestRedraw() = sp.edit().putLong(KEY_NONCE, System.nanoTime()).apply()
@@ -56,11 +66,18 @@ class Prefs(context: Context) {
         const val KEY_PARALLAX = "parallax"
         const val KEY_REFRESH = "refresh_minutes"
         const val KEY_NONCE = "redraw_nonce"
+        const val KEY_SHOW_PLACES = "show_places"
+        const val KEY_SHOW_HUD = "show_hud"
+        /** Cambia cada vez que se agrega o borra un lugar. */
+        const val KEY_PLACES_REV = "places_rev"
         private const val KEY_LAT = "last_lat"
         private const val KEY_LON = "last_lon"
 
         /** Ajustes que, al cambiar, piden un mapa nuevo. */
-        val RENDER_KEYS = setOf(KEY_WORLD, KEY_ZOOM, KEY_TILT, KEY_PARALLAX, KEY_NONCE)
+        val RENDER_KEYS = setOf(KEY_WORLD, KEY_ZOOM, KEY_TILT, KEY_PARALLAX, KEY_NONCE, KEY_PLACES_REV)
+
+        /** Ajustes que solo piden volver a pintar la imagen que ya hay. */
+        val DRAW_KEYS = setOf(KEY_SHOW_PLACES, KEY_SHOW_HUD)
 
         /** Si nunca hubo ubicación: el Obelisco, Buenos Aires. */
         const val DEFAULT_LAT = -34.6037
