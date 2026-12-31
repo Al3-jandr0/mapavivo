@@ -2,7 +2,7 @@
 
 Fondo de pantalla animado para Android que muestra tu zona con los estilos de mapa
 "de videojuego" de [Waypoint](https://github.com/the-geeky-couldron/waypoint) (27 mundos)
-y tres paletas propias inspiradas en GTA VI: *Vice: Atardecer*, *Vice: Neón* y *Leonida: Playa*.
+y cuatro paletas propias inspiradas en GTA VI: *Leonida: Misiones*, *Vice: Atardecer*, *Vice: Neón* y *Leonida: Playa*.
 
 ## Cómo funciona
 
@@ -75,7 +75,7 @@ No sirve para publicar en Play Store.
 | `Prefs.kt` | Ajustes compartidos |
 | `Places.kt` | Lugares anotados: tipos, guardado y panel para crearlos |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
-| `Worlds.kt` | Los 30 mundos, con sus colores |
+| `Worlds.kt` | Los 31 mundos, con sus colores |
 | `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |
 
 ## Ideas para seguir

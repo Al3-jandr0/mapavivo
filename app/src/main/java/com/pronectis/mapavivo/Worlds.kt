@@ -1,13 +1,14 @@
 package com.pronectis.mapavivo
 
 /**
- * Mundos: tres paletas propias inspiradas en la estética de GTA VI y los 27 de Waypoint (MIT).
+ * Mundos: cuatro paletas propias inspiradas en la estética de GTA VI y los 27 de Waypoint (MIT).
  * `file` apunta a assets/styles/<file>.json. Los últimos cuatro colores son para la miniatura.
  */
 enum class World(
     val title: String, val file: String, val accent: Int, val ground: Int,
     val water: Int, val road: Int, val major: Int, val park: Int,
 ) {
+    LEONIDA_MISIONES("LEONIDA: MISIONES", "leonida_misiones", 0xFFF79BC2.toInt(), 0xFFC7CCD8.toInt(), 0xFF2B7C9F.toInt(), 0xFFE2E5EC.toInt(), 0xFFEEF0F5.toInt(), 0xFF7FAE7B.toInt()),
     VICE_SUNSET("VICE: ATARDECER", "vice_sunset", 0xFFFF7EB6.toInt(), 0xFF2B1442.toInt(), 0xFFF0647C.toInt(), 0xFF8A4A92.toInt(), 0xFFFFD483.toInt(), 0xFF4B2560.toInt()),
     VICE_NEON("VICE: NEÓN", "vice_neon", 0xFF35ECE2.toInt(), 0xFF0E0A20.toInt(), 0xFF0C2F52.toInt(), 0xFF7A2F8F.toInt(), 0xFF35ECE2.toInt(), 0xFF13303A.toInt()),
     LEONIDA("LEONIDA: PLAYA", "leonida", 0xFFFF4F9A.toInt(), 0xFFFBE2CF.toInt(), 0xFF35C3C9.toInt(), 0xFFFFFFFF.toInt(), 0xFFFF7BAC.toInt(), 0xFF93CF9C.toInt()),
