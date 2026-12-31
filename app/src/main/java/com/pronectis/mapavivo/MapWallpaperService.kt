@@ -1,5 +1,7 @@
 package com.pronectis.mapavivo
 
+import android.app.WallpaperManager
+import android.os.Bundle
 import android.service.wallpaper.WallpaperService
 import android.view.Surface
 import android.view.SurfaceHolder
@@ -19,6 +21,7 @@ class MapWallpaperService : WallpaperService() {
         private var map: StillMap? = null
         private var opened: Triple<Surface, Int, Int>? = null
         private var visible = false
+        private var tapped = false
         private var page = 0.5f
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
@@ -63,6 +66,14 @@ class MapWallpaperService : WallpaperService() {
             // Con una sola pantalla de inicio no hay nada que correr: el mapa va centrado.
             page = if (xStep > 0f && xStep < 1f) xOffset else 0.5f
             map?.setPage(page)
+        }
+
+        override fun onCommand(action: String?, x: Int, y: Int, z: Int, extras: Bundle?, resultRequested: Boolean): Bundle? {
+            if (action == WallpaperManager.COMMAND_TAP && !isPreview) {
+                if (!tapped) { tapped = true; log("el inicio avisa los toques") }
+                map?.tap(x.toFloat(), y.toFloat())
+            }
+            return super.onCommand(action, x, y, z, extras, resultRequested)
         }
 
         private fun close() {

@@ -48,8 +48,8 @@ class Icons(private val context: Context) {
         glyph(canvas, res, front, cx, cy, size * 0.7f, alpha)
     }
 
-    fun shop(kind: ShopKind, sizeDp: Float): Bitmap = bitmap(sizeDp) { canvas, size ->
-        tile(canvas, kind.glyph, kind.color, INK, INK, size / 2f, size / 2f, size)
+    fun shop(kind: ShopKind, sizeDp: Float, world: World = World.LEONIDA_MISIONES): Bitmap = bitmap(sizeDp) { canvas, size ->
+        tile(canvas, kind.glyph, world.shopColor(kind.color), INK, INK, size / 2f, size / 2f, size)
     }
 
     fun mine(glyph: Int, color: Int, sizeDp: Float): Bitmap = bitmap(sizeDp) { canvas, size ->

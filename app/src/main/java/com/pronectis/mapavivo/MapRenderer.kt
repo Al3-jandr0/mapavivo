@@ -3,6 +3,7 @@ package com.pronectis.mapavivo
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.PointF
 import android.util.Log
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -20,7 +21,12 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** El mapa dibujado y dónde cayó cada lugar anotado, en píxeles de esa imagen. */
-class RenderResult(val bitmap: Bitmap, val pins: List<Pin>)
+class RenderResult(val bitmap: Bitmap, val pins: List<Pin>, private val snapshot: MapSnapshot, private val scale: Float) {
+    /** Dónde cae un punto del mapa en la imagen. */
+    fun pixel(lat: Double, lon: Double): PointF = snapshot.pixelForLatLng(LatLng(lat, lon)).apply { set(x * scale, y * scale) }
+    /** Qué punto del mapa hay en un píxel de la imagen. */
+    fun at(x: Float, y: Float): LatLng = snapshot.latLngForPixel(PointF(x / scale, y / scale))
+}
 
 /**
  * Dibuja una "foto" del mapa con MapSnapshotter: no necesita una vista en pantalla,
@@ -87,16 +93,13 @@ object MapRenderer {
     fun styleFor(context: Context, world: World): Style.Builder {
         val json = Look.of(context, world).styleJson(context)
         return textures(context).entries.fold(Style.Builder().fromJson(json)) { style, (id, bitmap) -> style.withImage(id, bitmap) }
-            .let { style -> ShopGroup.images(context).entries.fold(style) { s, (id, bitmap) -> s.withImage(id, bitmap) } }
+            .let { style -> ShopGroup.images(context, world).entries.fold(style) { s, (id, bitmap) -> s.withImage(id, bitmap) } }
     }
 
     /** Ubica cada lugar en la imagen. Lo hace el propio MapLibre, así también sirve con el mapa inclinado. */
-    private fun projectPins(snapshot: MapSnapshot, bmp: Bitmap, lat: Double, lon: Double, pins: List<Pin>): List<Pin> {
+    private fun projectPins(snapshot: MapSnapshot, k: Float, pins: List<Pin>): List<Pin> {
         if (pins.isEmpty()) return emptyList()
         return try {
-            // El centro del mapa cae justo en el medio de la imagen: de ahí sale la escala dp -> píxeles.
-            val center = snapshot.pixelForLatLng(LatLng(lat, lon))
-            val k = if (center.x > 1f) bmp.width / 2f / center.x else 1f
             pins.mapNotNull { p ->
                 val pt = snapshot.pixelForLatLng(LatLng(p.lat, p.lon))
                 if (pt.x.isNaN() || pt.y.isNaN()) null
@@ -151,7 +154,7 @@ object MapRenderer {
             override fun onDidFinishLoadingStyle() = Unit
             override fun onStyleImageMissing(id: String) {
                 // Texturas que algunos mundos usan como relleno (Pixel World, pergaminos, etc.).
-                ShopGroup.image(context, id)?.let { snapshotter.addImage(id, it, false); return }
+                ShopGroup.image(context, id, world)?.let { snapshotter.addImage(id, it, false); return }
                 val drawable = when (id) {
                     "pixel-grass" -> R.drawable.pixel_grass
                     "pixel-stone" -> R.drawable.pixel_stone
@@ -164,7 +167,10 @@ object MapRenderer {
         })
         snapshotter.start({ snapshot ->
             val bmp = snapshot.bitmap
-            done(RenderResult(bmp, projectPins(snapshot, bmp, lat, lon, pins)))
+            // El centro del mapa cae justo en el medio de la imagen: de ahí sale la escala dp -> píxeles.
+            val center = snapshot.pixelForLatLng(LatLng(lat, lon))
+            val k = if (center.x > 1f) bmp.width / 2f / center.x else 1f
+            done(RenderResult(bmp, projectPins(snapshot, k, pins), snapshot, k))
         }, { error ->
             Log.w(TAG, "No se pudo dibujar el mapa (${world.file}): $error")
             done(null)

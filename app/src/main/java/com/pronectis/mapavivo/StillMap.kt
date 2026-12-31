@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.PointF
+import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -14,6 +16,7 @@ import org.maplibre.android.snapshotter.MapSnapshotter
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.tan
@@ -40,7 +43,8 @@ class StillMap(
     private val compass = Compass(context) { wake() }
 
     /** El mapa ya dibujado, con los lugares ubicados en él y la zona que muestra. */
-    private class Sheet(val image: Bitmap, val pins: List<Pin>, val lat: Double, val lon: Double, val zoom: Double, val tilt: Boolean)
+    private class Sheet(val image: Bitmap, val pins: List<Pin>, val lat: Double, val lon: Double, val zoom: Double, val tilt: Boolean,
+                        val render: RenderResult)
 
     private var sheet: Sheet? = null
     private var loading: MapSnapshotter? = null
@@ -59,6 +63,11 @@ class StillMap(
     private var missions: List<Mission> = emptyList()
     private var entryStart = 0L
     private var pingStart = 0L
+
+    /** El negocio que se tocó y dónde quedó dibujada su ficha. */
+    private var picked: Shop? = null
+    private var card: RectF? = null
+    private var taps = 0
 
     init {
         MissionStore.migrate(context)
@@ -98,6 +107,9 @@ class StillMap(
         stopLocation = null
         handler.removeCallbacks(tick)
         handler.removeCallbacks(ping)
+        handler.removeCallbacks(unpick)
+        taps++ // Lo que se esté buscando ya no interesa.
+        picked = null
     }
 
     fun destroy() {
@@ -112,6 +124,54 @@ class StillMap(
     fun setPage(offset: Float) {
         if (page == offset) return
         page = offset
+        draw()
+    }
+
+    // --- Toques: el inicio avisa cuando se toca una parte vacía ---
+
+    /** Toque en la pantalla de inicio: elige un negocio, abre su ficha en Google Maps o la cierra. */
+    fun tap(x: Float, y: Float) {
+        val sheet = sheet ?: return
+        val shop = picked
+        if (shop != null && card?.contains(x, y) == true) {
+            WallLog.add(context, "fondo: abro Google Maps, ${if (shop.openInGoogleMaps(context)) "pedido" else "falló"}")
+            return
+        }
+        pick(null)
+        if (sheet.zoom < ShopGroup.MIN_ZOOM || !Look.of(context, prefs.world).shows(Part.SHOPS)) return
+        val inverse = Matrix()
+        if (!matrix.invert(inverse)) return
+        val at = floatArrayOf(x, y)
+        inverse.mapPoints(at)
+        val spot = sheet.render.at(at[0], at[1])
+        val turn = ++taps
+        ShopFinder.near(context, spot.latitude, spot.longitude) { shops ->
+            if (turn != taps || this.sheet !== sheet) return@near
+            pick(visible(sheet, shops ?: return@near).filter { (_, p) -> hypot(p.x - at[0], p.y - at[1]) < TAP_DP * density }
+                .minByOrNull { (_, p) -> hypot(p.x - at[0], p.y - at[1]) }?.first)
+        }
+    }
+
+    /** Los negocios que se llegan a ver: MapLibre dibuja primero los más importantes y saltea los que se pisan. */
+    private fun visible(sheet: Sheet, shops: List<Shop>): List<Pair<Shop, PointF>> {
+        val types = prefs.shopGroups().flatMap { g -> g.kinds.flatMap { it.types } }.toSet()
+        val side = (ShopGroup.ICON_DP * ShopGroup.iconScale(sheet.zoom) + 2f) * density
+        val shown = mutableListOf<Pair<Shop, PointF>>()
+        shops.filter { it.subclass in types }.sortedBy { it.rank }.forEach { shop ->
+            val p = sheet.render.pixel(shop.lat, shop.lon)
+            if (p.x !in 0f..sheet.image.width.toFloat() || p.y !in 0f..sheet.image.height.toFloat()) return@forEach
+            if (shown.none { (_, q) -> abs(q.x - p.x) < side && abs(q.y - p.y) < side }) shown += shop to p
+        }
+        return shown
+    }
+
+    private val unpick = Runnable { pick(null) }
+
+    private fun pick(shop: Shop?) {
+        handler.removeCallbacks(unpick)
+        if (shop == null && picked == null) return
+        picked = shop
+        if (shop != null) handler.postDelayed(unpick, CARD_MS)
         draw()
     }
 
@@ -145,7 +205,7 @@ class StillMap(
                 walkX -= oldX
                 walkY -= oldY
             }
-            val fresh = Sheet(result.bitmap, result.pins, lat, lon, zoom.toDouble(), tilt)
+            val fresh = Sheet(result.bitmap, result.pins, lat, lon, zoom.toDouble(), tilt, result)
             val (x, y) = offset(fresh)
             walkX += x
             walkY += y
@@ -223,7 +283,9 @@ class StillMap(
         try {
             canvas.drawColor(ground)
             sheet?.let { drawSheet(canvas, it) }
-            if (prefs.showHud) painter.drawCard(canvas, missions, places, here, width, height)
+            val shop = picked
+            card = if (shop != null) painter.drawShop(canvas, shop, here, width, height) else null
+            if (shop == null && prefs.showHud) painter.drawCard(canvas, missions, places, here, width, height)
             if (showCredit) painter.drawAttribution(canvas, height)
         } finally {
             try { holder.unlockCanvasAndPost(canvas) } catch (_: Exception) { }
@@ -248,6 +310,13 @@ class StillMap(
             matrix.mapPoints(point)
             pin.copy(x = point[0], y = point[1])
         }, 0f, 0f, 1f, width, height)
+        picked?.let { shop ->
+            val p = sheet.render.pixel(shop.lat, shop.lon)
+            point[0] = p.x
+            point[1] = p.y
+            matrix.mapPoints(point)
+            painter.drawPicked(canvas, point[0], point[1], ShopGroup.iconScale(sheet.zoom))
+        }
         if (here == null) return
         val wave = (now - pingStart) / PING_MS.toFloat()
         if (running && prefs.motion != Motion.QUIETO && wave in 0f..1f) painter.drawPing(canvas, meX, meY, accent, wave)
@@ -293,5 +362,7 @@ class StillMap(
         const val PING_EVERY_MS = 6000L
         const val PING_FRAME_MS = 40L
         const val RETRY_MS = 8000L
+        const val TAP_DP = 24f
+        const val CARD_MS = 15_000L
     }
 }

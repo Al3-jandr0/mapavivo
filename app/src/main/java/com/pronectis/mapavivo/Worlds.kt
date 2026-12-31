@@ -1,7 +1,7 @@
 package com.pronectis.mapavivo
 
 /**
- * Mundos: cuatro paletas propias inspiradas en la estética de GTA VI y los 27 de Waypoint (MIT).
+ * Mundos: cinco paletas propias inspiradas en la estética de GTA VI y los 27 de Waypoint (MIT).
  * `file` apunta a assets/styles/<file>.json. El resto son los colores originales del estilo:
  * los usan la miniatura y el editor ([Look]).
  */
@@ -11,6 +11,7 @@ enum class World(
     val avenue: Int, val building: Int, val text: Int,
 ) {
     LEONIDA_MISIONES("LEONIDA: MISIONES", "leonida_misiones", 0xFFF79BC2.toInt(), 0xFFC7CCD8.toInt(), 0xFF2B7C9F.toInt(), 0xFFE2E5EC.toInt(), 0xFFEEF0F5.toInt(), 0xFF7FAE7B.toInt(), 0xFFE2E5EC.toInt(), 0xFF94A7C9.toInt(), 0xFFFFFFFF.toInt()),
+    LEONIDA_NOCHE("LEONIDA: NOCHE", "leonida_noche", 0xFFF79BC2.toInt(), 0xFF02061F.toInt(), 0xFF454589.toInt(), 0xFF6A7085.toInt(), 0xFF9698A8.toInt(), 0xFF17564E.toInt(), 0xFF6A7085.toInt(), 0xFF2C3B68.toInt(), 0xFFFFFFFF.toInt()),
     VICE_SUNSET("VICE: ATARDECER", "vice_sunset", 0xFFFF7EB6.toInt(), 0xFF2B1442.toInt(), 0xFFF0647C.toInt(), 0xFF8A4A92.toInt(), 0xFFFFD483.toInt(), 0xFF4B2560.toInt(), 0xFFFF8F66.toInt(), 0xFF432261.toInt(), 0xFFFFE9D6.toInt()),
     VICE_NEON("VICE: NEÓN", "vice_neon", 0xFF35ECE2.toInt(), 0xFF0E0A20.toInt(), 0xFF0C2F52.toInt(), 0xFF7A2F8F.toInt(), 0xFF35ECE2.toInt(), 0xFF13303A.toInt(), 0xFFFF4FAE.toInt(), 0xFF241A47.toInt(), 0xFFF9E6FF.toInt()),
     LEONIDA("LEONIDA: PLAYA", "leonida", 0xFFFF4F9A.toInt(), 0xFFFBE2CF.toInt(), 0xFF35C3C9.toInt(), 0xFFFFFFFF.toInt(), 0xFFFF7BAC.toInt(), 0xFF93CF9C.toInt(), 0xFFFFC987.toInt(), 0xFFF0C4B0.toInt(), 0xFF5A2A63.toInt()),
@@ -45,6 +46,12 @@ enum class World(
 
     /** Las paletas inspiradas en GTA VI: van primero y son las que se están puliendo. */
     val isGta6 get() = this <= LEONIDA
+
+    /** Color de fondo del ícono de un negocio: de noche todos tiran al celeste violáceo, para que no encandilen. */
+    fun shopColor(color: Int): Int = if (this != LEONIDA_NOCHE) color else {
+        fun mix(shift: Int) = ((color shr shift and 0xFF) * 0.35f + (0x8794E6 shr shift and 0xFF) * 0.65f).toInt() shl shift
+        0xFF shl 24 or mix(16) or mix(8) or mix(0)
+    }
 
     companion object {
         /** Estilos de Waypoint que ya traían edificios en 3D. */

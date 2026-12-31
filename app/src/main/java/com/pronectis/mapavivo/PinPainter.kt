@@ -5,7 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.cos
@@ -169,6 +172,42 @@ class PinPainter(context: Context) {
         canvas.drawText(MapRenderer.ATTRIBUTION, 12f * density, viewH - 58f * density, creditFill)
     }
 
+    /** Marca el negocio elegido: cuatro arcos alrededor del ícono, como el cursor del mapa de GTA. */
+    fun drawPicked(canvas: Canvas, x: Float, y: Float, scale: Float) {
+        val r = 21f * density * scale.coerceAtLeast(0.8f)
+        val arc = RectF(x - r, y - r, x + r, y + r)
+        for ((color, width) in listOf(Color.argb(200, 0, 0, 0) to 6f, Color.WHITE to 3f)) {
+            edge.color = color
+            edge.strokeWidth = width * density
+            for (side in 0 until 4) canvas.drawArc(arc, side * 90f - 27f, 54f, false, edge)
+        }
+    }
+
+    /** Ficha de un negocio, en el lugar de la tarjeta de misión. Devuelve la zona que se toca. */
+    fun drawShop(canvas: Canvas, shop: Shop, here: Pair<Double, Double>?, viewW: Int, viewH: Int): RectF {
+        val card = RectF(16f * density, viewH * 0.205f, viewW - 16f * density, viewH * 0.205f + 112f * density)
+        val l = card.left + 14f * density
+        val r = card.right - 14f * density
+        val t = card.top
+        fill.color = CARD_BG
+        fill.alpha = 240
+        canvas.drawRect(card, fill)
+        cardBig.color = Color.WHITE
+        canvas.drawText(TextUtils.ellipsize(shop.title.uppercase(), TextPaint(cardBig), r - l, TextUtils.TruncateAt.END).toString(), l, t + 30f * density, cardBig)
+        ShopGroup.kindOf(shop.subclass)?.let { icons.glyph(canvas, it.glyph, Color.WHITE, l + 7f * density, t + 47f * density, 14f * density) }
+        cardSmall.color = Color.argb(215, 255, 255, 255)
+        canvas.drawText(shop.type, l + 20f * density, t + 51f * density, cardSmall)
+        MissionStore.meters(here, shop.lat to shop.lon)?.let { canvas.drawText(formatDistance(it), r, t + 51f * density, cardRight) }
+        fill.color = Pin.MISSION_COLOR
+        canvas.drawRoundRect(l, t + 66f * density, r, t + 100f * density, 17f * density, 17f * density, fill)
+        labelFill.color = CARD_BG
+        labelFill.textSize = 13f * density
+        canvas.drawText("Ver en Google Maps", card.centerX(), t + 87.5f * density, labelFill)
+        labelFill.color = Color.WHITE
+        labelFill.textSize = 10.5f * density
+        return card
+    }
+
     /** La tarjeta de misión: qué sigue, dónde y a qué distancia o para cuándo. [open] ya viene ordenada. */
     fun drawCard(canvas: Canvas, open: List<Mission>, places: List<Place>, here: Pair<Double, Double>?, viewW: Int, viewH: Int) {
         val next = open.firstOrNull() ?: return
@@ -249,10 +288,10 @@ class PinPainter(context: Context) {
 
     private fun shorten(text: String, max: Int) = if (text.length <= max) text else text.take(max - 1) + "…"
 
-    private fun formatDistance(m: Float): String =
-        if (m < 1000f) "${m.roundToInt()} m" else "%.1f km".format(m / 1000f)
-
     companion object {
+        fun formatDistance(m: Float): String =
+            if (m < 1000f) "${m.roundToInt()} m" else "%.1f km".format(m / 1000f)
+
         private const val MAX_PINS = 60
         /** A menos de esta distancia, se considera que llegaste. */
         private const val ARRIVED_M = 60f
