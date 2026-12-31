@@ -138,7 +138,7 @@ class StillMap(
             return
         }
         pick(null)
-        if (sheet.zoom < ShopGroup.MIN_ZOOM || !Look.of(context, prefs.world).shows(Part.SHOPS)) return
+        if (!tappable(sheet)) return
         val inverse = Matrix()
         if (!matrix.invert(inverse)) return
         val at = floatArrayOf(x, y)
@@ -151,6 +151,8 @@ class StillMap(
                 .minByOrNull { (_, p) -> hypot(p.x - at[0], p.y - at[1]) }?.first)
         }
     }
+
+    private fun tappable(sheet: Sheet) = sheet.zoom >= ShopGroup.MIN_ZOOM && Look.of(context, prefs.world).shows(Part.SHOPS)
 
     /** Los negocios que se llegan a ver: MapLibre dibuja primero los más importantes y saltea los que se pisan. */
     private fun visible(sheet: Sheet, shops: List<Shop>): List<Pair<Shop, PointF>> {
@@ -211,6 +213,8 @@ class StillMap(
             walkY += y
             if (sheet == null || abs(walkX - x) > width / 4f || abs(walkY - y) > height / 4f) { walkX = x; walkY = y }
             sheet = fresh
+            // Se deja lista la lista de negocios, así el primer toque responde en el momento.
+            if (!showCredit && tappable(fresh)) ShopFinder.near(context, lat, lon) { }
             draw()
             wake()
         }
