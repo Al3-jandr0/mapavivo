@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.SurfaceHolder
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.snapshotter.MapSnapshotter
 import kotlin.math.PI
 import kotlin.math.abs
@@ -143,16 +144,14 @@ class StillMap(
         if (!matrix.invert(inverse)) return
         val at = floatArrayOf(x, y)
         inverse.mapPoints(at)
-        val spot = sheet.render.at(at[0], at[1])
+        val spot = sheet.render.at(at[0], at[1], LatLng(sheet.lat, sheet.lon))
         val turn = ++taps
-        android.util.Log.i("MapaVivo", "PRUEBA toque $x,$y")
         ShopFinder.near(context, spot.latitude, spot.longitude) { shops ->
             if (turn != taps || this.sheet !== sheet || shops == null) return@near
             val close = shops.filter { it.subclass in types() }.map { it to sheet.render.pixel(it.lat, it.lon) }
                 .filter { (_, p) -> hypot(p.x - at[0], p.y - at[1]) < TAP_DP * density }
             // Si dos se pisan, se ve el más importante: gana salvo que el toque esté claramente sobre el otro.
             pick(close.minByOrNull { (shop, p) -> hypot(p.x - at[0], p.y - at[1]) / density + shop.rank * RANK_DP }?.first)
-            android.util.Log.i("MapaVivo", "PRUEBA ${shops.size} cerca=${close.map { (s, p) -> "${s.name}/${s.subclass}/${s.rank}/${hypot(p.x - at[0], p.y - at[1])}" }} todos=${shops.map { it to sheet.render.pixel(it.lat, it.lon) }.sortedBy { (_, p) -> hypot(p.x - at[0], p.y - at[1]) }.take(4).map { (s, p) -> "${s.name}/${s.subclass}/${s.rank}/${p.x},${p.y}" }} at=${at[0]},${at[1]} img=${sheet.image.width}")
         }
     }
 

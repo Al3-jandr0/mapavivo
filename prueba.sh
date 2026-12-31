@@ -20,9 +20,10 @@ fijar(){ abrir 5; tap "Usar como fondo"; sleep 2; tap "Elegirlo otra vez (inicio
 frente(){ echo "[al frente $1]"; adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"; }
 if [ "$MODO" = toque ]; then
  abrir 14; shot 00-app; adb shell input tap 320 1060; sleep 3; shot 01-app-ficha; tap "Ver en Google Maps"; sleep 6; frente app; shot 02-app-maps
- abrir 3; tap "Elegir estilo"; shot 03-estilos; adb shell input keyevent BACK; sleep 1; tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen"; adb shell input keyevent HOME; sleep 9; shot 04-inicio
+ abrir 3; tap "Elegir estilo"; shot 03-estilos; adb shell input keyevent BACK; sleep 1; tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen"; adb shell input keyevent HOME; sleep 20; shot 04-inicio
  adb shell input tap 320 1060; sleep 2; shot 05-toque; adb shell input tap 540 712; sleep 8; frente fondo; tap "~kip"; sleep 6; shot 06-maps
  adb shell input keyevent HOME; sleep 4; adb shell input tap 256 1342; sleep 2; shot 07-otro; adb shell input tap 560 1300; sleep 2; shot 08-cierra
+ abrir 4; tap "Inclinar el mapa"; adb shell input keyevent HOME; sleep 14; shot 09-incl; adb shell input tap 256 1240; sleep 2; shot 10-incl-toque
  adb logcat -d | grep -E "Background activity|BAL_BLOCK|apps.maps.*START|START.*apps.maps|MapaVivo:" | tail -15; adb shell pm list packages | grep apps.maps; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
 elif [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; shot 00-vista; tap "Set wallpaper"; tap "Home screen"; sleep 7; shot 01-volver; tap "Usar como fondo"; shot 02-yapuesto; adb shell input keyevent HOME; sleep 9; shot 03-inicio; cpu quieto
