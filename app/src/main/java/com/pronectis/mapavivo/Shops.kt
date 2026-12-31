@@ -1,72 +1,143 @@
 package com.pronectis.mapavivo
 
+import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Un ícono de negocio y los valores de `subclass` de OpenMapTiles que lo usan. */
+class ShopKind(val glyph: Int, types: String) {
+    val types: List<String> = types.split(" ")
+    var color = 0
+        private set
+    var imageId = ""
+        private set
+
+    internal fun join(group: ShopGroup, index: Int) {
+        color = group.color
+        imageId = "negocio-${group.name}-$index"
+    }
+}
+
 /**
- * Negocios y lugares públicos que ya vienen en el mapa (OpenStreetMap), agrupados para darles un ícono.
- * Los nombres de [types] son los valores de `subclass` de OpenMapTiles.
+ * Negocios y lugares públicos que ya vienen en el mapa (OpenStreetMap), agrupados para prenderlos o apagarlos.
+ * Cada grupo tiene un color, y adentro cada rubro su silueta. La primera es la que representa al grupo.
  */
-enum class ShopGroup(val title: String, val icon: String, val color: Int, types: String) {
-    COMIDA("Restaurantes y comida", "🍔", 0xFFEF8A2B.toInt(), "restaurant fast_food food_court bbq ice_cream"),
-    CAFES("Cafés y bares", "☕", 0xFF8B5E3C.toInt(), "cafe coffee bar pub biergarten nightclub"),
-    KIOSCOS("Kioscos", "🍬", 0xFFE8C21F.toInt(), "kiosk convenience newsagent tobacco confectionery chocolate"),
-    ALMACENES("Supermercados y almacenes", "🛒", 0xFF3DB26B.toInt(),
-        "supermarket greengrocer butcher bakery deli delicatessen general wholesale alcohol beverages wine frozen_food marketplace"),
-    ROPA("Ropa y calzado", "👕", 0xFFFF5EA8.toInt(), "clothes shoes boutique bag accessories tailor jewelry watches second_hand fabric"),
-    TIENDAS("Otras tiendas", "🎁", 0xFF7B5CE0.toInt(),
-        "mall department_store electronics computer mobile_phone hifi camera photo video video_games books stationery copyshop toys gift " +
-            "hardware doityourself paint furniture interior_decoration carpet lamps bed garden_centre florist pet sports outdoor bicycle " +
-            "motorcycle car music musical_instrument art antiques weapons ticket travel_agency charity"),
-    BELLEZA("Peluquerías y belleza", "💇", 0xFFE0569B.toInt(), "hairdresser beauty cosmetics perfumery perfume massage tattoo"),
-    SALUD("Farmacias y salud", "💊", 0xFFE2483D.toInt(), "pharmacy chemist hospital clinic doctors dentist optician hearing_aids veterinary"),
-    PLATA("Bancos y cajeros", "💵", 0xFF4FA36B.toInt(), "bank atm"),
-    AUTOS("Nafta y talleres", "⛽", 0xFF5C6B7A.toInt(), "fuel charging_station car_repair car_parts"),
-    TRANSPORTE("Transporte", "🚌", 0xFF3D9BE9.toInt(), "bus_station bus_stop taxi station halt ferry_terminal"),
-    HOTELES("Hoteles y campings", "🛏", 0xFF2FB8C9.toInt(), "hotel hostel motel guest_house bed_and_breakfast chalet camp_site caravan_site"),
-    PASEOS("Paseos y cultura", "🎭", 0xFFC24BE0.toInt(),
-        "cinema theatre museum attraction viewpoint arts_centre gallery library monument zoo theme_park aquarium"),
-    DEPORTE("Clubes y deporte", "⚽", 0xFF6FA83A.toInt(), "sports_centre stadium golf_course ice_rink"),
-    ESTUDIO("Escuelas", "🎓", 0xFF5C6BC0.toInt(), "school college university kindergarten"),
-    SERVICIOS("Servicios públicos", "🏛", 0xFF8A8F9C.toInt(), "police townhall post_office fire_station courthouse"),
+enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKind) {
+    COMIDA("Restaurantes y comida", 0xFFD9E6FA.toInt(),
+        ShopKind(R.drawable.g_silverware, "restaurant food_court bbq"),
+        ShopKind(R.drawable.g_hamburger, "fast_food"),
+        ShopKind(R.drawable.g_icecream, "ice_cream"),
+    ),
+    CAFES("Cafés y bares", 0xFFC3D4F5.toInt(),
+        ShopKind(R.drawable.g_coffee, "cafe coffee"),
+        ShopKind(R.drawable.g_cocktail, "bar nightclub"),
+        ShopKind(R.drawable.g_beer, "pub biergarten"),
+    ),
+    KIOSCOS("Kioscos", 0xFFFFE58A.toInt(),
+        ShopKind(R.drawable.g_candy, "kiosk convenience tobacco confectionery chocolate"),
+        ShopKind(R.drawable.g_book, "newsagent"),
+    ),
+    ALMACENES("Supermercados y almacenes", 0xFFB9EDB9.toInt(),
+        ShopKind(R.drawable.g_basket, "supermarket greengrocer general wholesale deli delicatessen frozen_food"),
+        ShopKind(R.drawable.g_meat, "butcher"),
+        ShopKind(R.drawable.g_bread, "bakery"),
+        ShopKind(R.drawable.g_bottle, "alcohol beverages wine"),
+        ShopKind(R.drawable.g_kiosk, "marketplace"),
+    ),
+    ROPA("Ropa y calzado", 0xFFFFD3CC.toInt(),
+        ShopKind(R.drawable.g_shirt, "clothes boutique bag accessories tailor second_hand fabric"),
+        ShopKind(R.drawable.g_shoe, "shoes"),
+        ShopKind(R.drawable.g_gem, "jewelry watches"),
+    ),
+    TIENDAS("Otras tiendas", 0xFFDCD0FF.toInt(),
+        ShopKind(R.drawable.g_bag, "mall department_store toys gift music musical_instrument art antiques " +
+            "weapons ticket travel_agency charity sports outdoor"),
+        ShopKind(R.drawable.g_phone, "electronics computer mobile_phone hifi video video_games"),
+        ShopKind(R.drawable.g_camera, "camera photo"),
+        ShopKind(R.drawable.g_book, "books stationery copyshop"),
+        ShopKind(R.drawable.g_tools, "hardware doityourself paint"),
+        ShopKind(R.drawable.g_sofa, "furniture interior_decoration carpet lamps bed"),
+        ShopKind(R.drawable.g_flower, "garden_centre florist"),
+        ShopKind(R.drawable.g_paw, "pet"),
+        ShopKind(R.drawable.g_bike, "bicycle"),
+        ShopKind(R.drawable.g_car, "car motorcycle"),
+    ),
+    BELLEZA("Peluquerías y belleza", 0xFFFFC2DE.toInt(),
+        ShopKind(R.drawable.g_scissors, "hairdresser"),
+        ShopKind(R.drawable.g_lipstick, "beauty cosmetics perfumery perfume massage"),
+        ShopKind(R.drawable.g_needle, "tattoo"),
+    ),
+    SALUD("Farmacias y salud", 0xFFFFB3AD.toInt(),
+        ShopKind(R.drawable.g_medicine, "pharmacy chemist clinic doctors hearing_aids"),
+        ShopKind(R.drawable.g_hospital, "hospital"),
+        ShopKind(R.drawable.g_tooth, "dentist"),
+        ShopKind(R.drawable.g_glasses, "optician"),
+        ShopKind(R.drawable.g_paw, "veterinary"),
+    ),
+    PLATA("Bancos y cajeros", 0xFF74DC74.toInt(),
+        ShopKind(R.drawable.g_bank, "bank"),
+        ShopKind(R.drawable.g_cash, "atm"),
+    ),
+    AUTOS("Nafta y talleres", 0xFFC9CED8.toInt(),
+        ShopKind(R.drawable.g_fuel, "fuel charging_station"),
+        ShopKind(R.drawable.g_wrench, "car_repair car_parts"),
+    ),
+    TRANSPORTE("Transporte", 0xFFFFFFFF.toInt(),
+        ShopKind(R.drawable.g_bus, "bus_station bus_stop"),
+        ShopKind(R.drawable.g_taxi, "taxi"),
+        ShopKind(R.drawable.g_train, "station halt"),
+        ShopKind(R.drawable.g_ferry, "ferry_terminal"),
+    ),
+    HOTELES("Hoteles y campings", 0xFFA9E6EA.toInt(),
+        ShopKind(R.drawable.g_bed, "hotel hostel motel guest_house bed_and_breakfast chalet"),
+        ShopKind(R.drawable.g_tent, "camp_site caravan_site"),
+    ),
+    PASEOS("Paseos y cultura", 0xFFFFCB94.toInt(),
+        ShopKind(R.drawable.g_masks, "theatre arts_centre"),
+        ShopKind(R.drawable.g_movie, "cinema"),
+        ShopKind(R.drawable.g_museum, "museum gallery monument"),
+        ShopKind(R.drawable.g_book, "library"),
+        ShopKind(R.drawable.g_camera, "attraction viewpoint"),
+        ShopKind(R.drawable.g_paw, "zoo aquarium"),
+        ShopKind(R.drawable.g_star, "theme_park"),
+    ),
+    DEPORTE("Clubes y deporte", 0xFF97A5E8.toInt(),
+        ShopKind(R.drawable.g_dumbbell, "sports_centre"),
+        ShopKind(R.drawable.g_soccer, "stadium ice_rink"),
+        ShopKind(R.drawable.g_golf, "golf_course"),
+    ),
+    ESTUDIO("Escuelas", 0xFFF0DDB8.toInt(),
+        ShopKind(R.drawable.g_school, "school college university kindergarten"),
+    ),
+    SERVICIOS("Servicios públicos", 0xFFE8E8EC.toInt(),
+        ShopKind(R.drawable.g_cityhall, "townhall courthouse"),
+        ShopKind(R.drawable.g_police, "police"),
+        ShopKind(R.drawable.g_mail, "post_office"),
+        ShopKind(R.drawable.g_fire, "fire_station"),
+    ),
     ;
 
-    val types: List<String> = types.split(" ")
-    val imageId get() = "negocio-$name"
-
-    /** Redondel de color con el ícono, para que se distinga sobre cualquier paleta. */
-    fun image(density: Float): Bitmap {
-        val size = (28 * density).toInt()
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        bitmap.density = (density * 160).toInt()
-        val canvas = Canvas(bitmap)
-        val c = size / 2f
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = Color.WHITE
-        canvas.drawCircle(c, c, c - density, paint)
-        paint.color = color
-        canvas.drawCircle(c, c, c - 2.5f * density, paint)
-        paint.textAlign = Paint.Align.CENTER
-        paint.textSize = 14 * density
-        canvas.drawText(icon, c, c - (paint.fontMetrics.ascent + paint.fontMetrics.descent) / 2f, paint)
-        return bitmap
-    }
+    init { kinds.forEachIndexed { i, kind -> kind.join(this, i) } }
 
     companion object {
-        fun byImage(id: String): ShopGroup? = entries.firstOrNull { it.imageId == id }
+        /** Todos los íconos ya dibujados, por el nombre con que los pide el estilo. */
+        fun images(context: Context): Map<String, Bitmap> {
+            val icons = Icons(context)
+            return entries.flatMap { it.kinds.asList() }.associate { it.imageId to icons.shop(it, 27f) }
+        }
+
+        fun image(context: Context, id: String): Bitmap? =
+            entries.flatMap { it.kinds.asList() }.firstOrNull { it.imageId == id }?.let { Icons(context).shop(it, 27f) }
 
         /** Capa del estilo con los íconos de [groups]; los nombres aparecen recién al acercarse. */
         fun layer(groups: List<ShopGroup>, font: Any, textColor: String, haloColor: String): JSONObject {
             val image = JSONArray().put("match").put(JSONArray().put("get").put("subclass"))
-            groups.forEach { image.put(JSONArray(it.types)).put(it.imageId) }
+            groups.flatMap { it.kinds.asList() }.forEach { image.put(JSONArray(it.types)).put(it.imageId) }
             image.put("")
             val layout = JSONObject(
                 """
-                {"icon-size":["interpolate",["linear"],["zoom"],14,0.6,16,0.85,18,1.1],"icon-padding":1,
+                {"icon-size":["interpolate",["linear"],["zoom"],14,0.65,16,0.9,18,1.1],"icon-padding":1,
                  "symbol-sort-key":["get","rank"],"text-field":["step",["zoom"],"",16,["coalesce",["get","name"],""]],
                  "text-size":11,"text-anchor":"top","text-offset":[0,1.3],"text-optional":true,"text-max-width":8}
                 """,
@@ -74,7 +145,7 @@ enum class ShopGroup(val title: String, val icon: String, val color: Int, types:
             return JSONObject().put("id", "negocios").put("type", "symbol").put("source", "openmaptiles").put("source-layer", "poi")
                 .put("minzoom", 14)
                 .put("filter", JSONArray().put("in").put(JSONArray().put("get").put("subclass"))
-                    .put(JSONArray().put("literal").put(JSONArray(groups.flatMap { it.types }))))
+                    .put(JSONArray().put("literal").put(JSONArray(groups.flatMap { g -> g.kinds.flatMap { it.types } }))))
                 .put("layout", layout)
                 .put("paint", JSONObject().put("text-color", textColor).put("text-halo-color", haloColor).put("text-halo-width", 1.3))
         }

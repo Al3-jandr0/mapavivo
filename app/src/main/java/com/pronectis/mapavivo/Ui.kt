@@ -58,7 +58,7 @@ object Ui {
         setOnClickListener { action() }
     }
 
-    fun text(context: Context, value: String, sp: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(context).apply {
+    fun text(context: Context, value: CharSequence, sp: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(context).apply {
         text = value
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
         setTextColor(color)
@@ -77,7 +77,7 @@ object Ui {
     }
 
     /** Fila deslizable de opciones en forma de píldora; llama a [picked] con la posición elegida. */
-    fun chips(context: Context, labels: List<String>, selected: Int, picked: (Int) -> Unit): View {
+    fun chips(context: Context, labels: List<CharSequence>, selected: Int, picked: (Int) -> Unit): View {
         val row = LinearLayout(context)
         val radius = dp(context, 20).toFloat()
         val views = mutableListOf<TextView>()

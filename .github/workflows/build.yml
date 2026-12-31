@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 33, t: google_apis}, {api: 34, t: google_apis}, {api: 35, t: google_apis}, {api: 36, t: google_apis}, {api: '37.0', t: google_apis_ps16k}]
+        include: [{api: 33, t: google_apis, m: viejo}, {api: 31, t: google_apis, m: viejo}, {api: 33, t: google_apis, m: fijar}, {api: 31, t: google_apis, m: fijar}, {api: 36, t: google_apis, m: fijar}, {api: 33, t: google_apis, m: ver}, {api: '37.0', t: google_apis_ps16k, m: fijar}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -40,7 +40,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           rm -f out/build.txt out/imagenes.txt
       - uses: reactivecircus/android-emulator-runner@v2
-        env: { API: '${{ matrix.api }}' }
+        env: { MODO: '${{ matrix.m }}' }
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.t }}
@@ -53,7 +53,7 @@ jobs:
         run: rm -f out/*.apk
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'r${{ matrix.api }}', path: out }
+        with: { name: 'r${{ matrix.api }}-${{ matrix.m }}', path: out }
   juntar:
     needs: [compilar, prueba]
     if: always() && github.ref == 'refs/heads/prueba-emulador'

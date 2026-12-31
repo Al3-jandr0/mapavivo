@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.WallpaperManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
@@ -375,14 +377,14 @@ class SettingsActivity : Activity() {
         PlaceSheet.show(this, target.latitude, target.longitude) { place ->
             stopPlacing()
             refreshOverlay()
-            toast("Guardado: ${place.kind.icon} ${place.name}")
+            toast("Guardado: ${place.name}")
         }
     }
 
     private fun goTo(lat: Double, lon: Double) { map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(lat, lon))) }
 
     /** Fila de una lista: texto tocable a la izquierda y [side] a la derecha. */
-    private fun listRow(title: String, detail: String, tap: () -> Unit, side: View) = LinearLayout(this).apply {
+    private fun listRow(title: CharSequence, detail: String, tap: () -> Unit, side: View) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -412,7 +414,7 @@ class SettingsActivity : Activity() {
                     .apply { setPadding(0, dp(16), 0, 0) })
             }
             places.forEach { place ->
-                box.addView(listRow("${place.kind.icon}  ${place.name}", place.kind.title, { dialog.dismiss(); goTo(place.lat, place.lon) },
+                box.addView(listRow(Icons.label(this, place), place.kind.title, { dialog.dismiss(); goTo(place.lat, place.lon) },
                     sideAction("Borrar", "Borrar ${place.name}") { confirmDelete(place) { dialog.dismiss(); showMyPlaces() } }))
             }
         }
@@ -431,9 +433,9 @@ class SettingsActivity : Activity() {
                     .apply { setPadding(0, dp(16), 0, dp(8)) })
             }
             MissionStore.sorted(pending, places, prefs.lastFix()).forEach { mission ->
-                val where = places.firstOrNull { it.id == mission.placeId }?.let { "${it.kind.icon} ${it.name}" }
-                    ?: if (mission.lat != null) "📍 En el mapa" else null
-                val detail = listOfNotNull(mission.due?.let { Mission.dateLabel(it) }, where, "♥".repeat(mission.priority)).joinToString(" · ")
+                val where = places.firstOrNull { it.id == mission.placeId }?.name
+                    ?: if (mission.lat != null) "En el mapa" else null
+                val detail = listOfNotNull(mission.due?.let { Mission.dateLabel(it) }, where, Mission.hearts(mission.priority)).joinToString(" · ")
                 box.addView(listRow(mission.title, detail, { dialog.dismiss(); editMission(mission) },
                     sideAction("Cumplida", "Cumplir ${mission.title}") {
                         MissionStore.put(this, mission.copy(done = true))
@@ -472,7 +474,7 @@ class SettingsActivity : Activity() {
         box.addView(Ui.text(this, "Salen de OpenStreetMap: si falta alguno en tu zona, es que nadie lo cargó todavía. Se ven desde el zoom de barrio.", 13f, Ui.MUTED))
         ShopGroup.entries.forEach { group ->
             box.addView(Switch(this).apply {
-                text = "${group.icon}  ${group.title}"
+                text = Icons.label(context, Icons(context).shop(group.kinds.first(), 28f), group.title)
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 minHeight = dp(50)
@@ -557,8 +559,9 @@ class SettingsActivity : Activity() {
 
             toggle("Mostrar lugares y misiones", prefs.showPlaces) { prefs.showPlaces = it; refreshOverlay() }
             toggle("Tarjeta con la próxima misión", prefs.showHud) { prefs.showHud = it }
-            toggle("Girar el fondo con la brújula", prefs.rotate) { prefs.rotate = it }
             toggle("Mover el mapa al cambiar de pantalla", prefs.parallax) { prefs.parallax = it }
+            box.addView(Ui.text(this, "Movimiento del fondo al mover el celular", 16f).apply { setPadding(0, dp(12), 0, dp(8)) })
+            box.addView(Ui.chips(this, Motion.entries.map { it.title }, prefs.motion.ordinal) { prefs.motion = Motion.entries[it] })
 
             box.addView(Ui.wideButton(this, "Personalizar el estilo", Ui.FIELD, Color.WHITE) {
                 dialog.dismiss()
@@ -569,6 +572,9 @@ class SettingsActivity : Activity() {
                 showShopGroups()
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
 
+            box.addView(Ui.wideButton(this, "Diagnóstico del fondo", Ui.FIELD, Color.WHITE) { showReport() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
+
             val status = when {
                 !LocationHelper.hasPermission(this) -> "Ubicación: sin permiso. El fondo muestra la última zona guardada."
                 !hasBackground() -> "Ubicación: solo con la app abierta."
@@ -576,8 +582,24 @@ class SettingsActivity : Activity() {
             }
             box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
             box.addView(Ui.text(this,
-                "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Sin relación con los juegos ni sus editoras.",
+                "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
+        }
+    }
+
+    private fun showReport() {
+        val report = LiveGuard.report(this)
+        Ui.sheet(this, "Diagnóstico del fondo", 0.7f, dim = true) { dialog, box ->
+            box.addView(Ui.wideButton(this, "Copiar", Ui.PINK, Ui.DARK) {
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Mapa Vivo", report))
+                toast("Copiado")
+            })
+            if (LiveGuard.isBlocked(this)) box.addView(Ui.wideButton(this, "Reintentar el mapa en vivo", Ui.FIELD, Color.WHITE) {
+                LiveGuard.retry(this)
+                dialog.dismiss()
+                applyWallpaper()
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
+            box.addView(Ui.text(this, report, 12f, Ui.MUTED).apply { setPadding(0, dp(16), 0, 0); setTextIsSelectable(true) })
         }
     }
 
@@ -596,7 +618,7 @@ class SettingsActivity : Activity() {
             photo = null
             if (result == null) { toast("No se pudo cargar el mapa. ¿Hay conexión?"); return@render }
             val image = result.bitmap.copy(Bitmap.Config.ARGB_8888, true)
-            PinPainter(resources.displayMetrics.density).apply {
+            PinPainter(this).apply {
                 val canvas = Canvas(image)
                 drawPins(canvas, result.pins, 0f, 0f, 1f, image.width, image.height)
                 drawAttribution(canvas, image.height)

@@ -3,6 +3,15 @@ package com.pronectis.mapavivo
 import android.content.Context
 import android.content.SharedPreferences
 
+/** Movimiento del mapa del fondo. */
+enum class Motion(val title: String) {
+    /** El norte queda arriba y el mapa se mece un poco cuando movés el celular. */
+    SUAVE("Suave"),
+    /** El mapa gira entero para que arriba sea siempre hacia donde apuntás. */
+    BRUJULA("Giro completo"),
+    QUIETO("Quieto"),
+}
+
 /** Ajustes compartidos entre la pantalla de configuración y el fondo de pantalla (mismo proceso). */
 class Prefs(context: Context) {
     val sp: SharedPreferences = context.applicationContext.getSharedPreferences("mapa_vivo", Context.MODE_PRIVATE)
@@ -56,10 +65,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_SHOW_HUD, true)
         set(v) = sp.edit().putBoolean(KEY_SHOW_HUD, v).apply()
 
-    /** El mapa del fondo gira según hacia dónde apunta el celular. */
-    var rotate: Boolean
-        get() = sp.getBoolean(KEY_ROTATE, true)
-        set(v) = sp.edit().putBoolean(KEY_ROTATE, v).apply()
+    /** Cómo se mueve el mapa del fondo. Quien había apagado el giro en la 0.6 sigue con el mapa quieto. */
+    var motion: Motion
+        get() = Motion.entries.firstOrNull { it.name == sp.getString(KEY_MOTION, null) }
+            ?: if (sp.getBoolean("rotate", true)) Motion.SUAVE else Motion.QUIETO
+        set(v) = sp.edit().putString(KEY_MOTION, v.name).apply()
 
     /** Última ubicación conocida; sirve si no hay permiso o el GPS no responde. */
     fun lastFix(): Pair<Double, Double>? {
@@ -80,7 +90,7 @@ class Prefs(context: Context) {
         const val KEY_ZOOM = "zoom"
         const val KEY_TILT = "tilt3d"
         const val KEY_PARALLAX = "parallax"
-        const val KEY_ROTATE = "rotate"
+        const val KEY_MOTION = "motion"
         private const val KEY_TWEAKS = "tweaks_"
         /** Cambia cada vez que se retoca un estilo. */
         const val KEY_TWEAKS_REV = "tweaks_rev"

@@ -35,6 +35,9 @@ data class Mission(
             ?: if (lat != null && lon != null) lat to lon else null
 
     companion object {
+        /** Corazones de prioridad. La marca final pide el dibujo de texto: sin ella salen como emoji. */
+        fun hearts(count: Int) = "♥\uFE0E".repeat(count)
+
         fun fromJson(o: JSONObject) = Mission(
             id = o.getLong("id"),
             title = o.getString("t"),
@@ -126,8 +129,8 @@ object MissionSheet {
         val hadPoint = old?.placeId == null && old?.lat != null
 
         // Opciones de lugar: ninguno, un punto del mapa, y cada lugar importante.
-        val where = listOf("Sin lugar", if (hadPoint) "📍  Marcar otro punto" else "📍  Marcar en el mapa") +
-            (if (hadPoint) listOf("📍  Punto marcado") else emptyList()) + places.map { "${it.kind.icon}  ${it.name}" }
+        val where = listOf<CharSequence>("Sin lugar", if (hadPoint) "Marcar otro punto" else "Marcar en el mapa") +
+            (if (hadPoint) listOf("Punto marcado") else emptyList()) + places.map { Icons.label(activity, it) }
         val firstPlace = if (hadPoint) 3 else 2
         val placeAt = places.indexOfFirst { it.id == old?.placeId }
         var spot = if (placeAt >= 0) firstPlace + placeAt else if (hadPoint) 2 else 0
@@ -165,7 +168,7 @@ object MissionSheet {
             box.addView(Ui.chips(activity, where, spot) { spot = it }, gap(8))
 
             box.addView(Ui.text(activity, "Prioridad", 13f, Ui.MUTED), gap(16))
-            box.addView(Ui.chips(activity, listOf("♥", "♥♥", "♥♥♥"), priority - 1) { priority = it + 1 }, gap(8))
+            box.addView(Ui.chips(activity, (1..3).map { Mission.hearts(it) }, priority - 1) { priority = it + 1 }, gap(8))
 
             box.addView(Ui.wideButton(activity, "Guardar misión", Ui.PINK, Ui.DARK) {
                 val text = title.text.toString().trim().take(60)

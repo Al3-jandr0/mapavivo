@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.Display
+import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -17,6 +18,9 @@ import android.view.WindowManager
  * Por eso se crea una pantalla virtual que dibuja sobre esa superficie, y en ella se muestra [LiveMap].
  *
  * Cuando el fondo no se ve (otra app adelante o pantalla apagada) se apagan mapa, brújula y ubicación.
+ *
+ * Android saca el fondo y vuelve al de fábrica si su proceso se cae dos veces seguidas. Por eso, si el mapa en
+ * vivo no llega a mantenerse abierto, la vez siguiente se usa [StillMap], que no depende de nada de eso.
  */
 class MapWallpaperService : WallpaperService() {
 
@@ -25,6 +29,8 @@ class MapWallpaperService : WallpaperService() {
     inner class MapEngine : Engine() {
         private var display: VirtualDisplay? = null
         private var stage: Stage? = null
+        private var still: StillMap? = null
+        private var opened: Triple<Surface, Int, Int>? = null
         private var visible = false
         private var page = 0.5f
 
@@ -35,7 +41,10 @@ class MapWallpaperService : WallpaperService() {
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height)
+            val now = Triple(holder.surface, width, height)
+            if (now == opened && (stage != null || still != null)) return
             close()
+            opened = now
             open(holder, width, height)
         }
 
@@ -52,6 +61,7 @@ class MapWallpaperService : WallpaperService() {
         override fun onVisibilityChanged(isVisible: Boolean) {
             visible = isVisible
             stage?.map?.run { if (isVisible) start() else stop() }
+            still?.run { if (isVisible) start() else stop() }
         }
 
         override fun onOffsetsChanged(xOffset: Float, yOffset: Float, xStep: Float, yStep: Float, xPixels: Int, yPixels: Int) {
@@ -61,6 +71,10 @@ class MapWallpaperService : WallpaperService() {
         }
 
         private fun open(holder: SurfaceHolder, width: Int, height: Int) {
+            // La vista previa de Android convive con la app y con el fondo ya puesto. Tres mapas en vivo a la vez
+            // trababan el teléfono justo al confirmar, así que ahí va la versión liviana.
+            if (isPreview || LiveGuard.blocked(this@MapWallpaperService)) { openStill(holder, width, height); return }
+            LiveGuard.opening(this@MapWallpaperService)
             try {
                 val manager = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
                 val created = manager.createVirtualDisplay(
@@ -76,12 +90,22 @@ class MapWallpaperService : WallpaperService() {
             } catch (e: Exception) {
                 Log.e("MapaVivo", "No se pudo abrir el mapa en vivo", e)
                 close()
+                LiveGuard.failed(this@MapWallpaperService, e)
+                openStill(holder, width, height)
             }
         }
 
+        private fun openStill(holder: SurfaceHolder, width: Int, height: Int) {
+            still = StillMap(this@MapWallpaperService, holder, width, height, isPreview).also { if (visible) it.start() }
+        }
+
         private fun close() {
-            stage?.run { map.destroy(); dismiss() }
+            // Primero se suelta la superficie: si ya no existe, dibujar en ella deja esperando a toda la app.
+            display?.surface = null
+            stage?.run { map.stop(); dismiss(); map.destroy() }
             stage = null
+            still?.destroy()
+            still = null
             display?.release()
             display = null
         }
