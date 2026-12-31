@@ -27,7 +27,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     private val prefs = Prefs(context)
     private val handler = Handler(Looper.getMainLooper())
     private val mapView: MapView
-    private val overlay = MapOverlay(context)
+    private val marks = MapOverlay(context)
     private val card = CardView(context)
     private var map: MapLibreMap? = null
     private var running = false
@@ -56,18 +56,18 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
         mapView.onCreate(null)
         mapView.setMaximumFps(30)
         addView(mapView)
-        addView(overlay)
+        addView(marks)
         addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         mapView.getMapAsync { m ->
             map = m
-            overlay.map = m
+            marks.map = m
             m.uiSettings.apply {
                 isLogoEnabled = false
                 isAttributionEnabled = false // El crédito lo dibuja [card] en la vista previa.
                 isCompassEnabled = false
                 setAllGesturesEnabled(false)
             }
-            m.addOnCameraMoveListener { overlay.invalidate() }
+            m.addOnCameraMoveListener { marks.invalidate() }
             m.setStyle(MapRenderer.styleFor(context, prefs.world))
             refresh()
             wake()
@@ -123,7 +123,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
         handler.removeCallbacksAndMessages(null)
         prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
         map = null
-        overlay.map = null
+        marks.map = null
         mapView.onStop()
         mapView.onDestroy()
     }
@@ -153,9 +153,9 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
                 ticking = true
                 handler.postDelayed(this, FRAME_MS)
             }
-            overlay.heading = heading
-            overlay.fix = if (prefs.lastFix() != null) lat to lon else null
-            overlay.invalidate()
+            marks.heading = heading
+            marks.fix = if (prefs.lastFix() != null) lat to lon else null
+            marks.invalidate()
         }
     }
 
@@ -171,12 +171,12 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     private fun slide() {
         val shift = (0.5f - pageOffset) * (mapView.width - width)
         mapView.translationX = shift
-        overlay.translationX = shift
+        marks.translationX = shift
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val wide = if (prefs.parallax) (MeasureSpec.getSize(widthSpec) * PARALLAX).toInt() else LayoutParams.MATCH_PARENT
-        for (view in listOf(mapView, overlay)) {
+        for (view in listOf(mapView, marks)) {
             (view.layoutParams as LayoutParams).apply { width = wide; height = LayoutParams.MATCH_PARENT }
         }
         super.onMeasure(widthSpec, heightSpec)
@@ -185,7 +185,7 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         // Centrado: lo que sobra queda repartido a los dos lados.
         val side = (mapView.measuredWidth - (r - l)) / 2
-        for (view in listOf<View>(mapView, overlay)) view.layout(-side, 0, -side + view.measuredWidth, b - t)
+        for (view in listOf<View>(mapView, marks)) view.layout(-side, 0, -side + view.measuredWidth, b - t)
         card.layout(0, 0, r - l, b - t)
         slide()
     }
@@ -193,9 +193,9 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
     // --- Ajustes ---
 
     private fun refresh() {
-        overlay.places = if (prefs.showPlaces) PlaceStore.all(context) else emptyList()
-        overlay.accent = look().color(Tint.ME)
-        overlay.invalidate()
+        marks.places = if (prefs.showPlaces) PlaceStore.all(context) else emptyList()
+        marks.accent = look().color(Tint.ME)
+        marks.invalidate()
         card.invalidate()
     }
 
@@ -224,9 +224,9 @@ class LiveMap(context: Context, private val showCredit: Boolean) :
 
         override fun onDraw(canvas: Canvas) {
             val here = prefs.lastFix()
-            if (here != null && prefs.showPlaces && prefs.showHud && overlay.places.isNotEmpty()) {
-                val pins = overlay.places.map { Pin(it.name, it.kind, it.note, it.priority, it.lat, it.lon, 0f, 0f) }
-                painter.drawCard(canvas, pins, here.first, here.second, overlay.accent, width, height)
+            if (here != null && prefs.showPlaces && prefs.showHud && marks.places.isNotEmpty()) {
+                val pins = marks.places.map { Pin(it.name, it.kind, it.note, it.priority, it.lat, it.lon, 0f, 0f) }
+                painter.drawCard(canvas, pins, here.first, here.second, marks.accent, width, height)
             }
             if (showCredit) painter.drawAttribution(canvas, height)
         }
