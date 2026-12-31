@@ -20,7 +20,7 @@ fijar(){ abrir 5; tap "Usar como fondo"; sleep 2; tap "Elegirlo otra vez (inicio
 if [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; shot 00-vista; tap "Set wallpaper"; tap "Home screen"; sleep 7; shot 01-volver; tap "Usar como fondo"; shot 02-yapuesto; adb shell input keyevent HOME; sleep 9; shot 03-inicio; cpu quieto
  adb shell screenrecord --time-limit 12 --size 540x1200 --bit-rate 3000000 /sdcard/v.mp4 & sleep 3; adb emu sensor set acceleration 6:5:5.5 >/dev/null; sleep 4; adb emu geo fix -58.3642 -34.6087 >/dev/null; wait; sleep 1; adb pull /sdcard/v.mp4 out/v.mp4 >/dev/null; shot 04-camine
- abrir 4; cpu tapado; tap "Usar como fondo"; tap "Elegirlo otra vez (inicio o bloqueo)"; sleep 5; adb shell input keyevent BACK; sleep 3; tap "Ajustes"; tap "Giro completo (a prueba)"; adb shell input keyevent HOME; sleep 10; shot 05-giro; abrir 4; tap "Ajustes"; tap "Suave"; adb shell input keyevent HOME; sleep 6; shot 06-suave; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
+ abrir 4; cpu tapado; tap "Usar como fondo"; tap "Elegirlo otra vez (inicio o bloqueo)"; sleep 5; adb shell input keyevent BACK; sleep 3; tap "Ajustes"; tap "Quieto"; tap "Suave"; adb shell input keyevent HOME; sleep 6; shot 06-suave; adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; sleep 3; shot 07-bloqueo; adb shell wm dismiss-keyguard; sleep 4; shot 08-desbloqueo; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
 else
  for n in 1 2 3 4; do fijar "" "Home screen"; done; fijar 01 "Home screen and lock screen"
 fi

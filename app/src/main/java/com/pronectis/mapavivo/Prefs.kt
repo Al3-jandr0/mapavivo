@@ -7,8 +7,6 @@ import android.content.SharedPreferences
 enum class Motion(val title: String) {
     /** El norte queda arriba y el mapa se mece un poco cuando movés el celular. */
     SUAVE("Suave"),
-    /** El mapa gira entero para que arriba sea siempre hacia donde apuntás. */
-    BRUJULA("Giro completo (a prueba)"),
     QUIETO("Quieto"),
 }
 
