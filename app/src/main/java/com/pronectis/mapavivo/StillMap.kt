@@ -48,7 +48,7 @@ class StillMap(
     private val compass = Compass(context) { wake() }
 
     /** El mapa ya dibujado, con los lugares ubicados en él y la zona que muestra. */
-    private class Sheet(val image: Bitmap, val pins: List<Pin>, val lat: Double, val lon: Double, val zoom: Double, val tilt: Boolean,
+    private class Sheet(val image: Bitmap, val pins: List<Pin>, val lat: Double, val lon: Double, val zoom: Double, val tilt: Double,
                         val render: RenderResult)
 
     private var sheet: Sheet? = null
@@ -169,7 +169,7 @@ class StillMap(
     }
 
     /** Los rubros que están a la vista. */
-    private fun types() = prefs.shopGroups().flatMap { g -> g.kinds.flatMap { it.types } }.toSet()
+    private fun types() = prefs.shopGroups().flatMap { g -> g.kinds.flatMap { it.types } }.toSet() - prefs.hiddenOnWallpaper()
 
     private fun tappable(sheet: Sheet) = sheet.zoom >= ShopGroup.MIN_ZOOM && look.shows(Part.SHOPS)
 
@@ -198,9 +198,9 @@ class StillMap(
         if (loading != null) return
         val (lat, lon) = center()
         val zoom = prefs.zoom
-        val tilt = prefs.tilt3d
+        val tilt = prefs.tilt
         loading = MapRenderer.render(context, prefs.world, lat, lon, zoom, tilt,
-            (width * WIDER).toInt(), (height * TALLER).toInt(), Pin.of(context)) { result ->
+            (width * WIDER).toInt(), (height * TALLER).toInt(), Pin.of(context), prefs.hiddenOnWallpaper()) { result ->
             loading = null
             if (result == null) {
                 // Sin conexión: se reintenta de a poco mientras se vea el fondo.
@@ -236,7 +236,7 @@ class StillMap(
         fun north(degrees: Double) = ln(tan(PI / 4 + Math.toRadians(degrees) / 2)) / (2 * PI)
         val y = -(north(lat) - north(sheet.lat)) * world
         // Inclinado, lo que está adelante se ve más corto.
-        return ((lon - sheet.lon) / 360.0 * world).toFloat() to (if (sheet.tilt) y * cos(Math.toRadians(50.0)) else y).toFloat()
+        return ((lon - sheet.lon) / 360.0 * world).toFloat() to (y * cos(Math.toRadians(sheet.tilt))).toFloat()
     }
 
     private fun refresh() {
@@ -356,7 +356,7 @@ class StillMap(
                 draw()
             }
             Prefs.KEY_SHOW_HUD, Prefs.KEY_PARALLAX, Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> draw()
-            Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_TILT, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
+            Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_TILT, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_WALL_BUS, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
             Prefs.KEY_SHOW_PLACES -> {
                 refresh()
                 handler.removeCallbacks(reload)

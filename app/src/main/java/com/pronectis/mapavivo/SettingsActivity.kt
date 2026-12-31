@@ -62,6 +62,8 @@ class SettingsActivity : Activity() {
     private lateinit var searchBox: EditText
     private lateinit var permissionChip: TextView
     private lateinit var tiltButton: TextView
+    private lateinit var tiltBar: LinearLayout
+    private lateinit var tiltSlider: SeekBar
     private lateinit var credit: TextView
 
     private var map: MapLibreMap? = null
@@ -162,6 +164,7 @@ class SettingsActivity : Activity() {
             contentDescription = "Inclinar el mapa"
             setOnClickListener { setTilt(!prefs.tilt3d) }
         }
+        tiltBar = buildTiltBar()
         paintTiltButton()
 
         fun row(gap: Int, vararg views: View) = LinearLayout(this).apply {
@@ -176,6 +179,7 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             clipToPadding = false
+            addView(tiltBar, LinearLayout.LayoutParams(dp(290), dp(48)).apply { bottomMargin = dp(14); gravity = Gravity.CENTER_HORIZONTAL })
             addView(row(10,
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_search, "Buscar dirección") { showSearch(true) },
                 tiltButton,
@@ -286,7 +290,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun camera(target: LatLng) = CameraPosition.Builder()
-        .target(target).zoom(prefs.zoom.toDouble()).tilt(if (prefs.tilt3d) 50.0 else 0.0).bearing(0.0).build()
+        .target(target).zoom(prefs.zoom.toDouble()).tilt(prefs.tilt).bearing(0.0).build()
 
     private fun setWorld(world: World) {
         prefs.world = world
@@ -302,11 +306,37 @@ class SettingsActivity : Activity() {
         m.cameraPosition.target?.let { m.animateCamera(CameraUpdateFactory.newCameraPosition(camera(it))) }
     }
 
+    /** Cuánto se inclina: aparece arriba de los botones mientras el 3D está prendido. */
+    private fun buildTiltBar() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = Ui.rounded(Ui.DARK, dp(24).toFloat())
+        elevation = dp(6).toFloat()
+        setPadding(dp(18), 0, dp(8), 0)
+        addView(Ui.text(context, "Inclinación", 14f))
+        tiltSlider = SeekBar(context).apply {
+            contentDescription = "Inclinación del 3D"
+            max = 100
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                private fun degrees(at: Int) = Prefs.MIN_TILT + (Prefs.MAX_TILT - Prefs.MIN_TILT) * at / 100f
+                override fun onProgressChanged(bar: SeekBar, at: Int, byUser: Boolean) {
+                    if (!byUser) return
+                    prefs.tiltAmount = degrees(at)
+                    map?.run { moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(cameraPosition).tilt(prefs.tilt).build())) }
+                }
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            })
+        }
+        addView(tiltSlider, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
+    }
+
     private fun paintTiltButton() {
         val on = prefs.tilt3d
         tiltButton.background = Ui.pressable(if (on) Ui.DARK else Ui.LIGHT, dp(32).toFloat())
         tiltButton.setTextColor(if (on) Color.WHITE else Ui.DARK)
         tiltButton.isSelected = on
+        tiltBar.visibility = if (on) View.VISIBLE else View.GONE
+        tiltSlider.progress = ((prefs.tiltAmount - Prefs.MIN_TILT) / (Prefs.MAX_TILT - Prefs.MIN_TILT) * 100).roundToInt()
     }
 
     private fun refreshOverlay() {
@@ -516,9 +546,18 @@ class SettingsActivity : Activity() {
             isChecked = prefs.shopNames
             setOnCheckedChangeListener { _, on -> prefs.shopNames = on; onLookChanged() }
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+        box.addView(Switch(this).apply {
+            text = "Paradas de colectivo en el fondo"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            minHeight = dp(54)
+            isChecked = prefs.wallBusStops
+            setOnCheckedChangeListener { _, on -> prefs.wallBusStops = on }
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+        box.addView(Ui.text(this, "Apagado, las paradas se siguen viendo acá en la app.", 13f, Ui.MUTED).apply { setPadding(0, 0, 0, dp(8)) })
         ShopGroup.entries.forEach { group ->
             box.addView(Switch(this).apply {
-                text = Icons.label(context, Icons(context).shop(group.kinds.first(), 28f), group.title)
+                text = Icons.label(context, Icons(context).shop(group.kinds.first(), 28f, prefs.world), group.title)
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 minHeight = dp(50)
@@ -767,7 +806,7 @@ class SettingsActivity : Activity() {
         toast("Preparando la imagen…")
         photo = MapRenderer.render(
             this, prefs.world, target.latitude, target.longitude, m.cameraPosition.zoom.toFloat(),
-            prefs.tilt3d, mapView.width, mapView.height, Pin.of(this),
+            prefs.tilt, mapView.width, mapView.height, Pin.of(this),
         ) { result ->
             photo = null
             if (result == null) { toast("No se pudo cargar el mapa. ¿Hay conexión?"); return@render }

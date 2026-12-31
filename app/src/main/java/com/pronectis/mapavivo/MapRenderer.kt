@@ -143,10 +143,11 @@ object MapRenderer {
         lat: Double,
         lon: Double,
         zoom: Float,
-        tilt3d: Boolean,
+        tilt: Double,
         widthPx: Int,
         heightPx: Int,
         pins: List<Pin>,
+        hidden: Set<String> = emptySet(),
         done: (RenderResult?) -> Unit,
     ): MapSnapshotter {
         init(context)
@@ -155,11 +156,11 @@ object MapRenderer {
         val ratio = res.displayMetrics.density.coerceIn(1f, 3f)
         val w = max(64, (widthPx / ratio).roundToInt())
         val h = max(64, (heightPx / ratio).roundToInt())
-        val json = Look.of(context, world).styleJson(context)
+        val json = Look.of(context, world).styleJson(context, hidden)
         val camera = CameraPosition.Builder()
             .target(LatLng(lat, lon))
             .zoom(zoom.toDouble())
-            .tilt(if (tilt3d) 50.0 else 0.0)
+            .tilt(tilt)
             .bearing(0.0)
             .build()
         val options = MapSnapshotter.Options(w, h)
