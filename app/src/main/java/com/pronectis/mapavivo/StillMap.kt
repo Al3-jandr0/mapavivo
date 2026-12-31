@@ -4,16 +4,26 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.SurfaceHolder
 import org.maplibre.android.snapshotter.MapSnapshotter
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.tan
 
 /**
- * Fondo de respaldo para los teléfonos donde el mapa en vivo no anda: una imagen del mapa algo más grande que la
- * pantalla, que se mece igual y se vuelve a pedir cuando te movés. Se dibuja directo sobre la superficie del fondo.
+ * El motor normal del fondo. MapLibre dibuja aparte un mapa más grande que la pantalla, y acá se lo mueve:
+ * se mece con el celular, te sigue cuando caminás y se vuelve a pedir antes de quedarse corto.
+ *
+ * No usa un MapView: ese espera a su hilo de dibujo desde el hilo principal, y con el fondo tapado o a medio
+ * abrir eso congelaba también la app. Lugares, posición y tarjeta se dibujan encima en cada cuadro, siempre derechos.
  */
 class StillMap(
     private val context: Context, private val holder: SurfaceHolder,
@@ -23,21 +33,41 @@ class StillMap(
     private val handler = Handler(Looper.getMainLooper())
     private val density = context.resources.displayMetrics.density
     private val painter = PinPainter(context)
-    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val matrix = Matrix()
+    private val point = FloatArray(2)
     private val sway = Sway()
-    private val compass = Compass(context) { onMove() }
-    private var image: Bitmap? = null
-    private var imageAt: Pair<Double, Double>? = null
+    private val compass = Compass(context) { wake() }
+
+    /** El mapa ya dibujado, con los lugares ubicados en él y la zona que muestra. */
+    private class Sheet(val image: Bitmap, val pins: List<Pin>, val lat: Double, val lon: Double, val zoom: Double, val tilt: Boolean)
+
+    private var sheet: Sheet? = null
     private var loading: MapSnapshotter? = null
     private var stopLocation: (() -> Unit)? = null
     private var running = false
-    private var lastDraw = 0L
+    private var ticking = false
+    private var page = 0.5f
+
+    // Tu posición respecto del centro del mapa, en píxeles: la que se ve y la real.
+    private var walkX = 0f
+    private var walkY = 0f
+    private var here: Pair<Double, Double>? = null
+    private var ground = 0
+    private var accent = 0
+    private var places: List<Place> = emptyList()
+    private var missions: List<Mission> = emptyList()
+    private var entryStart = 0L
+    private var pingStart = 0L
 
     init {
         MissionStore.migrate(context)
         prefs.sp.registerOnSharedPreferenceChangeListener(this)
+        refresh()
         draw()
     }
+
+    // --- Encendido ---
 
     fun start() {
         if (running) return
@@ -46,17 +76,28 @@ class StillMap(
         if (prefs.motion != Motion.QUIETO) compass.start()
         stopLocation = LocationHelper.watch(context) { location ->
             prefs.saveFix(location.latitude, location.longitude)
-            val moved = MissionStore.meters(imageAt, location.latitude to location.longitude)
-            if (moved == null || moved > 15f) load()
+            here = location.latitude to location.longitude
+            missions = MissionStore.sorted(missions, places, here)
+            if (needsSheet()) load()
+            wake()
         }
-        load()
+        entryStart = SystemClock.uptimeMillis()
+        pingStart = entryStart + ENTRY_MS
+        handler.postDelayed(ping, ENTRY_MS)
+        refresh()
+        if (needsSheet()) load()
+        wake()
     }
 
     fun stop() {
+        if (!running) return
         running = false
+        ticking = false
         compass.stop()
         stopLocation?.invoke()
         stopLocation = null
+        handler.removeCallbacks(tick)
+        handler.removeCallbacks(ping)
     }
 
     fun destroy() {
@@ -65,69 +106,192 @@ class StillMap(
         loading = null
         handler.removeCallbacksAndMessages(null)
         prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
-        image = null
+        sheet = null
+    }
+
+    fun setPage(offset: Float) {
+        if (page == offset) return
+        page = offset
+        draw()
+    }
+
+    // --- Mapa ---
+
+    private fun center() = here ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
+
+    /** Falta el mapa, o te alejaste tanto del centro que pronto se vería el borde. */
+    private fun needsSheet(): Boolean {
+        val sheet = sheet ?: return true
+        val (x, y) = offset(sheet)
+        return abs(x) > WALK_DP * density || abs(y) > WALK_DP * density
     }
 
     private fun load() {
         if (loading != null) return
-        val here = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
-        loading = MapRenderer.render(context, prefs.world, here.first, here.second, prefs.zoom, prefs.tilt3d,
-            (width * ZOOM).toInt(), (height * ZOOM).toInt(), Pin.of(context)) { result ->
+        val (lat, lon) = center()
+        val zoom = prefs.zoom
+        val tilt = prefs.tilt3d
+        loading = MapRenderer.render(context, prefs.world, lat, lon, zoom, tilt,
+            (width * WIDER).toInt(), (height * TALLER).toInt(), Pin.of(context)) { result ->
             loading = null
-            if (result == null) return@render
-            val whole = result.bitmap.copy(Bitmap.Config.ARGB_8888, true)
-            Canvas(whole).let {
-                painter.drawPins(it, result.pins, 0f, 0f, 1f, whole.width, whole.height)
-                if (prefs.lastFix() != null) painter.drawMarker(it, whole.width / 2f, whole.height / 2f, look().color(Tint.ME))
+            if (result == null) {
+                // Sin conexión: se reintenta de a poco mientras se vea el fondo.
+                handler.removeCallbacks(retry)
+                if (running) handler.postDelayed(retry, RETRY_MS)
+                return@render
             }
-            image = whole
-            imageAt = here
+            sheet?.let { old -> // El cambio de hoja no se nota: se arranca desde donde se estaba viendo.
+                val (oldX, oldY) = offset(old)
+                walkX -= oldX
+                walkY -= oldY
+            }
+            val fresh = Sheet(result.bitmap, result.pins, lat, lon, zoom.toDouble(), tilt)
+            val (x, y) = offset(fresh)
+            walkX += x
+            walkY += y
+            if (sheet == null || abs(walkX - x) > width / 4f || abs(walkY - y) > height / 4f) { walkX = x; walkY = y }
+            sheet = fresh
             draw()
+            wake()
         }
     }
 
-    private fun look() = Look.of(context, prefs.world)
+    private val retry = Runnable { if (running && sheet == null) load() }
+    private val reload = Runnable { loading?.cancel(); loading = null; load() }
 
-    private fun onMove() {
-        val now = SystemClock.uptimeMillis()
-        if (!running || now - lastDraw < 33) return
-        if (sway.step(compass.heading ?: 0f, compass.roll, compass.pitch, now)) draw()
+    /** Dónde estás respecto del centro de [sheet], en píxeles de su imagen. */
+    private fun offset(sheet: Sheet): Pair<Float, Float> {
+        val (lat, lon) = center()
+        val world = 512.0 * 2.0.pow(sheet.zoom) * density.coerceIn(1f, 3f)
+        fun north(degrees: Double) = ln(tan(PI / 4 + Math.toRadians(degrees) / 2)) / (2 * PI)
+        val y = -(north(lat) - north(sheet.lat)) * world
+        // Inclinado, lo que está adelante se ve más corto.
+        return ((lon - sheet.lon) / 360.0 * world).toFloat() to (if (sheet.tilt) y * cos(Math.toRadians(50.0)) else y).toFloat()
+    }
+
+    private fun refresh() {
+        val look = Look.of(context, prefs.world)
+        ground = look.color(Tint.GROUND)
+        accent = look.color(Tint.ME)
+        here = prefs.lastFix()
+        places = PlaceStore.all(context)
+        missions = MissionStore.sorted(MissionStore.open(context), places, here)
+    }
+
+    // --- Movimiento: solo se dibuja cuando algo cambió ---
+
+    private fun wake() {
+        if (ticking || !running) return
+        ticking = true
+        handler.post(tick)
+    }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            ticking = false
+            if (!running) return
+            val now = SystemClock.uptimeMillis()
+            val swaying = prefs.motion != Motion.QUIETO && sway.step(compass.heading ?: 0f, compass.roll, compass.pitch, now)
+            val (x, y) = sheet?.let { offset(it) } ?: (0f to 0f)
+            val walking = abs(x - walkX) > 0.5f || abs(y - walkY) > 0.5f
+            if (walking) { walkX += (x - walkX) * 0.12f; walkY += (y - walkY) * 0.12f }
+            val entering = now - entryStart < ENTRY_MS + FRAME_MS
+            if (!swaying && !walking && !entering) return
+            draw()
+            ticking = true
+            handler.postDelayed(this, FRAME_MS)
+        }
+    }
+
+    /** Onda de radar sobre tu posición, cada tantos segundos. */
+    private val ping = object : Runnable {
+        override fun run() {
+            if (!running || prefs.motion == Motion.QUIETO) return
+            draw()
+            val now = SystemClock.uptimeMillis()
+            if (now - pingStart < PING_MS) {
+                handler.postDelayed(this, PING_FRAME_MS)
+            } else {
+                pingStart = now + PING_EVERY_MS
+                handler.postAtTime(this, pingStart)
+            }
+        }
     }
 
     private fun draw() {
-        lastDraw = SystemClock.uptimeMillis()
         val canvas = try { holder.lockHardwareCanvas() } catch (_: Exception) { null } ?: return
         try {
-            canvas.drawColor(look().color(Tint.GROUND))
-            image?.let {
-                canvas.save()
-                canvas.translate(width / 2f + sway.side * 24f * density, height / 2f + sway.lean * 24f * density)
-                canvas.rotate(-sway.turn * 0.4f)
-                canvas.drawBitmap(it, -it.width / 2f, -it.height / 2f, smooth)
-                canvas.restore()
-            }
-            if (prefs.showHud) {
-                val here = prefs.lastFix()
-                val places = PlaceStore.all(context)
-                painter.drawCard(canvas, MissionStore.sorted(MissionStore.open(context), places, here), places, here, width, height)
-            }
+            canvas.drawColor(ground)
+            sheet?.let { drawSheet(canvas, it) }
+            if (prefs.showHud) painter.drawCard(canvas, missions, places, here, width, height)
             if (showCredit) painter.drawAttribution(canvas, height)
         } finally {
             try { holder.unlockCanvasAndPost(canvas) } catch (_: Exception) { }
         }
     }
 
+    private fun drawSheet(canvas: Canvas, sheet: Sheet) {
+        val now = SystemClock.uptimeMillis()
+        val left = 1f - ((now - entryStart) / ENTRY_MS.toFloat()).coerceIn(0f, 1f)
+        val scale = 1f + ENTRY_ZOOM * left * left * left
+        val pageShift = if (prefs.parallax) (0.5f - page) * PAGE_DP * density else 0f
+        val meX = width / 2f + pageShift + sway.side * SIDE_DP * density
+        val meY = height / 2f + sway.lean * LEAN_DP * density
+        matrix.setTranslate(-sheet.image.width / 2f - walkX, -sheet.image.height / 2f - walkY)
+        matrix.postRotate(-sway.turn * TURN)
+        matrix.postScale(scale, scale)
+        matrix.postTranslate(meX, meY)
+        canvas.drawBitmap(sheet.image, matrix, smooth)
+        painter.drawPins(canvas, sheet.pins.map { pin ->
+            point[0] = pin.x
+            point[1] = pin.y
+            matrix.mapPoints(point)
+            pin.copy(x = point[0], y = point[1])
+        }, 0f, 0f, 1f, width, height)
+        if (here == null) return
+        val wave = (now - pingStart) / PING_MS.toFloat()
+        if (running && prefs.motion != Motion.QUIETO && wave in 0f..1f) painter.drawPing(canvas, meX, meY, accent, wave)
+        painter.drawMarker(canvas, meX, meY, accent, compass.heading?.let { it - sway.turn * TURN })
+    }
+
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
         when (key) {
-            Prefs.KEY_MOTION -> { sway.reset(); if (running && prefs.motion != Motion.QUIETO) compass.start() else compass.stop(); draw() }
-            Prefs.KEY_SHOW_HUD -> draw()
+            Prefs.KEY_MOTION -> {
+                sway.reset()
+                handler.removeCallbacks(ping)
+                if (prefs.motion == Motion.QUIETO) compass.stop() else if (running) {
+                    compass.start()
+                    pingStart = SystemClock.uptimeMillis()
+                    handler.post(ping)
+                }
+                draw()
+            }
+            Prefs.KEY_SHOW_HUD, Prefs.KEY_PARALLAX -> draw()
             Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_TILT, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
-            Prefs.KEY_SHOW_PLACES -> { loading?.cancel(); loading = null; handler.removeCallbacksAndMessages(null); handler.postDelayed({ load() }, 300) }
+            Prefs.KEY_SHOW_PLACES -> {
+                refresh()
+                handler.removeCallbacks(reload)
+                handler.postDelayed(reload, 300)
+            }
         }
     }
 
     private companion object {
-        /** Margen para poder correr y girar la imagen sin que se vean los bordes. */
-        const val ZOOM = 1.32f
+        /** Cuánto más grande que la pantalla es el mapa, para poder moverlo sin que se vea el borde. */
+        const val WIDER = 1.75f
+        const val TALLER = 1.28f
+        /** Parte del giro de [Sway] que se usa: con la imagen entera girando, el máximo se siente mucho. */
+        const val TURN = 0.55f
+        const val SIDE_DP = 40f
+        const val LEAN_DP = 30f
+        const val PAGE_DP = 70f
+        const val WALK_DP = 32f
+        const val FRAME_MS = 33L
+        const val ENTRY_MS = 900L
+        const val ENTRY_ZOOM = 0.22f
+        const val PING_MS = 1300L
+        const val PING_EVERY_MS = 6000L
+        const val PING_FRAME_MS = 40L
+        const val RETRY_MS = 8000L
     }
 }

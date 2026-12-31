@@ -20,6 +20,7 @@ import kotlin.math.abs
  * El mapa en vivo: te sigue, se mueve con el celular (ver [Motion]) y toma al instante los cambios de los ajustes.
  * Es una vista común para poder usarla tanto en el fondo de pantalla como en una pantalla propia.
  *
+ * En el fondo se usa solo para el giro completo; el resto lo hace [StillMap].
  * Solo trabaja entre [start] y [stop]. Aun encendido, dibuja únicamente cuando algo se movió.
  */
 class LiveMap(context: Context, private val showCredit: Boolean) :
