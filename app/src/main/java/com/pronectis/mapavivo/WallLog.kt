@@ -22,15 +22,18 @@ object WallLog {
     fun lines(context: Context): List<String> =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null)?.lines().orEmpty()
 
-    /** Si Mapa Vivo es el fondo de la pantalla de inicio en este momento. */
-    fun isSet(context: Context): Boolean =
+    /** Fondos abiertos en este momento, sin contar la vista previa. */
+    var engines = 0
+
+    /** Si Mapa Vivo es el fondo en este momento. Android puede tardar unos segundos en informarlo. */
+    fun isSet(context: Context): Boolean = engines > 0 ||
         WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName
 
     fun state(context: Context): String {
         val manager = WallpaperManager.getInstance(context)
         val home = manager.wallpaperInfo?.packageName
         val lock = if (Build.VERSION.SDK_INT >= 34) manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK)?.packageName else null
-        return "Fondo de inicio: ${home ?: "imagen fija"} · bloqueo: ${lock ?: "igual o imagen fija"} · " +
+        return "Fondos abiertos: $engines · inicio: ${home ?: "imagen fija"} · bloqueo: ${lock ?: "igual o imagen fija"} · " +
             "se puede cambiar: ${manager.isWallpaperSupported && manager.isSetWallpaperAllowed}"
     }
 }
