@@ -1,13 +1,14 @@
 P=com.pronectis.mapavivo
 shot(){ adb exec-out screencap -p > out/$1.png; }
-tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml >/dev/null
+tap(){ local i; for i in 1 2 3; do adb shell rm -f /sdcard/u.xml; rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml >/dev/null
  c=$(python3 - "$1" <<'Q'
-import re,sys
+import re,sys,os
+if not os.path.exists('u.xml'): sys.exit()
 for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
     if re.search('(content-desc|text)="'+('[^"]*' if sys.argv[1][0]=='~' else '')+re.escape(sys.argv[1].lstrip('~'))+'"',n):
         a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 Q
-); echo "tap $1 -> $c"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
+); [ -n "$c" ] && break; sleep 1; done; echo "tap $1 -> $c"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
 seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shared_prefs; run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do adb shell pm grant $P android.permission.$p; done; }
 
 APK=out/app-debug.apk; [ "$MODO" = viejo ] && APK=viejo.apk
@@ -22,9 +23,10 @@ datos(){ adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -oE 'name="
 baja(){ adb shell input swipe 540 1900 540 1000 900; sleep 3; }
 inicio(){ tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 20; }
 H=$P/.HomeActivity
-quien(){ echo "[inicio $1] $(adb shell cmd role get-role-holders android.app.role.HOME)"; }
+quien(){ echo "[inicio $1] $(adb shell dumpsys role | grep -A4 'role.HOME' | grep -m1 holders) $(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"; }
 if [ "$MODO" = inicio ]; then
- quien antes; abrir 10; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; shot 00-panel; tap "Usarlo como mi inicio"; sleep 3; shot 01-pedido; tap "Mapa Vivo"; tap "Set as default"; sleep 2; quien despues
+ quien antes; abrir 10; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; shot 00-panel; tap "Usarlo como mi inicio"; sleep 5; shot 01-pedido; frente pedido; adb logcat -d | grep -iE "RequestRole|RoleController|PermissionController|ROLE" | tail -25; tap "Mapa Vivo"; tap "Set as default"; sleep 3; quien despues
+ adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; quien forzado
  adb shell input keyevent HOME; sleep 14; frente home; shot 02-inicio
  adb shell input swipe 300 1200 700 1500 400; sleep 3; shot 03-movido; tap "Volver a mi ubicación"; sleep 2
  adb shell input tap 320 1060; sleep 2; shot 04-negocio; adb shell input keyevent BACK; sleep 1
