@@ -135,6 +135,7 @@ class Prefs(context: Context) {
         const val KEY_PARALLAX = "parallax"
         const val KEY_MOTION = "motion"
         const val KEY_CLOCK = "clock"
+        const val KEY_SIDE_APPS = "side_apps"
         const val KEY_CLOCK_WEEK = "clock_week"
         const val KEY_CLOCK_SIZE = "clock_size"
         const val KEY_CLOCK_PLACE = "clock_place"

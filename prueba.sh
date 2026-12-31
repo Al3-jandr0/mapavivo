@@ -21,7 +21,22 @@ frente(){ echo "[al frente $1]"; adb shell dumpsys activity activities | grep -m
 datos(){ adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -oE 'name="(world|zoom|places_json|missions_json|clock[a-z_]*|tilt[a-z0-9_]*|wall_bus_stops)"[^/]{0,120}' ; }
 baja(){ adb shell input swipe 540 1900 540 1000 900; sleep 3; }
 inicio(){ tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 20; }
-if [ "$MODO" = copia ]; then
+H=$P/.HomeActivity
+quien(){ echo "[inicio $1] $(adb shell cmd role get-role-holders android.app.role.HOME)"; }
+if [ "$MODO" = inicio ]; then
+ quien antes; abrir 10; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; shot 00-panel; tap "Usarlo como mi inicio"; sleep 3; shot 01-pedido; tap "Mapa Vivo"; tap "Set as default"; sleep 2; quien despues
+ adb shell input keyevent HOME; sleep 14; frente home; shot 02-inicio
+ adb shell input swipe 300 1200 700 1500 400; sleep 3; shot 03-movido; tap "Volver a mi ubicación"; sleep 2
+ adb shell input tap 320 1060; sleep 2; shot 04-negocio; adb shell input keyevent BACK; sleep 1
+ tap "Todas las apps"; sleep 1; shot 05-apps; tap "Buscar app"; adb shell input text "ca"; sleep 2; shot 06-busca; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
+ adb shell input swipe 1000 1500 1000 1500 900; sleep 2; shot 07-menu; adb shell input keyevent BACK; sleep 1
+ tap "Todas las apps"; tap "Calendar"; sleep 4; frente app; adb shell input keyevent HOME; sleep 3; frente vuelta; shot 08-vuelta
+ cpu quieto; adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 4; shot 09-desbloqueo; frente desbloqueo
+ abrir 4; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; shot 10-panel; tap "Volver a mi inicio de antes"; sleep 5; shot 11-antes; quien vuelto; frente vuelto
+elif [ "$MODO" = guardia ]; then
+ adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
+ abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia
+elif [ "$MODO" = copia ]; then
  abrir 12; tap "Ajustes"; baja; tap "Copia de seguridad"; shot 02-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3; echo "[antes]"; datos
  adb shell am force-stop $P; sed 's/<string name="places_json">.*<.string>//; s/leonida_noche/vice_neon/' p.xml > q.xml; seed q.xml; echo "[borrado]"; datos
  abrir 8; tap "Ajustes"; baja; tap "Copia de seguridad"; tap "Recuperar una copia"; sleep 4; shot 05-elegir; adb shell input tap 294 900; sleep 3; shot 06-confirma; tap "RECUPERAR"; tap "Recuperar"; sleep 5; shot 07-recuperada; echo "[despues]"; datos

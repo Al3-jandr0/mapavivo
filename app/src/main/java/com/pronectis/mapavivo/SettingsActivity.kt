@@ -15,7 +15,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.location.Geocoder
 import android.net.Uri
 import android.os.Build
@@ -39,11 +38,9 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.snapshotter.MapSnapshotter
-import org.maplibre.geojson.Point
 import java.util.Locale
 import kotlin.concurrent.thread
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -88,6 +85,7 @@ class SettingsActivity : Activity() {
         setContentView(buildScreen())
         goEdgeToEdge()
         mapView.getMapAsync(::onMapReady)
+        if (intent.getStringExtra(EXTRA_OPEN) == OPEN_MISSIONS) window.decorView.post { if (!isFinishing) showMissions() }
     }
 
     // --- Armado de la pantalla ---
@@ -273,15 +271,8 @@ class SettingsActivity : Activity() {
             true
         }
         m.addOnMapClickListener { point ->
-            val at = m.projection.toScreenLocation(point)
-            val reach = dp(20)
-            val found = if (placing) null else m.queryRenderedFeatures(RectF(at.x - reach, at.y - reach, at.x + reach, at.y + reach), ShopGroup.LAYER)
-                .mapNotNull { f -> (f.geometry() as? Point)?.let { f to it } }
-                .minByOrNull { (_, p) -> m.projection.toScreenLocation(LatLng(p.latitude(), p.longitude())).let { hypot(it.x - at.x, it.y - at.y) } }
-            found?.let { (f, p) ->
-                fun text(key: String) = if (f.hasNonNullValueForProperty(key)) f.getStringProperty(key) else ""
-                showShop(Shop(text("name"), text("subclass"), p.latitude(), p.longitude()))
-            }
+            val found = if (placing) null else ShopSheet.at(this, m, point)
+            found?.let { ShopSheet.show(this, it, ::refreshOverlay) }
             found != null
         }
         credit.animate().alpha(0f).setStartDelay(8_000).setDuration(600)
@@ -426,24 +417,6 @@ class SettingsActivity : Activity() {
             stopPlacing()
             refreshOverlay()
             toast("Guardado: ${place.name}")
-        }
-    }
-
-    /** Ficha de un negocio del mapa. */
-    private fun showShop(shop: Shop) = Ui.sheet(this, shop.title, 0.5f, dim = false) { dialog, box ->
-        val far = MissionStore.meters(prefs.lastFix(), shop.lat to shop.lon)?.let { PinPainter.formatDistance(it) }
-        box.addView(Ui.text(this, listOfNotNull(shop.type, far).joinToString(" · "), 15f, Ui.MUTED))
-        fun option(label: String, color: Int, textColor: Int, action: () -> Unit) =
-            box.addView(Ui.wideButton(this, label, color, textColor) { dialog.dismiss(); action() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
-        option("Ver en Google Maps", Ui.PINK, Ui.DARK) {
-            if (!shop.openInGoogleMaps(this)) toast("No se pudo abrir Google Maps.")
-        }
-        option("Guardar en mis lugares", Ui.FIELD, Color.WHITE) {
-            PlaceSheet.show(this, shop.lat, shop.lon, shop.title) { place ->
-                refreshOverlay()
-                toast("Guardado: ${place.name}")
-            }
         }
     }
 
@@ -655,6 +628,8 @@ class SettingsActivity : Activity() {
                 showShopGroups()
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
 
+            box.addView(Ui.wideButton(this, "Pantalla de inicio (a prueba)", Ui.PINK, Ui.DARK) { dialog.dismiss(); showHomeSetup() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
             box.addView(Ui.wideButton(this, "Reloj del inicio", Ui.FIELD, Color.WHITE) { dialog.dismiss(); showClock() },
                 LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
             box.addView(Ui.wideButton(this, "Copia de seguridad", Ui.FIELD, Color.WHITE) { dialog.dismiss(); showBackup() },
@@ -672,6 +647,25 @@ class SettingsActivity : Activity() {
             box.addView(Ui.text(this,
                 "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
+        }
+    }
+
+    /** Prender o apagar Mapa Vivo como pantalla de inicio. Hasta que se prende, Android ni la ofrece. */
+    private fun showHomeSetup() = Ui.sheet(this, "Pantalla de inicio", 0.7f, dim = true) { dialog, box ->
+        val chosen = HomeSetup.isDefault(this)
+        box.addView(Ui.text(this, if (chosen) "Mapa Vivo es tu inicio. Tu inicio de antes sigue instalado y podés volver cuando quieras."
+            else "Tu inicio pasa a ser el mapa: lo movés con el dedo, tocás los negocios y tenés tus apps al costado. Tu inicio de ahora no se borra.", 15f, Ui.MUTED))
+        fun option(label: String, color: Int, textColor: Int, action: () -> Unit) =
+            box.addView(Ui.wideButton(this, label, color, textColor) { dialog.dismiss(); action() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+        if (chosen) {
+            option("Volver a mi inicio de antes", Ui.PINK, Ui.DARK) { HomeSetup.leave(this) }
+        } else {
+            option("Verlo sin cambiar nada", Ui.PINK, Ui.DARK) { HomeSetup.enable(this); startActivity(Intent(this, HomeActivity::class.java)) }
+            option("Usarlo como mi inicio", Ui.FIELD, Color.WHITE) {
+                HomeSetup.enable(this)
+                if (!HomeSetup.request(this, REQ_HOME)) toast("Elegilo en Ajustes del teléfono > Apps predeterminadas > Inicio.")
+            }
         }
     }
 
@@ -1017,6 +1011,10 @@ class SettingsActivity : Activity() {
         private const val REQ_FOREGROUND = 1
         private const val REQ_BACKGROUND = 2
         const val REQ_WALLPAPER = 3
+        private const val REQ_HOME = 6
+        /** Qué panel abrir al entrar desde la pantalla de inicio. */
+        const val EXTRA_OPEN = "abrir"
+        const val OPEN_MISSIONS = "misiones"
         private const val REQ_EXPORT = 4
         private const val REQ_IMPORT = 5
         private const val MIN_ZOOM = 12.0

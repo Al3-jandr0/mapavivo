@@ -42,7 +42,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             Prefs.KEY_TILT, Prefs.KEY_PARALLAX, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD, Prefs.KEY_SHOP_NAMES,
             Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_WALL_BUS -> Kind.FLAG
             Prefs.KEY_ZOOM, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> Kind.NUMBER
-            Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS -> Kind.TEXT
+            Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS, Prefs.KEY_SIDE_APPS -> Kind.TEXT
             Prefs.KEY_SHOPS_OFF -> Kind.SET
             else -> if (World.entries.any { key == Prefs.KEY_TWEAKS + it.file }) Kind.TEXT else null
         }
