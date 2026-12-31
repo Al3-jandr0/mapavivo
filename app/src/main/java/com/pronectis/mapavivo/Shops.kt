@@ -121,14 +121,26 @@ enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKi
     init { kinds.forEachIndexed { i, kind -> kind.join(this, i) } }
 
     companion object {
-        /** Todos los íconos ya dibujados, por el nombre con que los pide el estilo. */
-        fun images(context: Context): Map<String, Bitmap> {
-            val icons = Icons(context)
-            return entries.flatMap { it.kinds.asList() }.associate { it.imageId to icons.shop(it, 27f) }
+        const val ICON_DP = 27f
+        const val LAYER = "negocios"
+        const val MIN_ZOOM = 14
+
+        /** Tamaño del ícono según el zoom: el mismo que calcula la capa del estilo. */
+        fun iconScale(zoom: Double): Float = when {
+            zoom < 16 -> 0.65f + 0.25f * ((zoom - 14) / 2).coerceIn(0.0, 1.0).toFloat()
+            else -> 0.9f + 0.2f * ((zoom - 16) / 2).coerceIn(0.0, 1.0).toFloat()
         }
 
-        fun image(context: Context, id: String): Bitmap? =
-            entries.flatMap { it.kinds.asList() }.firstOrNull { it.imageId == id }?.let { Icons(context).shop(it, 27f) }
+        fun kindOf(subclass: String): ShopKind? = entries.firstNotNullOfOrNull { g -> g.kinds.firstOrNull { subclass in it.types } }
+
+        /** Todos los íconos ya dibujados, por el nombre con que los pide el estilo. */
+        fun images(context: Context, world: World): Map<String, Bitmap> {
+            val icons = Icons(context)
+            return entries.flatMap { it.kinds.asList() }.associate { it.imageId to icons.shop(it, ICON_DP, world) }
+        }
+
+        fun image(context: Context, id: String, world: World): Bitmap? =
+            entries.flatMap { it.kinds.asList() }.firstOrNull { it.imageId == id }?.let { Icons(context).shop(it, ICON_DP, world) }
 
         /** Capa del estilo con los íconos de [groups]; los nombres aparecen recién al acercarse. */
         fun layer(groups: List<ShopGroup>, font: Any, textColor: String, haloColor: String, names: Boolean): JSONObject {
@@ -143,8 +155,8 @@ enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKi
                 """,
             ).put("icon-image", image).put("text-font", font)
             if (!names) layout.put("text-field", "")
-            return JSONObject().put("id", "negocios").put("type", "symbol").put("source", "openmaptiles").put("source-layer", "poi")
-                .put("minzoom", 14)
+            return JSONObject().put("id", LAYER).put("type", "symbol").put("source", "openmaptiles").put("source-layer", "poi")
+                .put("minzoom", MIN_ZOOM)
                 .put("filter", JSONArray().put("in").put(JSONArray().put("get").put("subclass"))
                     .put(JSONArray().put("literal").put(JSONArray(groups.flatMap { g -> g.kinds.flatMap { it.types } }))))
                 .put("layout", layout)

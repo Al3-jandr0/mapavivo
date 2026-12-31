@@ -22,7 +22,7 @@ enum class Part(val title: String, val original: (World) -> Boolean) {
     BUILDINGS("Edificios", { true }),
     BUILDINGS_3D("Edificios en 3D", { it.isGta6 || it in World.BUILT_IN_3D }),
     ROADS("Calles", { true }),
-    STREET_NAMES("Nombres de calles", { it != World.LEONIDA_MISIONES }),
+    STREET_NAMES("Nombres de calles", { it != World.LEONIDA_MISIONES && it != World.LEONIDA_NOCHE }),
     ZONE_NAMES("Nombres de zonas y agua", { true }),
     SHOPS("Negocios y lugares públicos", { true }),
     PARKS("Parques", { true }),

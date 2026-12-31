@@ -15,6 +15,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.location.Geocoder
 import android.os.Build
 import android.os.Bundle
@@ -36,9 +37,11 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.snapshotter.MapSnapshotter
+import org.maplibre.geojson.Point
 import java.util.Locale
 import kotlin.concurrent.thread
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.min
 
 /**
@@ -262,6 +265,18 @@ class SettingsActivity : Activity() {
             m.animateCamera(CameraUpdateFactory.newLatLng(point))
             true
         }
+        m.addOnMapClickListener { point ->
+            val at = m.projection.toScreenLocation(point)
+            val reach = dp(20)
+            val found = if (placing) null else m.queryRenderedFeatures(RectF(at.x - reach, at.y - reach, at.x + reach, at.y + reach), ShopGroup.LAYER)
+                .mapNotNull { f -> (f.geometry() as? Point)?.let { f to it } }
+                .minByOrNull { (_, p) -> m.projection.toScreenLocation(LatLng(p.latitude(), p.longitude())).let { hypot(it.x - at.x, it.y - at.y) } }
+            found?.let { (f, p) ->
+                fun text(key: String) = if (f.hasNonNullValueForProperty(key)) f.getStringProperty(key) else ""
+                showShop(Shop(text("name"), text("subclass"), p.latitude(), p.longitude()))
+            }
+            found != null
+        }
         credit.animate().alpha(0f).setStartDelay(8_000).setDuration(600)
         refreshOverlay()
         updateFix()
@@ -378,6 +393,24 @@ class SettingsActivity : Activity() {
             stopPlacing()
             refreshOverlay()
             toast("Guardado: ${place.name}")
+        }
+    }
+
+    /** Ficha de un negocio del mapa. */
+    private fun showShop(shop: Shop) = Ui.sheet(this, shop.title, 0.5f, dim = false) { dialog, box ->
+        val far = MissionStore.meters(prefs.lastFix(), shop.lat to shop.lon)?.let { PinPainter.formatDistance(it) }
+        box.addView(Ui.text(this, listOfNotNull(shop.type, far).joinToString(" · "), 15f, Ui.MUTED))
+        fun option(label: String, color: Int, textColor: Int, action: () -> Unit) =
+            box.addView(Ui.wideButton(this, label, color, textColor) { dialog.dismiss(); action() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+        option("Ver en Google Maps", Ui.PINK, Ui.DARK) {
+            if (!shop.openInGoogleMaps(this)) toast("No se pudo abrir Google Maps.")
+        }
+        option("Guardar en mis lugares", Ui.FIELD, Color.WHITE) {
+            PlaceSheet.show(this, shop.lat, shop.lon, shop.title) { place ->
+                refreshOverlay()
+                toast("Guardado: ${place.name}")
+            }
         }
     }
 

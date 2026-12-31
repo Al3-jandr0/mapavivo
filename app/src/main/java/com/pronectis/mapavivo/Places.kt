@@ -83,12 +83,13 @@ object PlaceStore : JsonStore<Place>(Prefs.KEY_PLACES, Prefs.KEY_PLACES_REV) {
 
 /** Panel para nombrar un lugar nuevo y elegir su tipo. */
 object PlaceSheet {
-    fun show(activity: Activity, lat: Double, lon: Double, onSaved: (Place) -> Unit) {
+    fun show(activity: Activity, lat: Double, lon: Double, suggested: String = "", onSaved: (Place) -> Unit) {
         val kinds = PlaceKind.entries
         var kind = kinds.first()
         Ui.sheet(activity, "Nuevo lugar importante", 0.7f, dim = true) { dialog, box ->
             fun gap(top: Int) = LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, top) }
             val name = Ui.field(activity, "Nombre (ej. Casa de Juan)")
+            name.setText(suggested)
             box.addView(name, gap(0))
             box.addView(Ui.text(activity, "Tipo", 13f, Ui.MUTED), gap(16))
             box.addView(Ui.chips(activity, kinds.map { Icons.label(activity, it, it.title) }, 0) { kind = kinds[it] }, gap(8))

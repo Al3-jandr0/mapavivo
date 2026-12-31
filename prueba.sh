@@ -17,7 +17,14 @@ adb emu geo fix -58.3645 -34.6085 >/dev/null; adb emu sensor set acceleration 0:
 cpu(){ echo "[cpu $1]"; adb shell top -b -n 2 -d 4 | grep mapavivo | tail -1; }
 abrir(){ adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep $1; }
 fijar(){ abrir 5; tap "Usar como fondo"; sleep 2; tap "Elegirlo otra vez (inicio o bloqueo)"; sleep 4; [ -n "$1" ] && shot $1-vista; tap "Set wallpaper"; tap "$2"; adb shell input keyevent HOME; sleep 6; [ -n "$1" ] && shot $1-inicio; echo "pid $(adb shell pidof $P)"; adb shell dumpsys wallpaper | grep mWallpaperComponent | head -1; }
-if [ "$MODO" = ver ]; then
+frente(){ echo "[al frente $1]"; adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"; }
+if [ "$MODO" = toque ]; then
+ abrir 14; shot 00-app; adb shell input tap 320 1060; sleep 3; shot 01-app-ficha; tap "Ver en Google Maps"; sleep 6; frente app; shot 02-app-maps
+ abrir 3; tap "Elegir estilo"; shot 03-estilos; adb shell input keyevent BACK; sleep 1; tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen"; adb shell input keyevent HOME; sleep 9; shot 04-inicio
+ adb shell input tap 412 1060; sleep 4; shot 05-toque; adb shell input tap 540 712; sleep 8; frente fondo; shot 06-maps
+ adb shell input keyevent HOME; sleep 4; adb shell input tap 730 772; sleep 2; shot 07-otro; adb shell input tap 560 1300; sleep 2; shot 08-cierra
+ adb logcat -d | grep -iE "Background activity|BAL_|MapaVivo" | tail -15; adb shell pm list packages | grep apps.maps; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
+elif [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; shot 00-vista; tap "Set wallpaper"; tap "Home screen"; sleep 7; shot 01-volver; tap "Usar como fondo"; shot 02-yapuesto; adb shell input keyevent HOME; sleep 9; shot 03-inicio; cpu quieto
  adb shell screenrecord --time-limit 12 --size 540x1200 --bit-rate 3000000 /sdcard/v.mp4 & sleep 3; adb emu sensor set acceleration 6:5:5.5 >/dev/null; sleep 4; adb emu geo fix -58.3642 -34.6087 >/dev/null; wait; sleep 1; adb pull /sdcard/v.mp4 out/v.mp4 >/dev/null; shot 04-camine
  abrir 4; cpu tapado; tap "Usar como fondo"; tap "Elegirlo otra vez (inicio o bloqueo)"; sleep 5; adb shell input keyevent BACK; sleep 3; tap "Ajustes"; tap "Quieto"; tap "Suave"; adb shell input keyevent HOME; sleep 6; shot 06-suave; adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; sleep 3; shot 07-bloqueo; adb shell wm dismiss-keyguard; sleep 4; shot 08-desbloqueo; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
