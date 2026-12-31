@@ -20,7 +20,7 @@ class Prefs(context: Context) {
 
     /** Zoom de MapLibre: 14 = barrio, 16 = cuadras, 17.5 = calles muy de cerca. */
     var zoom: Float
-        get() = sp.getFloat(KEY_ZOOM, 15.5f)
+        get() = sp.getFloat(KEY_ZOOM, 15.5f).coerceIn(12f, 18f)
         set(v) = sp.edit().putFloat(KEY_ZOOM, v).apply()
 
     /** Retoques del usuario para un mundo, en JSON; null si está como vino. */
@@ -74,6 +74,25 @@ class Prefs(context: Context) {
             ?: if (sp.getBoolean("rotate", true)) Motion.SUAVE else Motion.QUIETO
         set(v) = sp.edit().putString(KEY_MOTION, v.name).apply()
 
+    /** Reloj del inicio. Viene apagado porque mucha gente ya tiene uno en un widget. */
+    var clock: Boolean
+        get() = sp.getBoolean(KEY_CLOCK, false)
+        set(v) = sp.edit().putBoolean(KEY_CLOCK, v).apply()
+
+    /** La barra con los días de la semana, debajo de la hora. */
+    var clockWeek: Boolean
+        get() = sp.getBoolean(KEY_CLOCK_WEEK, true)
+        set(v) = sp.edit().putBoolean(KEY_CLOCK_WEEK, v).apply()
+
+    var clockSize: Float
+        get() = sp.getFloat(KEY_CLOCK_SIZE, 1f).coerceIn(0.6f, 1.25f)
+        set(v) = sp.edit().putFloat(KEY_CLOCK_SIZE, v).apply()
+
+    /** Altura del reloj en la pantalla: 0 arriba de todo, 1 abajo. */
+    var clockPlace: Float
+        get() = sp.getFloat(KEY_CLOCK_PLACE, 0f).coerceIn(0f, 1f)
+        set(v) = sp.edit().putFloat(KEY_CLOCK_PLACE, v).apply()
+
     /** Última ubicación conocida; sirve si no hay permiso o el GPS no responde. */
     fun lastFix(): Pair<Double, Double>? {
         if (!sp.contains(KEY_LAT)) return null
@@ -94,15 +113,19 @@ class Prefs(context: Context) {
         const val KEY_TILT = "tilt3d"
         const val KEY_PARALLAX = "parallax"
         const val KEY_MOTION = "motion"
-        private const val KEY_TWEAKS = "tweaks_"
+        const val KEY_CLOCK = "clock"
+        const val KEY_CLOCK_WEEK = "clock_week"
+        const val KEY_CLOCK_SIZE = "clock_size"
+        const val KEY_CLOCK_PLACE = "clock_place"
+        const val KEY_TWEAKS = "tweaks_"
         /** Cambia cada vez que se retoca un estilo. */
         const val KEY_TWEAKS_REV = "tweaks_rev"
         const val KEY_PLACES = "places_json"
         const val KEY_MISSIONS = "missions_json"
         /** Cambia cada vez que se agrega, cumple o borra una misión. */
         const val KEY_MISSIONS_REV = "missions_rev"
-        private const val KEY_SHOP_NAMES = "shop_names"
-        private const val KEY_SHOPS_OFF = "shops_off"
+        const val KEY_SHOP_NAMES = "shop_names"
+        const val KEY_SHOPS_OFF = "shops_off"
         const val KEY_SHOW_PLACES = "show_places"
         const val KEY_SHOW_HUD = "show_hud"
         /** Cambia cada vez que se agrega o borra un lugar. */

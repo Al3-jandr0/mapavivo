@@ -17,6 +17,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.location.Geocoder
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
@@ -28,6 +29,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -43,6 +45,7 @@ import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Pantalla principal: el mapa ocupa todo y es a la vez la vista previa del fondo, con botones
@@ -613,6 +616,11 @@ class SettingsActivity : Activity() {
                 showShopGroups()
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
 
+            box.addView(Ui.wideButton(this, "Reloj del inicio", Ui.FIELD, Color.WHITE) { dialog.dismiss(); showClock() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
+            box.addView(Ui.wideButton(this, "Copia de seguridad", Ui.FIELD, Color.WHITE) { dialog.dismiss(); showBackup() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
+
             box.addView(Ui.wideButton(this, "Diagnóstico del fondo", Ui.FIELD, Color.WHITE) { showReport() },
                 LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
 
@@ -623,9 +631,119 @@ class SettingsActivity : Activity() {
             }
             box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
             box.addView(Ui.text(this,
-                "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0). Sin relación con los juegos ni sus editoras.",
+                "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
         }
+    }
+
+    /** Los botones se esconden y el reloj se ve sobre el mapa mientras se lo ajusta. */
+    private fun showClock() {
+        controls.visibility = View.GONE
+        overlay.clockLook = look()
+        overlay.invalidate()
+        Ui.sheet(this, "Reloj del inicio", 0.5f, dim = false) { dialog, box ->
+            fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).apply {
+                text = label
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                minHeight = dp(50)
+                isChecked = value
+                setOnCheckedChangeListener { _, on -> change(on); overlay.invalidate() }
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            fun slider(label: String, from: Float, to: Float, value: Float, change: (Float) -> Unit) {
+                box.addView(Ui.text(this, label, 16f).apply { setPadding(0, dp(8), 0, 0) })
+                box.addView(SeekBar(this).apply {
+                    contentDescription = label
+                    max = 100
+                    progress = ((value - from) / (to - from) * 100).roundToInt()
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(bar: SeekBar, at: Int, byUser: Boolean) {
+                            if (byUser) { change(from + (to - from) * at / 100f); overlay.invalidate() }
+                        }
+                        override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                        override fun onStopTrackingTouch(bar: SeekBar) = Unit
+                    })
+                }, LinearLayout.LayoutParams(Ui.MATCH, dp(44)))
+            }
+            toggle("Mostrar el reloj", prefs.clock) { prefs.clock = it }
+            toggle("Días de la semana", prefs.clockWeek) { prefs.clockWeek = it }
+            slider("Tamaño", 0.6f, 1.25f, prefs.clockSize) { prefs.clockSize = it }
+            slider("Altura en la pantalla", 0f, 1f, prefs.clockPlace) { prefs.clockPlace = it }
+            box.addView(Ui.text(this, "Si ya tenés un reloj en un widget, sacalo para que no se encimen. En la pantalla de bloqueo no aparece. Al tocarlo se abren tus alarmas.", 13f, Ui.MUTED)
+                .apply { setPadding(0, dp(8), 0, 0) })
+            dialog.setOnDismissListener {
+                overlay.clockLook = null
+                overlay.invalidate()
+                controls.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    // --- Copia de seguridad ---
+
+    private fun showBackup() = Ui.sheet(this, "Copia de seguridad", 0.6f, dim = true) { dialog, box ->
+        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
+        box.addView(Ui.wideButton(this, "Guardar una copia", Ui.PINK, Ui.DARK) {
+            dialog.dismiss()
+            openFile(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, Backup.fileName()), REQ_EXPORT)
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
+        box.addView(Ui.wideButton(this, "Recuperar una copia", Ui.FIELD, Color.WHITE) {
+            dialog.dismiss()
+            // Algunos administradores de archivos no reconocen el tipo JSON: se deja elegir cualquiera y se revisa después.
+            openFile(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), REQ_IMPORT)
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+    }
+
+    private fun openFile(intent: Intent, request: Int) {
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE), request)
+        } catch (_: Exception) {
+            toast("Este teléfono no tiene un selector de archivos.")
+        }
+    }
+
+    private fun exportTo(uri: Uri) = thread {
+        val ok = try {
+            contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Backup.export(this).toByteArray()) }
+            true
+        } catch (_: Exception) { false }
+        runOnUiThread { toast(if (ok) "Copia guardada" else "No se pudo guardar la copia.") }
+    }
+
+    private fun importFrom(uri: Uri) = thread {
+        val backup = try {
+            contentResolver.openInputStream(uri)!!.use { input ->
+                val bytes = input.readNBytesUpTo(Backup.MAX_BYTES + 1)
+                if (bytes.size > Backup.MAX_BYTES) null else Backup.read(String(bytes))
+            }
+        } catch (_: Exception) { null }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            if (backup == null) { toast("Ese archivo no es una copia de Mapa Vivo."); return@runOnUiThread }
+            AlertDialog.Builder(this)
+                .setTitle("¿Recuperar esta copia?")
+                .setMessage("Es del ${backup.date}. Lugares: ${backup.places}. Misiones: ${backup.missions}.\n\nReemplaza lo que tenés ahora en la app: ${PlaceStore.all(this).size} lugares y ${MissionStore.all(this).size} misiones.")
+                .setPositiveButton("Recuperar") { _, _ ->
+                    backup.restore(this)
+                    setWorld(prefs.world)
+                    setTilt(prefs.tilt3d)
+                    toast("Copia recuperada")
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
+    }
+
+    private fun java.io.InputStream.readNBytesUpTo(limit: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (out.size() < limit) {
+            val n = read(buffer)
+            if (n < 0) break
+            out.write(buffer, 0, n)
+        }
+        return out.toByteArray()
     }
 
     private fun showReport() {
@@ -766,6 +884,11 @@ class SettingsActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        when (requestCode) {
+            REQ_EXPORT -> if (resultCode == RESULT_OK && uri != null) exportTo(uri)
+            REQ_IMPORT -> if (resultCode == RESULT_OK && uri != null) importFrom(uri)
+        }
         if (requestCode != REQ_WALLPAPER) return
         checkSet(resultCode, tries = if (resultCode == RESULT_OK) 8 else 2)
     }
@@ -855,6 +978,8 @@ class SettingsActivity : Activity() {
         private const val REQ_FOREGROUND = 1
         private const val REQ_BACKGROUND = 2
         const val REQ_WALLPAPER = 3
+        private const val REQ_EXPORT = 4
+        private const val REQ_IMPORT = 5
         private const val MIN_ZOOM = 12.0
         private const val MAX_ZOOM = 18.0
     }

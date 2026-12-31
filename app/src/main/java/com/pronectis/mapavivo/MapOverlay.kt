@@ -20,6 +20,10 @@ class MapOverlay(context: Context) : View(context) {
     /** Avance de la onda sobre tu posición, de 0 a 1; null si no hay ninguna. */
     var ping: Float? = null
     private val painter = PinPainter(context)
+    private val clock = ClockPainter(context)
+    private val prefs = Prefs(context)
+    /** Muestra el reloj como va a quedar en el inicio, mientras se lo ajusta. */
+    var clockLook: Look? = null
 
     override fun onDraw(canvas: Canvas) {
         val map = map ?: return
@@ -27,6 +31,7 @@ class MapOverlay(context: Context) : View(context) {
             val at = map.projection.toScreenLocation(LatLng(p.lat, p.lon))
             p.copy(x = at.x + shift, y = at.y)
         }
+        clockLook?.let { if (prefs.clock) clock.draw(canvas, prefs, it, width, height) }
         val here = fix
         painter.drawPins(canvas, placed, 0f, 0f, 1f, width, height)
         if (here != null) {
