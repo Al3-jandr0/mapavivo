@@ -47,12 +47,6 @@ enum class World(
     /** Las paletas inspiradas en GTA VI: van primero y son las que se están puliendo. */
     val isGta6 get() = this <= LEONIDA
 
-    /** Color de fondo del ícono de un negocio: de noche todos tiran al celeste violáceo, para que no encandilen. */
-    fun shopColor(color: Int): Int = if (this != LEONIDA_NOCHE) color else {
-        fun mix(shift: Int) = ((color shr shift and 0xFF) * 0.35f + (0x8794E6 shr shift and 0xFF) * 0.65f).toInt() shl shift
-        0xFF shl 24 or mix(16) or mix(8) or mix(0)
-    }
-
     companion object {
         /** Estilos de Waypoint que ya traían edificios en 3D. */
         val BUILT_IN_3D get() = setOf(NIGHT_CITY, FAR_CRY, PIXEL, SPIDER)

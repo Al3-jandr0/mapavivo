@@ -49,6 +49,22 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_SHOP_NAMES, true)
         set(v) = sp.edit().putBoolean(KEY_SHOP_NAMES, v).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
 
+    /** Paradas de colectivo en el fondo. En la app se ven igual. */
+    var wallBusStops: Boolean
+        get() = sp.getBoolean(KEY_WALL_BUS, true)
+        set(v) = sp.edit().putBoolean(KEY_WALL_BUS, v).apply()
+
+    /** Rubros que no se dibujan en el fondo. */
+    fun hiddenOnWallpaper(): Set<String> = if (wallBusStops) emptySet() else setOf("bus_stop")
+
+    /** Cuánto se inclina el mapa en 3D, en grados. */
+    var tiltAmount: Float
+        get() = sp.getFloat(KEY_TILT_AMOUNT, 50f).coerceIn(MIN_TILT, MAX_TILT)
+        set(v) = sp.edit().putFloat(KEY_TILT_AMOUNT, v).apply()
+
+    /** Inclinación que corresponde ahora: 0 con el 3D apagado. */
+    val tilt: Double get() = if (tilt3d) tiltAmount.toDouble() else 0.0
+
     var tilt3d: Boolean
         get() = sp.getBoolean(KEY_TILT, false)
         set(v) = sp.edit().putBoolean(KEY_TILT, v).apply()
@@ -111,6 +127,11 @@ class Prefs(context: Context) {
         const val KEY_WORLD = "world"
         const val KEY_ZOOM = "zoom"
         const val KEY_TILT = "tilt3d"
+        const val KEY_TILT_AMOUNT = "tilt_amount"
+        const val MIN_TILT = 15f
+        /** Más que esto MapLibre no inclina. */
+        const val MAX_TILT = 60f
+        const val KEY_WALL_BUS = "wall_bus_stops"
         const val KEY_PARALLAX = "parallax"
         const val KEY_MOTION = "motion"
         const val KEY_CLOCK = "clock"

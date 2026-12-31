@@ -8,49 +8,52 @@ import org.json.JSONObject
 /** Un ícono de negocio y los valores de `subclass` de OpenMapTiles que lo usan. */
 class ShopKind(val glyph: Int, types: String) {
     val types: List<String> = types.split(" ")
-    var color = 0
-        private set
+    private var day = 0
+    private var night = 0
     var imageId = ""
         private set
 
+    fun color(world: World) = if (world == World.LEONIDA_NOCHE) night else day
+
     internal fun join(group: ShopGroup, index: Int) {
-        color = group.color
+        day = group.color
+        night = group.nightColor
         imageId = "negocio-${group.name}-$index"
     }
 }
 
 /**
  * Negocios y lugares públicos que ya vienen en el mapa (OpenStreetMap), agrupados para prenderlos o apagarlos.
- * Cada grupo tiene un color, y adentro cada rubro su silueta. La primera es la que representa al grupo.
+ * Cada grupo tiene un color claro y otro más vivo para la paleta nocturna, donde los claros encandilan; y adentro cada rubro su silueta. La primera es la que representa al grupo.
  */
-enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKind) {
-    COMIDA("Restaurantes y comida", 0xFFD9E6FA.toInt(),
+enum class ShopGroup(val title: String, val color: Int, val nightColor: Int, vararg val kinds: ShopKind) {
+    COMIDA("Restaurantes y comida", 0xFFD9E6FA.toInt(), 0xFFFF9C54.toInt(),
         ShopKind(R.drawable.g_silverware, "restaurant food_court bbq"),
         ShopKind(R.drawable.g_hamburger, "fast_food"),
         ShopKind(R.drawable.g_icecream, "ice_cream"),
     ),
-    CAFES("Cafés y bares", 0xFFC3D4F5.toInt(),
+    CAFES("Cafés y bares", 0xFFC3D4F5.toInt(), 0xFFC98BFF.toInt(),
         ShopKind(R.drawable.g_coffee, "cafe coffee"),
         ShopKind(R.drawable.g_cocktail, "bar nightclub"),
         ShopKind(R.drawable.g_beer, "pub biergarten"),
     ),
-    KIOSCOS("Kioscos", 0xFFFFE58A.toInt(),
+    KIOSCOS("Kioscos", 0xFFFFE58A.toInt(), 0xFFFFD84A.toInt(),
         ShopKind(R.drawable.g_candy, "kiosk convenience tobacco confectionery chocolate"),
         ShopKind(R.drawable.g_book, "newsagent"),
     ),
-    ALMACENES("Supermercados y almacenes", 0xFFB9EDB9.toInt(),
+    ALMACENES("Supermercados y almacenes", 0xFFB9EDB9.toInt(), 0xFF7EDB6E.toInt(),
         ShopKind(R.drawable.g_basket, "supermarket greengrocer general wholesale deli delicatessen frozen_food"),
         ShopKind(R.drawable.g_meat, "butcher"),
         ShopKind(R.drawable.g_bread, "bakery"),
         ShopKind(R.drawable.g_bottle, "alcohol beverages wine"),
         ShopKind(R.drawable.g_kiosk, "marketplace"),
     ),
-    ROPA("Ropa y calzado", 0xFFFFD3CC.toInt(),
+    ROPA("Ropa y calzado", 0xFFFFD3CC.toInt(), 0xFFFF93A8.toInt(),
         ShopKind(R.drawable.g_shirt, "clothes boutique bag accessories tailor second_hand fabric"),
         ShopKind(R.drawable.g_shoe, "shoes"),
         ShopKind(R.drawable.g_gem, "jewelry watches"),
     ),
-    TIENDAS("Otras tiendas", 0xFFDCD0FF.toInt(),
+    TIENDAS("Otras tiendas", 0xFFDCD0FF.toInt(), 0xFF8FA2FF.toInt(),
         ShopKind(R.drawable.g_bag, "mall department_store toys gift music musical_instrument art antiques " +
             "weapons ticket travel_agency charity sports outdoor"),
         ShopKind(R.drawable.g_phone, "electronics computer mobile_phone hifi video video_games"),
@@ -63,37 +66,37 @@ enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKi
         ShopKind(R.drawable.g_bike, "bicycle"),
         ShopKind(R.drawable.g_car, "car motorcycle"),
     ),
-    BELLEZA("Peluquerías y belleza", 0xFFFFC2DE.toInt(),
+    BELLEZA("Peluquerías y belleza", 0xFFFFC2DE.toInt(), 0xFFFF6FC4.toInt(),
         ShopKind(R.drawable.g_scissors, "hairdresser"),
         ShopKind(R.drawable.g_lipstick, "beauty cosmetics perfumery perfume massage"),
         ShopKind(R.drawable.g_needle, "tattoo"),
     ),
-    SALUD("Farmacias y salud", 0xFFFFB3AD.toInt(),
+    SALUD("Farmacias y salud", 0xFFFFB3AD.toInt(), 0xFFFF6161.toInt(),
         ShopKind(R.drawable.g_medicine, "pharmacy chemist clinic doctors hearing_aids"),
         ShopKind(R.drawable.g_hospital, "hospital"),
         ShopKind(R.drawable.g_tooth, "dentist"),
         ShopKind(R.drawable.g_glasses, "optician"),
         ShopKind(R.drawable.g_paw, "veterinary"),
     ),
-    PLATA("Bancos y cajeros", 0xFF74DC74.toInt(),
+    PLATA("Bancos y cajeros", 0xFF74DC74.toInt(), 0xFF2FC79A.toInt(),
         ShopKind(R.drawable.g_bank, "bank"),
         ShopKind(R.drawable.g_cash, "atm"),
     ),
-    AUTOS("Nafta y talleres", 0xFFC9CED8.toInt(),
+    AUTOS("Nafta y talleres", 0xFFC9CED8.toInt(), 0xFFC9CED8.toInt(),
         ShopKind(R.drawable.g_fuel, "fuel charging_station"),
         ShopKind(R.drawable.g_wrench, "car_repair car_parts"),
     ),
-    TRANSPORTE("Transporte", 0xFFFFFFFF.toInt(),
+    TRANSPORTE("Transporte", 0xFFFFFFFF.toInt(), 0xFF7C93AD.toInt(),
         ShopKind(R.drawable.g_bus, "bus_station bus_stop"),
         ShopKind(R.drawable.g_taxi, "taxi"),
         ShopKind(R.drawable.g_train, "station halt"),
         ShopKind(R.drawable.g_ferry, "ferry_terminal"),
     ),
-    HOTELES("Hoteles y campings", 0xFFA9E6EA.toInt(),
+    HOTELES("Hoteles y campings", 0xFFA9E6EA.toInt(), 0xFF3FD0E0.toInt(),
         ShopKind(R.drawable.g_bed, "hotel hostel motel guest_house bed_and_breakfast chalet"),
         ShopKind(R.drawable.g_tent, "camp_site caravan_site"),
     ),
-    PASEOS("Paseos y cultura", 0xFFFFCB94.toInt(),
+    PASEOS("Paseos y cultura", 0xFFFFCB94.toInt(), 0xFFB6E04A.toInt(),
         ShopKind(R.drawable.g_masks, "theatre arts_centre"),
         ShopKind(R.drawable.g_movie, "cinema"),
         ShopKind(R.drawable.g_museum, "museum gallery monument"),
@@ -102,15 +105,15 @@ enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKi
         ShopKind(R.drawable.g_paw, "zoo aquarium"),
         ShopKind(R.drawable.g_star, "theme_park"),
     ),
-    DEPORTE("Clubes y deporte", 0xFF97A5E8.toInt(),
+    DEPORTE("Clubes y deporte", 0xFF97A5E8.toInt(), 0xFF4F9BFF.toInt(),
         ShopKind(R.drawable.g_dumbbell, "sports_centre"),
         ShopKind(R.drawable.g_soccer, "stadium ice_rink"),
         ShopKind(R.drawable.g_golf, "golf_course"),
     ),
-    ESTUDIO("Escuelas", 0xFFF0DDB8.toInt(),
+    ESTUDIO("Escuelas", 0xFFF0DDB8.toInt(), 0xFFD9A679.toInt(),
         ShopKind(R.drawable.g_school, "school college university kindergarten"),
     ),
-    SERVICIOS("Servicios públicos", 0xFFE8E8EC.toInt(),
+    SERVICIOS("Servicios públicos", 0xFFE8E8EC.toInt(), 0xFFF5F5FA.toInt(),
         ShopKind(R.drawable.g_cityhall, "townhall courthouse"),
         ShopKind(R.drawable.g_police, "police"),
         ShopKind(R.drawable.g_mail, "post_office"),
@@ -143,9 +146,10 @@ enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKi
             entries.flatMap { it.kinds.asList() }.firstOrNull { it.imageId == id }?.let { Icons(context).shop(it, ICON_DP, world) }
 
         /** Capa del estilo con los íconos de [groups]; los nombres aparecen recién al acercarse. */
-        fun layer(groups: List<ShopGroup>, font: Any, textColor: String, haloColor: String, names: Boolean): JSONObject {
+        fun layer(groups: List<ShopGroup>, font: Any, textColor: String, haloColor: String, names: Boolean, hidden: Set<String>): JSONObject {
+            val kinds = groups.flatMap { it.kinds.asList() }.map { it to (it.types - hidden) }.filter { (_, types) -> types.isNotEmpty() }
             val image = JSONArray().put("match").put(JSONArray().put("get").put("subclass"))
-            groups.flatMap { it.kinds.asList() }.forEach { image.put(JSONArray(it.types)).put(it.imageId) }
+            kinds.forEach { (kind, types) -> image.put(JSONArray(types)).put(kind.imageId) }
             image.put("")
             val layout = JSONObject(
                 """
@@ -158,7 +162,7 @@ enum class ShopGroup(val title: String, val color: Int, vararg val kinds: ShopKi
             return JSONObject().put("id", LAYER).put("type", "symbol").put("source", "openmaptiles").put("source-layer", "poi")
                 .put("minzoom", MIN_ZOOM)
                 .put("filter", JSONArray().put("in").put(JSONArray().put("get").put("subclass"))
-                    .put(JSONArray().put("literal").put(JSONArray(groups.flatMap { g -> g.kinds.flatMap { it.types } }))))
+                    .put(JSONArray().put("literal").put(JSONArray(kinds.flatMap { it.second }))))
                 .put("layout", layout)
                 .put("paint", JSONObject().put("text-color", textColor).put("text-halo-color", haloColor).put("text-halo-width", 1.3))
         }
