@@ -49,6 +49,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_SHOP_NAMES, true)
         set(v) = sp.edit().putBoolean(KEY_SHOP_NAMES, v).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
 
+    /** Hasta dónde se ven los negocios, desde el centro del mapa. */
+    var shopReach: ShopReach
+        get() = ShopReach.entries.firstOrNull { it.name == sp.getString(KEY_SHOP_REACH, null) } ?: ShopReach.NORMAL
+        set(v) = sp.edit().putString(KEY_SHOP_REACH, v.name).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
+
     /** Paradas de colectivo en el fondo. En la app se ven igual. */
     var wallBusStops: Boolean
         get() = sp.getBoolean(KEY_WALL_BUS, true)
@@ -181,10 +186,11 @@ class Prefs(context: Context) {
         const val KEY_TWEAKS_REV = "tweaks_rev"
         const val KEY_PLACES = "places_json"
         const val KEY_MISSIONS = "missions_json"
-        const val KEY_ROUTINES = "routines_json"
+        const val KEY_HABITS = "routines_json"
         /** Cambia cada vez que se agrega, cumple o borra una misión o una rutina. */
         const val KEY_MISSIONS_REV = "missions_rev"
         const val KEY_SHOP_NAMES = "shop_names"
+        const val KEY_SHOP_REACH = "shop_reach"
         const val KEY_SHOPS_OFF = "shops_off"
         const val KEY_SHOW_PLACES = "show_places"
         const val KEY_SHOW_HUD = "show_hud"

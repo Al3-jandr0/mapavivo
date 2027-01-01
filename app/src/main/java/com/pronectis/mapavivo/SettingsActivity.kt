@@ -64,6 +64,7 @@ class SettingsActivity : Activity() {
     private lateinit var credit: TextView
 
     private var map: MapLibreMap? = null
+    private var shops: ShopView? = null
     private var photo: MapSnapshotter? = null
     private var pinching = false
     private var placing = false
@@ -254,10 +255,11 @@ class SettingsActivity : Activity() {
         }
         m.setMinZoomPreference(MIN_ZOOM)
         m.setMaxZoomPreference(MAX_ZOOM)
-        m.setStyle(MapRenderer.styleFor(this, prefs.world))
-        shownWorld = prefs.world
         val (lat, lon) = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
         m.moveCamera(CameraUpdateFactory.newCameraPosition(camera(LatLng(lat, lon))))
+        shops = ShopView(this, m)
+        m.setStyle(shops?.style(prefs.world))
+        shownWorld = prefs.world
         m.addOnCameraMoveListener { overlay.invalidate() }
         m.addOnCameraMoveStartedListener { reason -> pinching = reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE }
         m.addOnCameraIdleListener {
@@ -296,7 +298,7 @@ class SettingsActivity : Activity() {
     private fun showWorld() {
         val world = prefs.world
         shownWorld = world
-        map?.setStyle(MapRenderer.styleFor(this, world))
+        map?.setStyle(shops?.style(world))
         goEdgeToEdge()
         refreshOverlay()
     }
@@ -475,10 +477,10 @@ class SettingsActivity : Activity() {
 
     /** Las misiones se abren aparte; acá solo se elige en el mapa el punto de una. */
     private fun pickMissionSpot(id: Long) {
-        if (MissionStore.byId(this, id) == null && RoutineStore.byId(this, id) == null) { finish(); return }
+        if (MissionStore.byId(this, id) == null && HabitStore.byId(this, id) == null) { finish(); return }
         startPlacing { target ->
             MissionStore.byId(this, id)?.let { MissionStore.put(this, it.copy(placeId = null, lat = target.latitude, lon = target.longitude)) }
-            RoutineStore.byId(this, id)?.let { RoutineStore.put(this, it.copy(placeId = null, lat = target.latitude, lon = target.longitude)) }
+            HabitStore.byId(this, id)?.let { HabitStore.put(this, it.copy(placeId = null, lat = target.latitude, lon = target.longitude)) }
             stopPlacing()
             toast("Misión marcada en el mapa")
         }
@@ -486,6 +488,8 @@ class SettingsActivity : Activity() {
 
     private fun showShopGroups() = Ui.sheet(this, "Negocios en el mapa", 0.6f, dim = true) { _, box ->
         box.addView(Ui.text(this, "Salen de OpenStreetMap: si falta alguno en tu zona, es que nadie lo cargó todavía. Se ven desde el zoom de barrio.", 13f, Ui.MUTED))
+        box.addView(Ui.text(this, "Hasta dónde se ven", 16f).apply { setPadding(0, dp(14), 0, dp(8)) })
+        box.addView(Ui.chips(this, ShopReach.entries.map { it.title }, prefs.shopReach.ordinal) { prefs.shopReach = ShopReach.entries[it]; onLookChanged() })
         box.addView(Switch(this).apply {
             text = "Mostrar los nombres"
             textSize = 16f
@@ -523,7 +527,7 @@ class SettingsActivity : Activity() {
                 MissionStore.save(this, MissionStore.all(this).map {
                     if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it
                 })
-                RoutineStore.save(this, RoutineStore.all(this).map {
+                HabitStore.save(this, HabitStore.all(this).map {
                     if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it
                 })
                 PlaceStore.remove(this, place.id)

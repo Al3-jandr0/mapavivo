@@ -19,7 +19,7 @@ import java.time.LocalDate
 class MissionSheet private constructor(private val activity: Activity, private val old: Mission?, template: Template?, day: LocalDate?, private val saved: (Long?) -> Unit) {
     private enum class Part { WHEN, REPEAT, WHERE, HEARTS, STAT }
 
-    private val routine = old?.routine?.let { RoutineStore.byId(activity, it) }
+    private val routine = old?.routine?.let { HabitStore.byId(activity, it) }
     private val places = PlaceStore.all(activity)
     private val player = Player(activity)
     private val today = LocalDate.now()
@@ -50,7 +50,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
             box.addView(LinearLayout(activity).apply {
                 addView(Ui.wideButton(activity, "Guardar", Ui.PINK, Ui.DARK) { if (save()) dialog.dismiss() }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                 if (routine != null && !old!!.done && old.due!! <= today) addView(Ui.wideButton(activity, "Saltear", Ui.FIELD, Color.WHITE) {
-                    RoutineStore.skip(activity, old)
+                    HabitStore.skip(activity, old)
                     dialog.dismiss()
                     saved(null)
                 }, LinearLayout.LayoutParams(dp(96), Ui.WRAP).apply { marginStart = dp(8) })
@@ -62,7 +62,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
                     contentDescription = if (routine != null) "Borrar rutina" else "Borrar misión"
                     isFocusable = true
                     setOnClickListener {
-                        if (routine != null) RoutineStore.remove(activity, routine.id) else MissionStore.remove(activity, old.id)
+                        if (routine != null) HabitStore.remove(activity, routine.id) else MissionStore.remove(activity, old.id)
                         dialog.dismiss()
                         saved(null)
                     }
@@ -177,12 +177,12 @@ class MissionSheet private constructor(private val activity: Activity, private v
         if (rule == null) {
             id = old?.takeIf { it.routine == null }?.id ?: System.currentTimeMillis()
             ok = MissionStore.put(activity, Mission(id, text, priority, due, placeId, spot?.first, spot?.second, routine == null && old?.done == true, stat))
-            if (ok && routine != null) RoutineStore.remove(activity, routine.id)
+            if (ok && routine != null) HabitStore.remove(activity, routine.id)
         } else {
             id = routine?.id ?: System.currentTimeMillis()
             // Con otros días empieza de nuevo desde hoy: lo que no tocaba antes no puede quedar atrasado.
             val start = routine?.start?.takeIf { routine.repeat == rule } ?: today
-            ok = RoutineStore.put(activity, Routine(id, text, rule, start, priority, stat, placeId, spot?.first, spot?.second, routine?.done.orEmpty(), routine?.skipped.orEmpty()))
+            ok = HabitStore.put(activity, Habit(id, text, rule, start, priority, stat, placeId, spot?.first, spot?.second, routine?.done.orEmpty(), routine?.skipped.orEmpty()))
             if (ok && old != null && old.routine == null) MissionStore.remove(activity, old.id)
         }
         if (ok) saved(id.takeIf { pick }) else Toast.makeText(activity, "Llegaste al máximo de misiones.", Toast.LENGTH_LONG).show()

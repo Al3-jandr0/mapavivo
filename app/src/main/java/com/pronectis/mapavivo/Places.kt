@@ -73,10 +73,7 @@ abstract class JsonStore<T>(private val key: String, private val revKey: String)
         list.forEach { arr.put(write(it)) }
         // Un solo guardado: así el fondo se entera del cambio con los datos ya escritos.
         Prefs(context).sp.edit().putString(key, arr.toString()).putLong(revKey, System.nanoTime()).apply()
-        saved(context)
     }
-
-    protected open fun saved(context: Context) = Unit
 
     private companion object { const val MAX = 300 }
 }

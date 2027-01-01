@@ -50,7 +50,7 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
     private fun changed(tint: Tint): String? = if (tweaks.has(tint.name)) css(color(tint)) else null
 
     /** [hidden]: rubros que no van en este mapa. */
-    fun styleJson(context: Context, hidden: Set<String> = emptySet()): String {
+    fun styleJson(context: Context, hidden: Set<String> = emptySet(), near: Near? = null): String {
         val style = JSONObject(context.assets.open("styles/${world.file}.json").bufferedReader().use { it.readText() })
         val source = style.getJSONArray("layers")
         val layers = JSONArray()
@@ -71,7 +71,7 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
         val groups = Prefs(context).shopGroups()
         if (shows(Part.SHOPS) && groups.isNotEmpty()) {
             val halo = if (android.graphics.Color.luminance(color(Tint.TEXT)) > 0.4f) "#14151a" else "#ffffff"
-            layers.put(ShopGroup.layer(groups, font ?: JSONArray().put("Noto Sans Regular"), css(color(Tint.TEXT)), halo, Prefs(context).shopNames, hidden))
+            layers.put(ShopGroup.layer(groups, font ?: JSONArray().put("Noto Sans Regular"), css(color(Tint.TEXT)), halo, Prefs(context).shopNames, hidden, near))
         }
         return style.put("layers", layers).toString()
     }

@@ -73,6 +73,7 @@ class HomeActivity : Activity() {
     /** Null en modo seguro. */
     private var mapView: MapView? = null
     private var map: MapLibreMap? = null
+    private var shops: ShopView? = null
     private var all: List<App> = emptyList()
     /** El mapa te sigue hasta que lo movés con el dedo. */
     private var following = true
@@ -185,8 +186,9 @@ class HomeActivity : Activity() {
         }
         m.setMinZoomPreference(3.0)
         m.setMaxZoomPreference(18.0)
-        m.setStyle(MapRenderer.styleFor(this, prefs.world))
         m.moveCamera(CameraUpdateFactory.newCameraPosition(camera()))
+        shops = ShopView(this, m)
+        m.setStyle(shops?.style(prefs.world))
         m.addOnCameraMoveListener { overlay.invalidate() }
         m.addOnCameraMoveStartedListener { reason ->
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { following = false; recenter.visibility = View.VISIBLE }
@@ -570,7 +572,7 @@ class HomeActivity : Activity() {
     private val restyle = Runnable {
         if (!styleChanged) return@Runnable
         styleChanged = false
-        map?.setStyle(MapRenderer.styleFor(this, prefs.world))
+        map?.setStyle(shops?.style(prefs.world))
         root.setBackgroundColor(look().color(Tint.GROUND))
         paintBars()
         showIcons()

@@ -26,10 +26,11 @@ data class Repeat(val days: Set<DayOfWeek> = emptySet(), val month: Int = 0) {
 }
 
 /**
- * Una misión que se repite. Cada vez queda pendiente hasta que se cumple, se saltea o llega la siguiente: lo diario nunca
+ * Una rutina de misiones: una misión que se repite. ([Routine] es la de gimnasio, en Entrenar.)
+ * Cada vez queda pendiente hasta que se cumple, se saltea o llega la siguiente: lo diario nunca
  * se acumula, y lo semanal o mensual que no se hizo figura como atrasado. [start] es el primer día que cuenta.
  */
-data class Routine(
+data class Habit(
     val id: Long, val title: String, val repeat: Repeat, val start: LocalDate, val priority: Int = 1, val stat: Stat = Stat.DEFAULT,
     val placeId: Long? = null, val lat: Double? = null, val lon: Double? = null,
     val done: Set<LocalDate> = emptySet(), val skipped: Set<LocalDate> = emptySet(),
@@ -48,7 +49,7 @@ data class Routine(
     fun streak(today: LocalDate = LocalDate.now()): Int {
         var count = 0
         var day = today
-        repeat(MAX_DONE) {
+        for (i in 0 until MAX_DONE) {
             if (day in done) count++ else if (day >= start && repeat.falls(day) && day !in skipped && day != today) return count
             if (day < start && done.none { it < day }) return count
             day = day.minusDays(1)
@@ -68,7 +69,7 @@ data class Routine(
 
         private fun dates(o: JSONObject, key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).map { LocalDate.parse(a.getString(it)) }.toSet() }.orEmpty()
 
-        fun fromJson(o: JSONObject) = Routine(
+        fun fromJson(o: JSONObject) = Habit(
             id = o.getLong("id"), title = o.getString("t"),
             repeat = Repeat(o.getJSONArray("dias").let { a -> (0 until a.length()).map { DayOfWeek.of(a.getInt(it)) }.toSet() }, o.optInt("mes").coerceIn(0, 31)),
             start = LocalDate.parse(o.getString("de")), priority = o.optInt("p", 1).coerceIn(1, 3), stat = Stat.of(o.optString("st")),
@@ -79,11 +80,10 @@ data class Routine(
     }
 }
 
-object RoutineStore : JsonStore<Routine>(Prefs.KEY_ROUTINES, Prefs.KEY_MISSIONS_REV) {
+object HabitStore : JsonStore<Habit>(Prefs.KEY_HABITS, Prefs.KEY_MISSIONS_REV) {
     override fun read(o: JSONObject) = Routine.fromJson(o)
     override fun write(item: Routine) = item.toJson()
     override fun id(item: Routine) = item.id
-    override fun saved(context: Context) = CalendarLink.sync(context)
 
     fun byId(context: Context, id: Long) = all(context).firstOrNull { it.id == id }
     fun open(context: Context) = all(context).mapNotNull { it.pending() }

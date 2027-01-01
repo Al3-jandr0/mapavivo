@@ -66,23 +66,21 @@ object MissionStore : JsonStore<Mission>(Prefs.KEY_MISSIONS, Prefs.KEY_MISSIONS_
     /** Para una misión nueva con la lista llena se va la cumplida más vieja: lo que pagó sigue en la ficha. */
     override fun makeRoom(list: List<Mission>) = list.firstOrNull { it.done }?.let { list - it }
 
-    override fun saved(context: Context) = CalendarLink.sync(context)
-
     fun byId(context: Context, id: Long) = all(context).firstOrNull { it.id == id }
 
     fun complete(context: Context, mission: Mission): Gain {
-        if (mission.routine != null) RoutineStore.mark(context, mission, done = true) else put(context, mission.copy(done = true))
+        if (mission.routine != null) HabitStore.mark(context, mission, done = true) else put(context, mission.copy(done = true))
         return Player(context).earn(mission)
     }
 
     /** Vuelve a quedar pendiente y devuelve lo que pagó. */
     fun reopen(context: Context, mission: Mission) {
-        if (mission.routine != null) RoutineStore.mark(context, mission, done = false) else put(context, mission.copy(done = false))
+        if (mission.routine != null) HabitStore.mark(context, mission, done = false) else put(context, mission.copy(done = false))
         Player(context).undoMission(mission.id)
     }
 
     /** Lo pendiente, con lo que toca de cada rutina. */
-    fun open(context: Context) = all(context).filter { !it.done } + RoutineStore.open(context)
+    fun open(context: Context) = all(context).filter { !it.done } + HabitStore.open(context)
 
     /** Las que vencen hoy o están atrasadas primero; después las más cercanas y las de mayor prioridad. */
     fun sorted(missions: List<Mission>, places: List<Place>, here: Pair<Double, Double>?): List<Mission> {

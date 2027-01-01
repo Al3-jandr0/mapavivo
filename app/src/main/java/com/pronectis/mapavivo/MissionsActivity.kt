@@ -1,26 +1,22 @@
 package com.pronectis.mapavivo
 
 import android.app.Activity
-import android.content.ContentUris
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
-import android.provider.CalendarContract
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.Toast
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
-import kotlin.concurrent.thread
 
 /** Miniapp de misiones: la semana, el mes, las rutinas y la lista completa. */
 class MissionsActivity : Activity() {
@@ -35,10 +31,8 @@ class MissionsActivity : Activity() {
     private var today = LocalDate.now()
 
     private var missions: List<Mission> = emptyList()
-    private var routines: List<Routine> = emptyList()
+    private var routines: List<Habit> = emptyList()
     private var places: List<Place> = emptyList()
-    private var events: List<AgendaEvent> = emptyList()
-    private var loading = 0
 
     private fun dp(value: Int) = Ui.dp(this, value)
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
@@ -62,26 +56,15 @@ class MissionsActivity : Activity() {
 
     private fun reload() {
         missions = MissionStore.all(this)
-        routines = RoutineStore.all(this)
+        routines = HabitStore.all(this)
         places = PlaceStore.all(this)
         paint()
-        loadEvents()
     }
 
     private fun range(): Pair<LocalDate, LocalDate> = if (tab == Tab.MONTH) {
         val first = shown.withDayOfMonth(1)
         first.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) to first.with(TemporalAdjusters.lastDayOfMonth()).with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
     } else shown.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).let { it to it.plusDays(6) }
-
-    private fun loadEvents() {
-        if ((tab != Tab.WEEK && tab != Tab.MONTH) || !CalendarLink.showing(this)) { if (events.isNotEmpty()) { events = emptyList(); paint() }; return }
-        val (from, to) = range()
-        val turn = ++loading
-        thread {
-            val found = CalendarLink.events(this, from, to)
-            runOnUiThread { if (!isDestroyed && turn == loading) { events = found; paint() } }
-        }
-    }
 
     // --- Datos ---
 
@@ -99,7 +82,6 @@ class MissionsActivity : Activity() {
         box.removeAllViews()
         box.addView(MiniUi.row(this).apply {
             addView(MiniUi.title(context, "MISIONES", 40f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(icon(R.drawable.l_cal, "Calendario del teléfono", if (CalendarLink.showing(context) || CalendarLink.target(context) != 0L) MiniUi.ORANGE else MiniUi.SUB, ::openCalendar))
             addView(icon(R.drawable.l_bulb, "Sugeridas", MiniUi.SUB) { MissionSheet.suggest(this@MissionsActivity) { edit(null, it) } })
             addView(icon(R.drawable.l_plus, "Nueva misión", MiniUi.PINK) { edit(null, null, picked?.takeIf { it >= today }) })
         })
@@ -118,7 +100,6 @@ class MissionsActivity : Activity() {
                         picked = if (option == Tab.MONTH) today else null
                         getPreferences(MODE_PRIVATE).edit().putString("vista", option.name).apply()
                         paint()
-                        loadEvents()
                     }
                 }, LinearLayout.LayoutParams(0, dp(44), 1f))
             }
@@ -145,7 +126,7 @@ class MissionsActivity : Activity() {
 
     /** Flechas para pasar de semana o de mes; tocar el nombre vuelve a hoy. */
     private fun pager(name: String, move: (Long) -> LocalDate) = MiniUi.row(this).apply {
-        fun go(day: LocalDate) { shown = day; picked = if (tab == Tab.MONTH) (if (day.month == today.month && day.year == today.year) today else day.withDayOfMonth(1)) else null; events = emptyList(); paint(); loadEvents() }
+        fun go(day: LocalDate) { shown = day; picked = if (tab == Tab.MONTH) (if (day.month == today.month && day.year == today.year) today else day.withDayOfMonth(1)) else null; paint() }
         addView(icon(R.drawable.l_left, "Anterior", Color.WHITE) { go(move(-1)) })
         addView(MiniUi.title(context, name.uppercase(), 20f).apply { gravity = Gravity.CENTER; minHeight = dp(46); setOnClickListener { go(today) } }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         addView(icon(R.drawable.l_right, "Siguiente", Color.WHITE) { go(move(1)) })
@@ -162,7 +143,7 @@ class MissionsActivity : Activity() {
             gravity = Gravity.CENTER
             if (day == today) background = Ui.rounded(MiniUi.PINK, dp(15).toFloat())
         }, LinearLayout.LayoutParams(dp(30), dp(30)))
-        val dots = list.map { if (it.done) MiniUi.LILAC else if (day < today) MiniUi.ORANGE else MiniUi.PINK } + events.filter { it.day == day }.map { AGENDA }
+        val dots = list.map { if (it.done) MiniUi.LILAC else if (day < today) MiniUi.ORANGE else MiniUi.PINK }
         addView(MiniUi.row(context).apply {
             gravity = Gravity.CENTER
             dots.take(3).forEach { color -> addView(View(context).apply { background = Ui.rounded(color, dp(3).toFloat()) }, LinearLayout.LayoutParams(dp(5), dp(5)).apply { marginStart = dp(1); marginEnd = dp(1) }) }
@@ -211,27 +192,14 @@ class MissionsActivity : Activity() {
         picked?.let { paintDay(it, always = true) }
     }
 
-    /** Título del día con sus misiones y su agenda. Devuelve si había algo. */
+    /** Título del día con sus misiones. Devuelve si había algo. */
     private fun paintDay(day: LocalDate, always: Boolean, skip: Set<Long> = emptySet()): Boolean {
         val list = on(day).filter { it.id !in skip }
-        val agenda = events.filter { it.day == day }
-        if (!always && list.isEmpty() && agenda.isEmpty()) return false
+        if (!always && list.isEmpty()) return false
         header(if (day == today) "Hoy" else if (day == today.plusDays(1)) "Mañana" else day.format(DateTimeFormatter.ofPattern("EEEE d", AR)), if (day == today) MiniUi.PINK else MiniUi.SUB)
-        agenda.forEach { box.addView(agendaRow(it), MiniUi.below(this, 8)) }
         list.forEach { box.addView(row(it), MiniUi.below(this, 8)) }
-        if (list.isEmpty() && agenda.isEmpty()) box.addView(Ui.text(this, "Nada anotado.", 15f, MiniUi.SUB), MiniUi.below(this, 8))
+        if (list.isEmpty()) box.addView(Ui.text(this, "Nada anotado.", 15f, MiniUi.SUB), MiniUi.below(this, 8))
         return true
-    }
-
-    private fun agendaRow(event: AgendaEvent) = MiniUi.row(this).apply {
-        background = Ui.pressable(MiniUi.NAVY, 0f)
-        minimumHeight = dp(40)
-        addView(View(context).apply { setBackgroundColor(event.color) }, LinearLayout.LayoutParams(dp(4), dp(28)).apply { marginEnd = dp(12) })
-        addView(Ui.text(context, event.title, 15f).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        event.time?.let { addView(Ui.text(context, it.format(DateTimeFormatter.ofPattern("HH:mm")), 13f, MiniUi.SUB)) }
-        setOnClickListener {
-            try { startActivity(Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.id))) } catch (_: RuntimeException) { toast("No se pudo abrir el calendario.") }
-        }
     }
 
     /** Una misión en un renglón: casillero para cumplirla, nombre, y lo demás solo con dibujos. */
@@ -331,49 +299,8 @@ class MissionsActivity : Activity() {
         reload()
     }
 
-    // --- Calendario del teléfono ---
-
-    private fun openCalendar() {
-        if (!CalendarLink.allowed(this)) {
-            Ui.sheet(this, "Google Calendar", 0.5f, dim = true) { dialog, sheet ->
-                sheet.addView(Ui.text(this, "Mirá tu agenda junto a tus misiones, y pasá las misiones a tu calendario si querés.", 15f, Ui.MUTED))
-                sheet.addView(Ui.wideButton(this, "Vincular", Ui.PINK, Ui.DARK) { dialog.dismiss(); requestPermissions(CalendarLink.PERMISSIONS, REQ_CALENDAR) }, MiniUi.below(this, 16))
-            }
-            return
-        }
-        val calendars = CalendarLink.calendars(this)
-        Ui.sheet(this, "Google Calendar", 0.6f, dim = true) { _, sheet ->
-            sheet.addView(Switch(this).apply {
-                text = "Ver mi agenda acá"
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                minHeight = dp(50)
-                isChecked = CalendarLink.showing(context)
-                setOnCheckedChangeListener { _, on -> CalendarLink.show(context, on); paint(); loadEvents() }
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-            sheet.addView(Ui.text(this, "Pasar mis misiones a", 16f), MiniUi.below(this, 12))
-            if (calendars.isEmpty()) {
-                sheet.addView(Ui.text(this, "No hay calendarios en este teléfono. Abrí la app Google Calendar, entrá con tu cuenta y volvé.", 14f, Ui.MUTED), MiniUi.below(this, 8))
-            } else {
-                // Dos cuentas pueden tener un calendario con el mismo nombre.
-                val repeated = calendars.groupingBy { it.name }.eachCount()
-                sheet.addView(Ui.chips(this, listOf("Ninguno") + calendars.map { if (repeated.getValue(it.name) > 1) "${it.name} (${it.account})" else it.name },
-                    calendars.indexOfFirst { it.id == CalendarLink.target(this) } + 1) { CalendarLink.setTarget(this, if (it == 0) 0 else calendars[it - 1].id); paint() }, MiniUi.below(this, 10))
-                sheet.addView(Ui.text(this, "Pasan las que tienen fecha y las rutinas. Si elegís Ninguno, se borran de ahí.", 13f, Ui.MUTED), MiniUi.below(this, 10))
-            }
-        }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != REQ_CALENDAR) return
-        if (CalendarLink.allowed(this)) { CalendarLink.show(this, true); openCalendar(); reload() } else toast("Sin el permiso de calendario no se puede vincular.")
-    }
-
     private companion object {
-        const val REQ_CALENDAR = 7
         val AR = Locale("es", "AR")
         val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", AR)
-        val AGENDA = 0xFF4FE0E6.toInt()
     }
 }
