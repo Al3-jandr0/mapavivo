@@ -39,7 +39,7 @@ object ShopSheet {
         box.addView(Ui.actions(activity, listOf(
             act(R.drawable.l_map, "Ver", "Ver en Google Maps") { if (!shop.openInGoogleMaps(activity)) toast("No se pudo abrir Google Maps.") },
             act(R.drawable.l_navigation, "Ir", "Cómo llegar") {
-                open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${shop.lat},${shop.lon}")), "No se pudo abrir Google Maps.")
+                route(activity, shop.lat, shop.lon)
             },
             act(R.drawable.l_bookmark, "Guardar", "Guardar en mis lugares") {
                 PlaceSheet.show(activity, shop.lat, shop.lon, shop.title) { place -> saved(); toast("Guardado: ${place.name}") }
@@ -103,23 +103,31 @@ object ShopSheet {
         if (known == null) ShopLookup.find(activity, shop, { !activity.isDestroyed }) { if (dialog.isShowing) paint(it) }
     }
 
-    /** El cuadrado del mapa con el nombre al lado, el rubro y a cuánto queda. */
     private fun head(activity: Activity, shop: Shop): View {
+        val icon = shop.group?.kinds?.firstOrNull { shop.subclass in it.types }?.let { Icons(activity).shop(it, 46f, Prefs(activity).world) }
+        return head(activity, icon, shop.title, shop.type.takeIf { it != shop.title }, shop.lat to shop.lon)
+    }
+
+    /** El cuadrado del mapa con el nombre al lado, qué es y a cuánto queda. */
+    fun head(activity: Activity, icon: android.graphics.Bitmap?, title: String, type: String?, spot: Pair<Double, Double>): View {
         fun dp(value: Int) = Ui.dp(activity, value)
-        val far = MissionStore.meters(Prefs(activity).lastFix(), shop.lat to shop.lon)
+        val far = MissionStore.meters(Prefs(activity).lastFix(), spot)
         // Las cuadras alargan el camino: un 30 % más que en línea recta, a 80 metros por minuto.
         val walk = far?.takeIf { it < 3_000 }?.let { "${(it * 1.3f / 80).roundToInt().coerceAtLeast(1)} min a pie" }
         return LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
-            shop.group?.kinds?.firstOrNull { shop.subclass in it.types }?.let { kind ->
-                addView(ImageView(activity).apply { setImageBitmap(Icons(activity).shop(kind, 46f, Prefs(activity).world)) }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) })
-            }
+            if (icon != null) addView(ImageView(activity).apply { setImageBitmap(icon) }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) })
             addView(MiniUi.column(activity).apply {
-                addView(Ui.text(activity, shop.title, 20f, bold = true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
-                addView(Ui.text(activity, listOfNotNull(shop.type.takeIf { it != shop.title }, far?.let { PinPainter.formatDistance(it) }, walk).joinToString(" · "), 14f, Ui.MUTED))
+                addView(Ui.text(activity, title, 20f, bold = true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END })
+                addView(Ui.text(activity, listOfNotNull(type, far?.let { PinPainter.formatDistance(it) }, walk).joinToString(" · "), 14f, Ui.MUTED))
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         }
     }
+
+    /** Abre el camino hasta ese punto en Google Maps. */
+    fun route(activity: Activity, lat: Double, lon: Double) = try {
+        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lon")))
+    } catch (_: Exception) { Toast.makeText(activity, "No se pudo abrir Google Maps.", Toast.LENGTH_SHORT).show() }
 
     private fun row(activity: Activity, icon: Int, text: String, color: Int, detail: String) = LinearLayout(activity).apply {
         setPadding(0, Ui.dp(activity, 10), 0, Ui.dp(activity, 10))

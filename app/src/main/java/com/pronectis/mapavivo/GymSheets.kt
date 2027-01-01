@@ -161,6 +161,18 @@ object GymSheets {
         if (move != null) box.addView(Ui.text(activity, move.muscle.title + if (move.also.isEmpty()) "" else ". Ayudan: " + move.also.joinToString { it.title.lowercase() }, 15f, Ui.MUTED))
         val history = coach.history(name)
         coach.best(name)?.let { box.addView(Ui.text(activity, "Récord: ${it.label(history.first().second.timed)}" + if (it.kg > 0) " (kg × repeticiones)" else "", 16f, MiniUi.ORANGE, bold = true), gap(activity, 12)) }
+        if (history.size > 1) {
+            val curves = ProgressTab.Curves.of(history, history.any { (_, log) -> log.sets.any { it.kg > 0 } })
+            val timed = history.first().second.timed
+            val panel = MiniUi.column(activity)
+            fun show(at: Int) {
+                panel.removeAllViews()
+                panel.addView(LineChart(activity, curves[at].second, Ui.SHEET) { if (curves.size > 1) "${Fmt.kg(Math.round(it * 10) / 10f)} kg" else if (timed) "${it.toInt()} s" else "${it.toInt()} rep" }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(activity, 170)))
+            }
+            if (curves.size > 1) box.addView(Ui.chips(activity, curves.map { it.first }, 0, ::show), gap(activity, 14))
+            box.addView(panel, gap(activity, 10))
+            show(0)
+        }
         history.take(8).forEach { (session, log) ->
             box.addView(Ui.text(activity, TrainActivity.day(session.id), 13f, Ui.MUTED), gap(activity, 10))
             box.addView(Ui.text(activity, log.sets.joinToString("   ") { it.label(log.timed) }, 16f))

@@ -25,9 +25,13 @@ data class Mission(
     val stat: Stat = Stat.DEFAULT,
     /** La rutina de la que sale; esas no se guardan en [MissionStore]. */
     val routine: Long? = null,
+    /** La historia y el capítulo que se completan al cumplirla. */
+    val story: Long? = null,
+    val chapter: Int = 0,
 ) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("t", title).put("p", priority).put("done", done).put("st", stat.name)
         .putOpt("due", due?.toString()).putOpt("place", placeId).putOpt("la", lat).putOpt("lo", lon)
+        .apply { if (story != null) put("hi", story).put("ca", chapter) }
 
     /** Dónde es, si tiene lugar. */
     fun spot(places: List<Place>): Pair<Double, Double>? =
@@ -48,6 +52,8 @@ data class Mission(
             lon = if (o.has("lo")) o.getDouble("lo") else null,
             done = o.optBoolean("done"),
             stat = Stat.of(o.optString("st")),
+            story = if (o.has("hi")) o.getLong("hi") else null,
+            chapter = o.optInt("ca"),
         )
 
         fun dateLabel(date: LocalDate): String = when (date) {

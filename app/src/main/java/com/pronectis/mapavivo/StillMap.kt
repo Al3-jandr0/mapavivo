@@ -155,6 +155,11 @@ class StillMap(
         }
         pick(null)
         if (clockShown?.contains(x, y) == true) { try { ClockActivity.start(context) } catch (_: RuntimeException) { }; return }
+        painter.pinAt(x, y)?.let { pin ->
+            try { context.startActivity(Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(SettingsActivity.EXTRA_PIN, pin.key)) }
+            catch (_: RuntimeException) { }
+            return
+        }
         if (!tappable(sheet)) return
         val inverse = Matrix()
         if (!matrix.invert(inverse)) return

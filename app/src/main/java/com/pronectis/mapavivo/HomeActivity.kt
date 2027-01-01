@@ -214,6 +214,7 @@ class HomeActivity : Activity() {
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { following = false; recenter.visibility = View.VISIBLE }
         }
         m.addOnMapClickListener { point ->
+            overlay.pinAt(point)?.let { PinSheet.show(this, it, ::refresh); return@addOnMapClickListener true }
             ShopSheet.at(this, m, point)?.let { ShopSheet.show(this, it, ::refresh); true } ?: false
         }
         m.addOnMapLongClickListener { point -> root.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); mapMenu(point); true }

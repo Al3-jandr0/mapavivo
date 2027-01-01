@@ -274,6 +274,8 @@ class SettingsActivity : Activity() {
             true
         }
         m.addOnMapClickListener { point ->
+            val pin = if (placing) null else overlay.pinAt(point)
+            if (pin != null) { PinSheet.show(this, pin, ::refreshOverlay); return@addOnMapClickListener true }
             val found = if (placing) null else ShopSheet.at(this, m, point)
             found?.let { ShopSheet.show(this, it, ::refreshOverlay) }
             found != null
@@ -281,6 +283,22 @@ class SettingsActivity : Activity() {
         credit.animate().alpha(0f).setStartDelay(8_000).setDuration(600)
         refreshOverlay()
         updateFix()
+        openPin()
+    }
+
+    /** La marca que se tocó en el fondo de pantalla: se va hasta ella y se abre su ficha. */
+    private fun openPin() {
+        val key = intent.getStringExtra(EXTRA_PIN) ?: return
+        intent.removeExtra(EXTRA_PIN)
+        val pin = Pin.of(this).firstOrNull { it.key == key } ?: return
+        map?.moveCamera(CameraUpdateFactory.newLatLng(LatLng(pin.lat, pin.lon)))
+        PinSheet.show(this, pin, ::refreshOverlay)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (map != null) openPin()
     }
 
     private fun camera(target: LatLng) = CameraPosition.Builder()
@@ -537,14 +555,7 @@ class SettingsActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("¿Borrar \"${place.name}\"?")
             .setPositiveButton("Borrar") { _, _ ->
-                // Las misiones de ese lugar siguen: se quedan con el punto.
-                MissionStore.save(this, MissionStore.all(this).map {
-                    if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it
-                })
-                HabitStore.save(this, HabitStore.all(this).map {
-                    if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it
-                })
-                PlaceStore.remove(this, place.id)
+                PlaceStore.drop(this, place)
                 refreshOverlay()
                 done()
             }
@@ -993,6 +1004,7 @@ class SettingsActivity : Activity() {
         /** Qué panel abrir al entrar desde la pantalla de inicio. */
         /** Id de la misión o rutina a la que le falta el punto en el mapa. */
         const val EXTRA_SPOT = "punto"
+        const val EXTRA_PIN = "marca"
         private const val REQ_EXPORT = 4
         private const val REQ_IMPORT = 5
         private const val MIN_ZOOM = 12.0

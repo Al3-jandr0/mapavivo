@@ -17,10 +17,10 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-/** Miniapp de misiones: la semana, el mes, las rutinas y la lista completa. */
+/** Miniapp de misiones: la semana, el mes, las historias, las rutinas y la lista completa. */
 class MissionsActivity : Activity() {
     private enum class Tab(val title: String, val glyph: Int) {
-        WEEK("Semana", R.drawable.l_calendar_range), MONTH("Mes", R.drawable.l_cal), ROUTINES("Rutinas", R.drawable.l_repeat), ALL("Todas", R.drawable.l_list_checks)
+        WEEK("Semana", R.drawable.l_calendar_range), MONTH("Mes", R.drawable.l_cal), STORIES("Historias", R.drawable.l_clapperboard), ROUTINES("Rutinas", R.drawable.l_repeat), ALL("Todas", R.drawable.l_list_checks)
     }
 
     private lateinit var screen: TabScreen
@@ -60,6 +60,7 @@ class MissionsActivity : Activity() {
     }
 
     private fun reload() {
+        Campaign.sync(this).forEach { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
         missions = MissionStore.all(this)
         routines = HabitStore.all(this)
         places = PlaceStore.all(this)
@@ -92,6 +93,7 @@ class MissionsActivity : Activity() {
         when (tab) {
             Tab.WEEK -> paintWeek()
             Tab.MONTH -> paintMonth()
+            Tab.STORIES -> StoriesTab(this, ::reload).paint(box)
             Tab.ROUTINES -> paintRoutines()
             Tab.ALL -> paintAll()
         }
@@ -164,8 +166,10 @@ class MissionsActivity : Activity() {
         next.forEach { any = paintDay(it, always = false, skip = shownLate) || any }
         val free = if (today in from..to) missions.filter { !it.done && it.due == null }.sortedBy { -it.priority } else emptyList()
         if (free.isNotEmpty()) { header("Sin fecha"); free.forEach { box.addView(row(it), MiniUi.below(this, 8)) } }
+        val running = if (today in from..to) StoriesTab(this, ::reload).running() else emptyList()
+        if (running.isNotEmpty()) { header("Historias"); running.forEach { box.addView(it, MiniUi.below(this, 8)) } }
         past.reversed().forEach { any = paintDay(it, always = false, skip = shownLate) || any }
-        if (!any && free.isEmpty()) empty("Semana libre.")
+        if (!any && free.isEmpty() && running.isEmpty()) empty("Semana libre.")
     }
 
     private fun paintMonth() {
@@ -218,6 +222,7 @@ class MissionsActivity : Activity() {
         if (date && mission.due != null) addView(Ui.text(context, mission.due.format(DAY), 13f, MiniUi.ORANGE).apply { setPadding(0, 0, dp(8), 0) })
         fun mini(glyph: Int, color: Int) = addView(ImageView(context).apply { setImageResource(glyph); setColorFilter(color) }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(8) })
         if (mission.routine != null) mini(R.drawable.l_repeat, MiniUi.SUB)
+        if (mission.story != null) mini(R.drawable.l_clapperboard, mission.stat.color)
         val place = places.firstOrNull { it.id == mission.placeId }
         if (place != null) mini(place.kind.glyph, place.kind.color) else if (mission.lat != null) mini(R.drawable.l_pin, MiniUi.SUB)
         addView(Ui.text(context, Mission.hearts(mission.priority), 13f, MiniUi.PINK).apply { setPadding(0, 0, dp(12), 0); contentDescription = "Prioridad: " + MissionSheet.PRIORITY[mission.priority - 1].lowercase() })
@@ -227,7 +232,7 @@ class MissionsActivity : Activity() {
     private fun toggle(mission: Mission) {
         if (mission.done) MissionStore.reopen(this, mission)
         else if (mission.routine != null && mission.due!! > today) { toast("Todavía no toca."); return }
-        else toast("¡Misión cumplida! " + Player.news(this, MissionStore.complete(this, mission)))
+        else Toast.makeText(this, "¡Misión cumplida! " + Campaign.complete(this, mission), Toast.LENGTH_LONG).show()
         reload()
     }
 

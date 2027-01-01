@@ -84,23 +84,30 @@ object PlaceStore : JsonStore<Place>(Prefs.KEY_PLACES, Prefs.KEY_PLACES_REV) {
     override fun read(o: JSONObject) = Place.fromJson(o)
     override fun write(item: Place) = item.toJson()
     override fun id(item: Place) = item.id
+
+    /** Borra el lugar. Sus misiones siguen: se quedan con el punto. */
+    fun drop(context: Context, place: Place) {
+        MissionStore.save(context, MissionStore.all(context).map { if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it })
+        HabitStore.save(context, HabitStore.all(context).map { if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it })
+        remove(context, place.id)
+    }
 }
 
-/** Panel para nombrar un lugar nuevo y elegir su tipo. */
+/** Panel para nombrar un lugar nuevo y elegir su tipo, o cambiar los de uno guardado ([old]). */
 object PlaceSheet {
-    fun show(activity: Activity, lat: Double, lon: Double, suggested: String = "", onSaved: (Place) -> Unit) {
+    fun show(activity: Activity, lat: Double, lon: Double, suggested: String = "", old: Place? = null, onSaved: (Place) -> Unit) {
         val kinds = PlaceKind.entries
-        var kind = kinds.first()
-        Ui.sheet(activity, "Nuevo lugar importante", 0.7f, dim = true) { dialog, box ->
+        var kind = old?.kind ?: kinds.first()
+        Ui.sheet(activity, if (old == null) "Nuevo lugar importante" else "Editar lugar", 0.7f, dim = true) { dialog, box ->
             fun gap(top: Int) = LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, top) }
             val name = Ui.field(activity, "Nombre (ej. Casa de Juan)")
-            name.setText(suggested)
+            name.setText(old?.name ?: suggested)
             box.addView(name, gap(0))
             box.addView(Ui.text(activity, "Tipo", 13f, Ui.MUTED), gap(16))
-            box.addView(Ui.chips(activity, kinds.map { Icons.label(activity, it, it.title) }, 0) { kind = kinds[it] }, gap(8))
+            box.addView(Ui.chips(activity, kinds.map { Icons.label(activity, it, it.title) }, kind.ordinal) { kind = kinds[it] }, gap(8))
             box.addView(Ui.wideButton(activity, "Guardar lugar", Ui.PINK, Ui.DARK) {
                 val title = name.text.toString().trim().ifEmpty { kind.title }.take(40)
-                val place = Place(System.currentTimeMillis(), title, lat, lon, kind)
+                val place = Place(old?.id ?: System.currentTimeMillis(), title, lat, lon, kind)
                 if (PlaceStore.put(activity, place)) {
                     dialog.dismiss()
                     onSaved(place)

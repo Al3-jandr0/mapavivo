@@ -12,7 +12,7 @@ object Glyphs {
     /** Se busca el nombre entero; los que terminan en * valen para lo que empieza así. */
     private val map: Map<String, Int> = listOf(
         // Acciones
-        R.drawable.l_play to "empezar|seguir*|verlo sin cambiar nada|probar con el mapa",
+        R.drawable.l_play to "empezar|empezar la historia|para empezar|seguir*|verlo sin cambiar nada|probar con el mapa",
         R.drawable.l_pause to "pausar|en pausa",
         R.drawable.l_flag to "terminar|terminar y guardar|terminás*|misiones|meta|misión cumplida",
         R.drawable.l_save to "guardar|guardar nombre|guardar rutina|guardar una copia|guardar acá|guardar lugar",
@@ -53,7 +53,15 @@ object Glyphs {
         R.drawable.l_ruler to "kilómetros",
         R.drawable.l_gauge to "min por km|en números",
         R.drawable.l_book_open to "cómo se hace*|concentración",
+        R.drawable.l_chart_line to "progreso|semana a semana|por ejercicio",
         // Misiones y ficha
+        R.drawable.l_clapperboard to "historias",
+        R.drawable.l_note to "contratos de la semana",
+        R.drawable.l_trophy to "terminadas",
+        R.drawable.l_x to "abandonar historia",
+        R.drawable.l_rotate_ccw to "volver a poner la misión",
+        R.drawable.l_plus to "anotar hoy",
+        R.drawable.l_user to "mi cuerpo",
         R.drawable.l_list_checks to "todas|una vez",
         R.drawable.l_circle_slash to "sin fecha|sin lugar",
         R.drawable.l_pin to "barrio o ciudad|marcar en el mapa|otro punto|punto marcado|lugares importantes|guardar en mis lugares|nuevo lugar importante",

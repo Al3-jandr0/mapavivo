@@ -12,6 +12,7 @@ import android.text.TextUtils
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -30,16 +31,21 @@ data class Pin(
     val onPlace: Boolean = false,
     val x: Float = 0f,
     val y: Float = 0f,
+    /** El número del lugar o de la misión. */
+    val id: Long = 0,
 ) {
+    /** Para reconocerla al tocarla: una misión en un lugar importante abre la ficha del lugar. */
+    val key get() = (if (priority > 0) "m" else "l") + id
+
     companion object {
         val MISSION_COLOR get() = Skin.now.button
 
         /** Lugares primero, para que las misiones queden dibujadas encima. */
         fun of(places: List<Place>, missions: List<Mission>): List<Pin> =
-            places.map { Pin(it.name, it.kind.glyph, it.kind.color, it.lat, it.lon) } +
+            places.map { Pin(it.name, it.kind.glyph, it.kind.color, it.lat, it.lon, id = it.id) } +
                 missions.mapNotNull { m ->
                     val (lat, lon) = m.spot(places) ?: return@mapNotNull null
-                    Pin(m.title, R.drawable.g_alert, MISSION_COLOR, lat, lon, m.priority, places.any { it.id == m.placeId })
+                    Pin(m.title, R.drawable.g_alert, MISSION_COLOR, lat, lon, m.priority, places.any { it.id == m.placeId }, id = m.id)
                 }
 
         fun of(context: Context): List<Pin> =
@@ -61,6 +67,12 @@ class PinPainter(context: Context) {
     private var stars = 0
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val tipPath = Path()
+    /** Dónde quedó dibujada cada marca la última vez, para saber cuál se toca. */
+    private val spots = mutableListOf<Triple<Pin, Float, Float>>()
+
+    /** La marca que se ve en ese punto de la pantalla, o null. */
+    fun pinAt(x: Float, y: Float): Pin? = spots.asReversed().minByOrNull { (_, px, py) -> hypot(px - x, py - y) }
+        ?.takeIf { (_, px, py) -> hypot(px - x, py - y) < 22f * density }?.first
     private val circlePath = Path()
 
     private val labelStroke = textPaint(10.5f, Paint.Align.CENTER, stroke = true)
@@ -106,6 +118,7 @@ class PinPainter(context: Context) {
         val bottom = 30f * density
         val cx = viewW / 2f
         val cy = viewH / 2f
+        spots.clear()
         for (pin in pins.take(MAX_PINS)) {
             val sx = left + pin.x * scale
             val sy = top + pin.y * scale
@@ -113,6 +126,7 @@ class PinPainter(context: Context) {
             val inside = sx >= side && sx <= viewW - side && sy >= topMargin && sy <= viewH - bottom
             if (inside) {
                 val mission = pin.priority > 0
+                spots += Triple(pin, sx, if (!mission) sy else sy - (if (pin.onPlace) 34f else 23f) * density)
                 // Sobre un lugar importante, la gota se apoya en el punto en vez de taparlo.
                 if (mission) teardrop(canvas, sx, if (pin.onPlace) sy - 11f * density else sy, 13f * density, pin)
                 else blip(canvas, sx, sy, 12f * density, pin, 255)
@@ -132,6 +146,7 @@ class PinPainter(context: Context) {
                 val ty = if (dy != 0f) (cy - side) / abs(dy) else Float.MAX_VALUE
                 val t = min(tx, ty)
                 blip(canvas, cx + dx * t, cy + dy * t, 10f * density, pin, 210)
+                spots += Triple(pin, cx + dx * t, cy + dy * t)
             }
         }
     }

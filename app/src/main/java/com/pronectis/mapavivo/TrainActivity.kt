@@ -36,21 +36,25 @@ class TrainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = Workouts(this)
-        tab = store.sp.getInt(TAB, 0).coerceIn(0, 2)
-        screen = TabScreen(this, listOf("Gimnasio" to R.drawable.l_dumbbell, "Salidas" to R.drawable.l_run, "Historial" to R.drawable.l_history)) {
+        tab = store.sp.getInt(TAB, 0).coerceIn(0, 3)
+        screen = TabScreen(this, listOf("Gimnasio" to R.drawable.l_dumbbell, "Salidas" to R.drawable.l_run, "Progreso" to R.drawable.l_chart_line, "Historial" to R.drawable.l_history)) {
             tab = it
             store.sp.edit().putInt(TAB, it).apply()
             paint()
         }
     }
 
-    override fun onResume() { super.onResume(); paint() }
+    override fun onResume() {
+        super.onResume()
+        Campaign.sync(this).forEach(::toast)
+        paint()
+    }
 
     private fun paint() {
         kg = Player(this).kg
         screen.start(tab)
         box.addView(TrainCalendar(this, store).view(month, { month = it; paint() }, ::openDay))
-        when (tab) { GYM -> paintGym(); OUT -> paintOut(); else -> paintHistory() }
+        when (tab) { GYM -> paintGym(); OUT -> paintOut(); PROGRESS -> ProgressTab(this, store, { startActivity(Intent(this, RunActivity::class.java).putExtra(RunActivity.EXTRA_ID, it.id)) }, ::openDay).paint(box); else -> paintHistory() }
     }
 
     /** Lo que se hizo un día del calendario. */
@@ -113,7 +117,7 @@ class TrainActivity : Activity() {
             isFocusable = true
             setOnClickListener {
                 GymSheets.number(this@TrainActivity, "Peso en kg", Kcal.USUAL, Profile.WEIGHT, decimals = true) { value ->
-                    Player(context).run { profile = profile.copy(kg = value) }
+                    Body(context).put(Size.PESO, value)
                     paint()
                 }
             }
@@ -258,9 +262,10 @@ class TrainActivity : Activity() {
         private const val LAST_GOAL = "ultima_meta"
         private const val ASKED_NOTES = "aviso_pedido"
         private const val REQ_START = 11
-        private const val TAB = "solapa_21"
+        private const val TAB = "solapa_23"
         private const val GYM = 0
         private const val OUT = 1
+        private const val PROGRESS = 2
         private const val SHORT = 10
         fun day(id: Long): String {
             val date = Instant.ofEpochMilli(id).atZone(ZoneId.systemDefault()).toLocalDate()
