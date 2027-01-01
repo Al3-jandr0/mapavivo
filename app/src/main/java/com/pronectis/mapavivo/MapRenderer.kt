@@ -13,6 +13,8 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.module.http.HttpRequestUtil
 import org.maplibre.android.snapshotter.MapSnapshot
@@ -112,6 +114,10 @@ object MapRenderer {
     }
 
     /** Estilo del mundo con sus texturas ya cargadas, para un mapa interactivo. */
+    /** Mapa interactivo; mientras carga se ve del color del suelo y no en blanco. */
+    fun view(context: Context, world: World) =
+        MapView(context, MapLibreMapOptions.createFromAttributes(context).foregroundLoadColor(Look.of(context, world).color(Tint.GROUND)))
+
     fun styleFor(context: Context, world: World): Style.Builder {
         val json = Look.of(context, world).styleJson(context)
         return textures(context).entries.fold(Style.Builder().fromJson(json)) { style, (id, bitmap) -> style.withImage(id, bitmap) }

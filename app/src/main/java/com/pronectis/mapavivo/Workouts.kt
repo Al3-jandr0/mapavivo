@@ -14,10 +14,10 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /** Formas de salir. [maxSpeed], en metros por segundo: más rápido que eso es un error del GPS. */
-enum class RunKind(val title: String, val doing: String, val maxSpeed: Float) {
-    CORRER("Correr", "CORRIENDO", 11f),
-    CAMINAR("Caminar", "CAMINANDO", 5f),
-    BICI("Bici", "EN BICI", 25f),
+enum class RunKind(val title: String, val doing: String, val maxSpeed: Float, val glyph: Int) {
+    CORRER("Correr", "CORRIENDO", 11f, R.drawable.l_run),
+    CAMINAR("Caminar", "CAMINANDO", 5f, R.drawable.l_walk),
+    BICI("Bici", "EN BICI", 25f, R.drawable.l_bike),
 }
 
 /** Una salida terminada. El recorrido va aparte, en [track], porque ocupa mucho más. [splits]: segundos de cada kilómetro entero. */

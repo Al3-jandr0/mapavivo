@@ -58,9 +58,14 @@ class RunActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         MapRenderer.ensureInit(this)
-        mapView = MapView(this)
+        mapView = MapRenderer.view(this, prefs.world)
         mapView.defaultFocusHighlightEnabled = false
         mapView.onCreate(savedInstanceState)
+        val opened = android.os.SystemClock.elapsedRealtime()
+        fun log(what: String) = android.util.Log.i("MapaVivo", "salida: $what ${android.os.SystemClock.elapsedRealtime() - opened} ms")
+        mapView.addOnDidFinishLoadingStyleListener { log("estilo") }
+        mapView.addOnDidFinishLoadingMapListener { log("mapa") }
+        mapView.addOnDidFailLoadingMapListener { log("error $it") }
         overlay = MapOverlay(this)
         val root = FrameLayout(this)
         root.setBackgroundColor(Look.of(this, prefs.world).color(Tint.GROUND))
@@ -173,7 +178,7 @@ class RunActivity : Activity() {
             addView(MiniUi.row(context).apply {
                 setBackgroundColor(MiniUi.NAVY)
                 setPadding(dp(14), dp(12), dp(14), dp(12))
-                addView(MiniUi.square(context, R.drawable.l_run, 44), LinearLayout.LayoutParams(dp(44), dp(44)))
+                addView(MiniUi.square(context, run.kind.glyph, 44), LinearLayout.LayoutParams(dp(44), dp(44)))
                 addView(MiniUi.column(context).apply {
                     state = MiniUi.label(context, "")
                     addView(state)
@@ -254,7 +259,7 @@ class RunActivity : Activity() {
         panel.removeAllViews()
         val reached = run.goal > 0 && run.meters >= run.goal
         panel.addView(MiniUi.label(this, run.kind.title + if (run.goal > 0) ", meta ${Fmt.goal(run.goal)}" else ""))
-        panel.addView(MiniUi.title(this, if (fresh && (reached || run.goal == 0)) "MISIÓN CUMPLIDA" else if (reached) "META CUMPLIDA" else if (run.goal > 0) "NO LLEGASTE A LA META" else "SALIDA", 38f))
+        panel.addView(MiniUi.title(this, if (fresh && (reached || run.goal == 0)) "MISIÓN CUMPLIDA" else if (reached) "META CUMPLIDA" else if (fresh) "SALIDA TERMINADA" else "SALIDA", 38f))
         panel.addView(LinearLayout(this).apply {
             addView(MiniUi.stat(context, Fmt.km(run.meters.toDouble()), "kilómetros"), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(MiniUi.stat(context, Fmt.time(run.seconds), "tiempo"), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))

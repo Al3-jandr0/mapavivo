@@ -37,18 +37,23 @@ class LiveRun(val id: Long, val kind: RunKind, val goal: Int) {
     val marks = mutableListOf<Long>()
     var banked = 0L
     private var since: Long? = null
+    /** Recuperada de una app cerrada a la fuerza mientras estaba en marcha. */
+    var cut = false
+        private set
     val paused get() = since == null
 
     fun elapsedMs() = banked + (since?.let { SystemClock.elapsedRealtime() - it } ?: 0)
     fun seconds() = (elapsedMs() / 1000).toInt()
 
     fun go() {
+        cut = false
         if (since != null) return
         since = SystemClock.elapsedRealtime()
         last = null
     }
 
     fun pause() {
+        cut = false
         banked = elapsedMs()
         since = null
         last = null
@@ -100,7 +105,7 @@ class LiveRun(val id: Long, val kind: RunKind, val goal: Int) {
 
     fun finish() = Run(id, kind, seconds(), meters.toInt(), goal, marks.mapIndexed { i, at -> ((at - (marks.getOrNull(i - 1) ?: 0)) / 1000).toInt() })
 
-    fun toJson(): String = JSONObject().put("id", id).put("k", kind.name).put("g", goal).put("m", meters).put("ms", elapsedMs())
+    fun toJson(): String = JSONObject().put("id", id).put("k", kind.name).put("g", goal).put("m", meters).put("ms", elapsedMs()).put("on", !paused || cut)
         .put("marks", JSONArray(marks)).put("t", Track.encode(parts)).toString()
 
     companion object {
@@ -112,6 +117,7 @@ class LiveRun(val id: Long, val kind: RunKind, val goal: Int) {
             LiveRun(o.getLong("id"), RunKind.valueOf(o.getString("k")), o.getInt("g")).apply {
                 meters = o.getDouble("m")
                 banked = o.getLong("ms")
+                cut = o.optBoolean("on")
                 o.getJSONArray("marks").let { a -> for (i in 0 until a.length()) marks += a.getLong(i) }
                 Track.decode(o.getString("t")).forEach { parts += it.toMutableList() }
             }
@@ -209,7 +215,11 @@ class TrackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val run = Tracker.current(this)
-        if (intent?.action == TOGGLE && run != null) {
+        // Sin intent, es Android que vuelve a prender el servicio después de cerrar la app: si estaba en marcha, sigue.
+        if (intent == null && run?.cut == true) {
+            run.go()
+            Tracker.changed()
+        } else if (intent?.action == TOGGLE && run != null) {
             if (run.paused) run.go() else run.pause()
             Tracker.store(this)
             Tracker.changed()
@@ -248,7 +258,7 @@ class TrackService : Service() {
     private fun notification(run: LiveRun?): Notification {
         val open = PendingIntent.getActivity(this, 1, Intent(this, RunActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val toggle = PendingIntent.getForegroundService(this, 2, Intent(this, TrackService::class.java).setAction(TOGGLE), PendingIntent.FLAG_IMMUTABLE)
-        val builder = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.l_run).setColor(Ui.PINK).setContentIntent(open)
+        val builder = Notification.Builder(this, CHANNEL).setSmallIcon(run?.kind?.glyph ?: R.drawable.l_run).setColor(Ui.PINK).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_WORKOUT)
         if (run == null) return builder.setContentTitle("Entrenamiento").build()
         val goal = if (run.goal > 0) " de ${Fmt.goal(run.goal)}" else ""
