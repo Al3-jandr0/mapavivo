@@ -29,6 +29,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
         edit.putLong(Prefs.KEY_PLACES_REV, now).putLong(Prefs.KEY_MISSIONS_REV, now).putLong(Prefs.KEY_TWEAKS_REV, now).apply()
         // Las copias de antes de la 0.12 no traen entrenamientos: en ese caso quedan los que hay.
         training?.let { Workouts(context).restore(it) }
+        AppIcons.migrate(context)
     }
 
     private enum class Kind { FLAG, NUMBER, TEXT, SET }
@@ -45,9 +46,9 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_WALL_BUS, Prefs.KEY_ICONS_LIST -> Kind.FLAG
             Prefs.KEY_ZOOM, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> Kind.NUMBER
             Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS, Prefs.KEY_SIDE_APPS,
-            Prefs.KEY_APP_ICONS, Prefs.KEY_ICON_STYLE, Prefs.KEY_ICON_BACK, Prefs.KEY_ICON_INK, Prefs.KEY_CLOCK_STYLE -> Kind.TEXT
+            Prefs.KEY_APP_ICONS, Prefs.KEY_ICON_STYLE, Prefs.KEY_ICON_BACK, Prefs.KEY_ICON_INK, Prefs.KEY_CYCLE, Prefs.KEY_CLOCK_STYLE -> Kind.TEXT
             Prefs.KEY_SHOPS_OFF -> Kind.SET
-            else -> if (World.entries.any { key == Prefs.KEY_TWEAKS + it.file }) Kind.TEXT else null
+            else -> if (World.entries.any { key == Prefs.KEY_TWEAKS + it.file || key == Prefs.KEY_ICON_BACK + "_" + it.file || key == Prefs.KEY_ICON_INK + "_" + it.file }) Kind.TEXT else null
         }
 
         fun export(context: Context): String {

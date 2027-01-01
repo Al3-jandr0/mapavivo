@@ -6,5 +6,6 @@ class MapaVivoApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        AppIcons.migrate(this)
     }
 }

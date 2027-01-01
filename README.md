@@ -2,7 +2,7 @@
 
 Fondo de pantalla animado para Android que muestra tu zona con los estilos de mapa
 "de videojuego" de [Waypoint](https://github.com/the-geeky-couldron/waypoint) (27 mundos)
-y cuatro paletas propias inspiradas en GTA VI: *Leonida: Misiones*, *Vice: Atardecer*, *Vice: Neón* y *Leonida: Playa*.
+y cuatro paletas propias inspiradas en GTA VI: *Leonida: Día*, *Vice: Atardecer*, *Vice: Neón* y *Leonida: Playa*.
 
 ## Cómo funciona
 
@@ -113,6 +113,7 @@ No sirve para publicar en Play Store.
 | `GymActivity.kt` | Hacer una rutina, con el descanso contado |
 | `Workouts.kt` | Datos de entrenamiento, recorridos y formatos de números |
 | `MiniUi.kt` | Aspecto común de las miniapps |
+| `DayCycle.kt` | Paletas según la hora del día |
 | `ShopSheet.kt` | Ficha de un negocio en un mapa interactivo |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
 | `Worlds.kt` | Los 32 mundos, con sus colores |

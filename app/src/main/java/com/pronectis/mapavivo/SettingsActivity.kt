@@ -136,7 +136,7 @@ class SettingsActivity : Activity() {
         parent.addView(Ui.roundButton(this, R.drawable.ic_menu, "Ajustes") { showSettings() }, circle(Gravity.TOP or Gravity.START))
         parent.addView(Ui.roundButton(this, R.drawable.ic_shuffle, "Estilo al azar") {
             setWorld(World.entries.filter { it.isGta6 && it != prefs.world }.random())
-            toast(prefs.world.title)
+            if (!DayCycle.load(this).on) toast(prefs.world.title)
         }, circle(Gravity.TOP or Gravity.END))
 
         val apply = Ui.text(this, "Usar como fondo", 16f, Ui.DARK, bold = true).apply {
@@ -285,7 +285,13 @@ class SettingsActivity : Activity() {
         .target(target).zoom(prefs.zoom.toDouble()).tilt(prefs.tilt).bearing(0.0).build()
 
     private fun setWorld(world: World) {
+        DayCycle.picked(this, world)?.let { toast("${world.title}: queda para $it") }
         prefs.world = world
+        showWorld()
+    }
+
+    private fun showWorld() {
+        val world = prefs.world
         map?.setStyle(MapRenderer.styleFor(this, world))
         goEdgeToEdge()
         refreshOverlay()
@@ -565,6 +571,8 @@ class SettingsActivity : Activity() {
                 dialog.dismiss()
                 StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show()
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            box.addView(Ui.wideButton(this, "Cambiar según la hora", Ui.FIELD, Color.WHITE) { dialog.dismiss(); DayCycleSheet.show(this, ::showWorld) },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
             val thumbs = mutableListOf<Pair<World, WorldThumb>>()
             fun section(title: String, worlds: List<World>) {
               box.addView(Ui.text(this, title, 13f, Ui.MUTED).apply { setPadding(0, dp(14), 0, dp(8)) })
@@ -626,6 +634,8 @@ class SettingsActivity : Activity() {
                 dialog.dismiss()
                 StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show()
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(20) })
+            box.addView(Ui.wideButton(this, "Paletas según la hora", Ui.FIELD, Color.WHITE) { dialog.dismiss(); DayCycleSheet.show(this, ::showWorld) },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
             box.addView(Ui.wideButton(this, "Negocios en el mapa", Ui.FIELD, Color.WHITE) {
                 dialog.dismiss()
                 showShopGroups()
@@ -936,7 +946,11 @@ class SettingsActivity : Activity() {
         }
     }
 
-    override fun onStart() { super.onStart(); mapView.onStart() }
+    override fun onStart() {
+        super.onStart()
+        mapView.onStart()
+        if (DayCycle.apply(this)) showWorld()
+    }
     override fun onResume() {
         super.onResume()
         mapView.onResume()

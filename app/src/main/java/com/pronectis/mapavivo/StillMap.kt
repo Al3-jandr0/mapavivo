@@ -102,6 +102,7 @@ class StillMap(
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_USER_PRESENT)
         })
+        DayCycle.apply(context)
         entryStart = SystemClock.uptimeMillis()
         pingStart = entryStart + ENTRY_MS
         handler.postDelayed(ping, ENTRY_MS)
@@ -275,7 +276,10 @@ class StillMap(
 
     /** El sistema avisa cada minuto, si se cambia la hora y al desbloquear. */
     private val clockChanges = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) { if (prefs.clock) draw() }
+        override fun onReceive(context: Context, intent: Intent) {
+            DayCycle.apply(context) // Si cambia, vuelve a dibujar solo por el aviso de los ajustes.
+            if (prefs.clock) draw()
+        }
     }
 
     /** Onda de radar sobre tu posición, cada tantos segundos. */

@@ -228,9 +228,9 @@ class HomeActivity : Activity() {
 
     // Referencia fuerte: los ajustes solo guardan una débil.
     private val settingsChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) styleChanged = true
+        if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) { styleChanged = true; if (started) handler.post(restyle) }
         if (key == Prefs.KEY_SIDE_APPS) showSide()
-        if (key == Prefs.KEY_APP_ICONS || key == Prefs.KEY_ICON_STYLE || key == Prefs.KEY_ICON_BACK || key == Prefs.KEY_ICON_INK || key == Prefs.KEY_ICONS_LIST) showIcons()
+        if (key == Prefs.KEY_APP_ICONS || key == Prefs.KEY_ICON_STYLE || key?.startsWith(Prefs.KEY_ICON_BACK) == true || key?.startsWith(Prefs.KEY_ICON_INK) == true || key == Prefs.KEY_ICONS_LIST) showIcons()
     }
 
     // --- Apps ---
@@ -336,7 +336,7 @@ class HomeActivity : Activity() {
             isChecked = prefs.iconsInList
             setOnCheckedChangeListener { _, on -> prefs.iconsInList = on }
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
-        box.addView(Ui.text(this, "Para cambiar uno solo, mantené apretada la app y tocá \"Ícono\".", 13f, Ui.MUTED))
+        box.addView(Ui.text(this, "Los colores son solo para la paleta ${prefs.world.title}. Para cambiar un ícono solo, mantené apretada la app y tocá \"Ícono\".", 13f, Ui.MUTED))
     }
 
     /** Colores y dibujo para una app. Cada toque se aplica en el momento. */
@@ -594,7 +594,18 @@ class HomeActivity : Activity() {
 
     /** El sistema avisa cada minuto y si se cambia la hora. */
     private val clockTick = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = hud.invalidate()
+        override fun onReceive(context: Context, intent: Intent) { DayCycle.apply(context); hud.invalidate() }
+    }
+    private var started = false
+    /** Cambió la paleta: mapa, barras, reloj e íconos. También pasa con el inicio a la vista, al cambiar de momento del día. */
+    private val restyle = Runnable {
+        if (!styleChanged) return@Runnable
+        styleChanged = false
+        map?.setStyle(MapRenderer.styleFor(this, prefs.world))
+        root.setBackgroundColor(look().color(Tint.GROUND))
+        paintBars()
+        showIcons()
+        refresh()
     }
     private val steady = Runnable { HomeGuard.steady(this) }
     /** Con una salida en curso, la tarjeta cuenta los segundos. */
@@ -619,13 +630,9 @@ class HomeActivity : Activity() {
     override fun onStart() {
         super.onStart()
         mapView?.onStart()
-        if (styleChanged) {
-            styleChanged = false
-            map?.setStyle(MapRenderer.styleFor(this, prefs.world))
-            root.setBackgroundColor(look().color(Tint.GROUND))
-            paintBars()
-            showIcons()
-        }
+        started = true
+        DayCycle.apply(this)
+        restyle.run()
         refresh()
         if (following) map?.moveCamera(CameraUpdateFactory.newCameraPosition(camera()))
         registerReceiver(clockTick, IntentFilter(Intent.ACTION_TIME_TICK).apply {
@@ -646,6 +653,7 @@ class HomeActivity : Activity() {
     override fun onPause() { mapView?.onPause(); super.onPause() }
 
     override fun onStop() {
+        started = false
         handler.removeCallbacks(steady)
         handler.removeCallbacks(runTick)
         HomeGuard.steady(this) // Llegó a irse por las buenas.
