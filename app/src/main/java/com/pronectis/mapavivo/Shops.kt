@@ -21,7 +21,7 @@ class ShopKind(val glyph: Int, types: String) {
     var imageId = ""
         private set
 
-    fun color(world: World) = if (world == World.LEONIDA_NOCHE) night else day
+    fun color(world: World) = Skin.tone(world, day, night)
 
     internal fun join(group: ShopGroup, index: Int) {
         day = group.color

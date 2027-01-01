@@ -20,7 +20,7 @@ enum class Tint(val title: String, val original: (World) -> Int) {
 /** Capas que se pueden mostrar u ocultar. [original] dice si el estilo las trae a la vista. */
 enum class Part(val title: String, val original: (World) -> Boolean) {
     BUILDINGS("Edificios", { true }),
-    BUILDINGS_3D("Edificios en 3D", { it.isGta6 || it in World.BUILT_IN_3D }),
+    BUILDINGS_3D("Edificios en 3D", { true }),
     ROADS("Calles", { true }),
     STREET_NAMES("Nombres de calles", { it != World.LEONIDA_MISIONES && it != World.LEONIDA_NOCHE }),
     ZONE_NAMES("Nombres de zonas y agua", { true }),
@@ -94,6 +94,8 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
                     else -> show(layer, shows(Part.ZONE_NAMES))
                 }
             }
+            // El dibujo de tinta de las plantas ensucia los volúmenes.
+            id == "atlas-building-ink" && shows(Part.BUILDINGS_3D) -> show(layer, false)
             id == "building" || id.startsWith("atlas-building") -> {
                 changed(Tint.BUILDING)?.let {
                     if (type == "fill") { paint.put("fill-color", it); paint.remove("fill-outline-color") }
@@ -141,7 +143,7 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
     private fun extrusion() = JSONObject(
         """
         {"id":"buildings-3d","type":"fill-extrusion","source":"openmaptiles","source-layer":"building","minzoom":13,
-         "paint":{"fill-extrusion-color":"${css(color(Tint.BUILDING))}","fill-extrusion-opacity":0.94,
+         "paint":{"fill-extrusion-color":"${css(if (tweaks.has(Tint.BUILDING.name)) color(Tint.BUILDING) else Skin.building(world))}","fill-extrusion-opacity":0.94,
           "fill-extrusion-height":["interpolate",["linear"],["zoom"],13.5,0,15,["*",$buildingHeight,["coalesce",["get","render_height"],6]]],
           "fill-extrusion-base":["interpolate",["linear"],["zoom"],13.5,0,15,["*",$buildingHeight,["coalesce",["get","render_min_height"],0]]]}}
         """,

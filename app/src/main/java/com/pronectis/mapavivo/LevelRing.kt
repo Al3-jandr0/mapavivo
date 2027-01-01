@@ -15,7 +15,7 @@ class LevelRing(context: Context, glyph: Int, private val part: Float, private v
         val thick = side * 0.1f
         val edge = thick / 2 + side * 0.03f
         pen.strokeWidth = thick
-        pen.color = 0xFF565B8E.toInt()
+        pen.color = Skin.now.track
         canvas.drawArc(edge, edge, side - edge, side - edge, 0f, 360f, false, pen)
         val sweep = 360 * part.coerceIn(0f, 1f)
         pen.color = color

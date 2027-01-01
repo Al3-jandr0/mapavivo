@@ -45,7 +45,7 @@ class BodyView(context: Context, private val sets: Map<Muscle, Float>, private v
     private companion object {
         const val W = 190f
         const val H = 194f
-        val IDLE = 0xFF474D82.toInt()
+        val IDLE get() = Skin.now.idle
         private val mirror = Matrix().apply { setScale(-1f, 1f, 50f, 0f) }
 
         /** Lee "M x y", "L x y", "C x1 y1 x2 y2 x y" y "Z". Está dibujado medio cuerpo: el otro lado es su espejo. */

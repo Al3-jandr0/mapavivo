@@ -33,12 +33,12 @@ import kotlin.math.roundToInt
 
 /** Piezas visuales compartidas: botones flotantes, paneles inferiores y miniaturas. */
 object Ui {
-    val LIGHT = 0xFFF8F8F8.toInt()
-    val DARK = 0xFF17181C.toInt()
-    val SHEET = 0xFF1B1C22.toInt()
-    val FIELD = 0xFF2A2C34.toInt()
-    val MUTED = 0xFFB3B6C0.toInt()
-    val PINK = 0xFFFF7EB6.toInt()
+    val LIGHT get() = Skin.now.light
+    val DARK get() = Skin.now.dark
+    val SHEET get() = Skin.now.sheet
+    val FIELD get() = Skin.now.sheetField
+    val MUTED get() = Skin.now.muted
+    val PINK get() = Skin.now.button
 
     const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -56,7 +56,10 @@ object Ui {
         setImageResource(icon)
         contentDescription = label
         tooltipText = label
-        background = pressable(LIGHT, dp(context, 32).toFloat())
+        Skin.bind(this) {
+            it.background = pressable(LIGHT, dp(it.context, 32).toFloat())
+            it.setColorFilter(DARK)
+        }
         elevation = dp(context, 6).toFloat()
         setOnClickListener { action() }
     }
@@ -124,7 +127,7 @@ object Ui {
     fun slider(context: Context, label: String, from: Float, to: Float, value: Float, change: (Float) -> Unit) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         addView(iconText(context, label, 14f, MUTED))
-        addView(SeekBar(context).apply {
+        addView(SeekBar(context).skin().apply {
             contentDescription = label
             max = 200
             progress = ((value - from) / (to - from) * max).roundToInt()
@@ -166,6 +169,10 @@ object Ui {
             setOnClickListener { action() }
         }
 
+    /** Un [wideButton] que sigue a la paleta aunque cambie con él a la vista: el principal y el común. */
+    fun main(view: TextView) { Skin.bind(view) { it.background = pressable(PINK, dp(it.context, 25).toFloat()); it.setTextColor(DARK) } }
+    fun quiet(view: TextView) { Skin.bind(view) { it.background = pressable(FIELD, dp(it.context, 25).toFloat()) } }
+
     /**
      * Panel que sube desde abajo. Con [dim] en false, el mapa se sigue viendo sin oscurecer
      * (sirve para elegir el estilo y ver el cambio en el momento). [head] reemplaza al título.
@@ -187,11 +194,13 @@ object Ui {
         val radius = dp(activity, 26).toFloat()
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(SHEET)
-                cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+            Skin.bind(this) {
+                it.background = GradientDrawable().apply {
+                    setColor(SHEET)
+                    cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+                }
             }
-            addView(View(activity).apply { background = rounded(0xFF50535E.toInt(), radius) },
+            addView(Skin.bind(View(activity)) { it.background = rounded(Skin.now.edge, radius) },
                 LinearLayout.LayoutParams(dp(activity, 40), dp(activity, 4)).apply {
                     gravity = Gravity.CENTER_HORIZONTAL
                     topMargin = dp(activity, 10)

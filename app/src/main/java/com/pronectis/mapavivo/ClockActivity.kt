@@ -124,7 +124,7 @@ class ClockActivity : Activity() {
             val detail = if (alarm.snoozed > 0) "Pospuesta hasta las ${Say.hour(context, alarm.snoozed)}" else alarm.repeat()
             addView(Ui.text(context, listOf(alarm.name, detail).filter { it.isNotEmpty() }.joinToString(" · "), 14f, if (alarm.on) MiniUi.SUB else MiniUi.LILAC))
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        addView(Switch(context).apply {
+        addView(Switch(context).skin().apply {
             isChecked = alarm.on || alarm.snoozed > 0
             contentDescription = "Alarma de las $hour"
             minWidth = dp(56)
@@ -224,7 +224,7 @@ class ClockActivity : Activity() {
             sheet.addView(Ui.iconText(this, "Posponer", 13f, Ui.MUTED, bold = true), gap(14))
             val rests = (listOf(5, 10, 15, 20) + now.snooze).distinct().sorted()
             sheet.addView(Ui.chips(this, rests.map { "$it min" }, rests.indexOf(now.snooze)) { now = now.copy(snooze = rests[it]) }, gap(8))
-            sheet.addView(Switch(this).apply {
+            sheet.addView(Switch(this).skin().apply {
                 text = "Vibrar"
                 Ui.lead(this, text)
                 textSize = 16f

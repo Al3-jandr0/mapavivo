@@ -54,6 +54,11 @@ class Prefs(context: Context) {
         get() = ShopReach.entries.firstOrNull { it.name == sp.getString(KEY_SHOP_REACH, null) } ?: ShopReach.NORMAL
         set(v) = sp.edit().putString(KEY_SHOP_REACH, v.name).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
 
+    /** Buscar en internet el horario, el teléfono y lo demás del negocio que se toca. */
+    var shopInfo: Boolean
+        get() = sp.getBoolean(KEY_SHOP_INFO, true)
+        set(v) = sp.edit().putBoolean(KEY_SHOP_INFO, v).apply()
+
     /** Paradas de colectivo en el fondo. En la app se ven igual. */
     var wallBusStops: Boolean
         get() = sp.getBoolean(KEY_WALL_BUS, true)
@@ -175,6 +180,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean(KEY_ICONS_LIST, v).apply()
 
     companion object {
+        const val KEY_SHOP_INFO = "negocio_datos"
         const val KEY_WORLD = "world"
         const val KEY_ZOOM = "zoom"
         const val KEY_TILT = "tilt3d"

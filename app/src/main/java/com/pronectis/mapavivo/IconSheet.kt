@@ -20,7 +20,7 @@ object IconSheet {
         orientation = LinearLayout.VERTICAL
         addView(Ui.text(context, name, 13f, Ui.MUTED, bold = true))
         val row = LinearLayout(context)
-        fun ring(on: Boolean) = if (on) Color.WHITE else 0xFF50535E.toInt()
+        fun ring(on: Boolean) = if (on) Color.WHITE else Skin.now.edge
         row.addView(Ui.text(context, "Auto", 13f, bold = true).apply {
             gravity = Gravity.CENTER
             contentDescription = "$name automático"
@@ -95,7 +95,7 @@ object IconSheet {
             box.addView(sample, LinearLayout.LayoutParams(Ui.MATCH, dp(38)).apply { bottomMargin = dp(14) })
             paint()
             box.addView(content, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-            box.addView(Switch(activity).apply {
+            box.addView(Switch(activity).skin().apply {
                 text = "También en la lista de todas las apps"
                 Ui.lead(this, text)
                 textSize = 16f

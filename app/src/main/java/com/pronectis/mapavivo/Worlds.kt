@@ -48,7 +48,7 @@ enum class World(
     val isGta6 get() = this <= LEONIDA
 
     companion object {
-        /** Estilos de Waypoint que ya traían edificios en 3D. */
+        /** Estilos de Waypoint que ya traían edificios en 3D: su color ya se ve bien en volumen. */
         val BUILT_IN_3D get() = setOf(NIGHT_CITY, FAR_CRY, PIXEL, SPIDER)
 
         fun fromFile(file: String?): World = entries.firstOrNull { it.file == file } ?: LEONIDA_MISIONES

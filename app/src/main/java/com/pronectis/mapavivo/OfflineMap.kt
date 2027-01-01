@@ -134,7 +134,7 @@ object OfflineMap {
     private const val MAX_TILES = 2_900
     private const val MAX_BYTES = 48_000_000L
     private const val PARALLEL = 4
-    private const val AGENT = "MapaVivo (Android)"
+    const val AGENT = "MapaVivo (Android)"
     /** Con conexión, lo guardado hace más de esto se vuelve a pedir. */
     private const val FRESH_MS = 30L * 24 * 60 * 60 * 1000
 
@@ -359,7 +359,7 @@ object OfflineSheet {
                     val sizes = listOf(5, 10, 25)
                     body.addView(Ui.chips(activity, sizes.map { "$it km" }, sizes.indexOf(km)) { km = sizes[it] }, gap(8))
                     val own = PlaceStore.all(activity)
-                    if (own.isNotEmpty()) body.addView(Switch(activity).apply {
+                    if (own.isNotEmpty()) body.addView(Switch(activity).skin().apply {
                         text = "También cerca de tus lugares"
                         Ui.lead(this, text)
                         textSize = 16f

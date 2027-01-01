@@ -25,6 +25,7 @@ object Glyphs {
         R.drawable.l_pencil to "editar*|mis datos|nombre|nombre o apodo|una frase tuya|nombre (opcional)|personalizar*",
         R.drawable.l_repeat to "otro|por semana|rutinas|repetir",
         R.drawable.l_copy to "copiar",
+        R.drawable.l_clock to "buscar horario y teléfono",
         R.drawable.l_chevron_down to "ver más|ver todo*",
         R.drawable.l_bulb to "ver sugeridas|sugeridas|sugerirme uno|entrenamiento sugerido",
         R.drawable.l_bell to "posponer*|probá de otra forma|nueva alarma|editar alarma",

@@ -13,7 +13,7 @@ object ClockSheet {
     /** [switch]: si se puede apagar; en la pantalla de inicio siempre está. [changed] corre con cada cambio, para verlo en vivo. */
     fun show(activity: Activity, switch: Boolean, changed: () -> Unit): Dialog = Ui.sheet(activity, "Reloj del inicio", if (switch) 0.68f else 0.5f, dim = false) { _, box ->
         val prefs = Prefs(activity)
-        fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(activity).apply {
+        fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(activity).skin().apply {
             text = label
             Ui.lead(this, text)
             textSize = 16f
@@ -24,7 +24,7 @@ object ClockSheet {
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         fun slider(label: String, from: Float, to: Float, value: Float, change: (Float) -> Unit) {
             box.addView(Ui.text(activity, label, 16f).apply { setPadding(0, Ui.dp(activity, 8), 0, 0) })
-            box.addView(SeekBar(activity).apply {
+            box.addView(SeekBar(activity).skin().apply {
                 contentDescription = label
                 max = 100
                 progress = ((value - from) / (to - from) * 100).roundToInt()

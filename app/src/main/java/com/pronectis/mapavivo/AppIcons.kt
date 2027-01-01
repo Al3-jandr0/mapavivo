@@ -118,7 +118,7 @@ enum class IconTone(val title: String, private val group: ShopGroup?, private va
     AUTOS("12", ShopGroup.AUTOS),
     ;
 
-    fun color(world: World): Int = group?.let { if (world == World.LEONIDA_NOCHE) it.nightColor else it.color } ?: fixed
+    fun color(world: World): Int = group?.let { Skin.tone(world, it.color, it.nightColor) } ?: if (this == AZUL) Skin.now.base else fixed
 
     companion object { fun of(name: String?) = entries.firstOrNull { it.name == name } }
 }
@@ -258,7 +258,7 @@ class AppIcons(private val context: Context) {
     fun sample(kind: AppKind, tone: IconTone?, ink: IconTone?): Drawable =
         disc(tone, ink, kind.tone) { canvas, front, full -> icons.glyph(canvas, kind.glyph, front, full / 2f, full / 2f, full * 0.56f) }
 
-    private fun swatch(tone: ShopGroup): Int = if (prefs.world == World.LEONIDA_NOCHE) tone.nightColor else tone.color
+    private fun swatch(tone: ShopGroup): Int = Skin.tone(prefs.world, tone.color, tone.nightColor)
 
     private fun contrast(a: Int, b: Int): Float {
         val (x, y) = Color.luminance(a) + 0.05f to Color.luminance(b) + 0.05f
@@ -276,7 +276,7 @@ class AppIcons(private val context: Context) {
         val ground = (back ?: prefs.iconBack)?.color(prefs.world) ?: when {
             prefs.iconStyle == IconStyle.COLORES -> swatch(usual)
             prefs.iconStyle == IconStyle.ACENTO -> look.color(Tint.ME)
-            else -> if (dark) Color.WHITE else NAVY
+            else -> if (dark) Skin.now.disc else Skin.now.base
         }
         val front = inkOn(ground, ink)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -334,7 +334,7 @@ class AppIcons(private val context: Context) {
 
         private const val DRAWER = "cajon"
         private const val SIZE_DP = 48f
-        private val NAVY = 0xFF1B1E3C.toInt()
+        private val NAVY get() = Skin.now.base
         private val SPARE = listOf(ShopGroup.DEPORTE, ShopGroup.BELLEZA, ShopGroup.COMIDA, ShopGroup.HOTELES, ShopGroup.CAFES, ShopGroup.KIOSCOS, ShopGroup.PLATA)
     }
 }

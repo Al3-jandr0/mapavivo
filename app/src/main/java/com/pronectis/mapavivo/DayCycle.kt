@@ -117,7 +117,7 @@ object DayCycleSheet {
                     }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
                 }
             }
-            box.addView(Switch(activity).apply {
+            box.addView(Switch(activity).skin().apply {
                 text = "Cambiar la paleta sola"
                 Ui.lead(this, text)
                 textSize = 16f

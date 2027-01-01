@@ -32,7 +32,7 @@ data class Pin(
     val y: Float = 0f,
 ) {
     companion object {
-        val MISSION_COLOR = 0xFFFF7EB6.toInt()
+        val MISSION_COLOR get() = Skin.now.button
 
         /** Lugares primero, para que las misiones queden dibujadas encima. */
         fun of(places: List<Place>, missions: List<Mission>): List<Pin> =
@@ -66,7 +66,7 @@ class PinPainter(context: Context) {
     private val labelStroke = textPaint(10.5f, Paint.Align.CENTER, stroke = true)
     private val labelFill = textPaint(10.5f, Paint.Align.CENTER, stroke = false)
     private val heartsStroke = textPaint(10f, Paint.Align.CENTER, stroke = true)
-    private val heartsFill = textPaint(10f, Paint.Align.CENTER, stroke = false).apply { color = HEART }
+    private val heartsFill = textPaint(10f, Paint.Align.CENTER, stroke = false)
 
     private val creditStroke = textPaint(8.5f, Paint.Align.LEFT, stroke = true).apply {
         strokeWidth = 2f * density
@@ -77,7 +77,7 @@ class PinPainter(context: Context) {
     private val cardSmall = textPaint(11f, Paint.Align.LEFT, stroke = false)
     private val cardBig = textPaint(18f, Paint.Align.LEFT, stroke = false)
     private val cardRight = textPaint(11f, Paint.Align.RIGHT, stroke = false)
-    private val cardHearts = textPaint(12f, Paint.Align.RIGHT, stroke = false).apply { color = HEART }
+    private val cardHearts = textPaint(12f, Paint.Align.RIGHT, stroke = false)
 
     private fun textPaint(sizeDp: Float, align: Paint.Align, stroke: Boolean) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = sizeDp * density
@@ -123,6 +123,7 @@ class PinPainter(context: Context) {
                 canvas.drawText(text, sx, ty, labelFill)
                 val hearts = Mission.hearts(pin.priority)
                 canvas.drawText(hearts, sx, ty + 12f * density, heartsStroke)
+                heartsFill.color = HEART
                 canvas.drawText(hearts, sx, ty + 12f * density, heartsFill)
             } else {
                 val dx = sx - cx
@@ -278,6 +279,7 @@ class PinPainter(context: Context) {
             cardSmall.color = MiniUi.ORANGE
             canvas.drawText(Stars.text(stars), end + 8f * density, t + 24f * density, cardSmall)
         }
+        cardHearts.color = HEART
         canvas.drawText("+${Pay.mission(next.priority)}  ${Mission.hearts(next.priority)}", r - pad, t + 24f * density, cardHearts)
         canvas.drawText(shorten(next.title.uppercase(), 26), l + pad, t + 50f * density, cardBig)
 
@@ -335,8 +337,8 @@ class PinPainter(context: Context) {
         private const val MAX_PINS = 60
         /** A menos de esta distancia, se considera que llegaste. */
         private const val ARRIVED_M = 60f
-        private val PIN_DARK = 0xFF1B2038.toInt()
-        private val CARD_BG = 0xFF1B2038.toInt()
-        private val HEART = 0xFFFF5EA8.toInt()
+        private val PIN_DARK get() = Skin.now.pin
+        private val CARD_BG get() = Skin.now.pin
+        private val HEART get() = Skin.now.heart
     }
 }

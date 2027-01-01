@@ -65,7 +65,7 @@ class StyleEditor(
 
     private fun heading(text: String) = Ui.text(activity, text, 13f, Ui.MUTED, bold = true)
 
-    private fun toggle(part: Part) = Switch(activity).apply {
+    private fun toggle(part: Part) = Switch(activity).skin().apply {
         text = part.title
         Ui.lead(this, text)
         textSize = 16f
@@ -84,7 +84,7 @@ class StyleEditor(
         fun paint(v: Float) { title.text = "%s: %.1f×".format(label, v) }
         paint(value)
         box.addView(title, row(10))
-        box.addView(SeekBar(activity).apply {
+        box.addView(SeekBar(activity).skin().apply {
             contentDescription = label
             max = ((to - from) * 10).roundToInt()
             progress = ((value - from) * 10).roundToInt()
@@ -164,7 +164,7 @@ class StyleEditor(
 
             listOf("Matiz" to 360, "Intensidad" to 100, "Brillo" to 100).forEachIndexed { i, (label, top) ->
                 box.addView(Ui.text(activity, label, 13f, Ui.MUTED), row(12))
-                val bar = SeekBar(activity).apply {
+                val bar = SeekBar(activity).skin().apply {
                     contentDescription = label
                     max = top
                     progressDrawable = null
