@@ -158,7 +158,7 @@ class GymActivity : Activity() {
 
     private fun refresh() {
         if (over) return
-        total?.text = Fmt.time(((System.currentTimeMillis() - gym.start) / 1000).toInt().coerceAtLeast(0))
+        total?.show(Fmt.time(((System.currentTimeMillis() - gym.start) / 1000).toInt().coerceAtLeast(0)))
         val clock = clock ?: return
         val left = gym.restEnd - System.currentTimeMillis()
         if (left <= 0) {
@@ -168,8 +168,9 @@ class GymActivity : Activity() {
             paint()
             return
         }
-        clock.text = Fmt.time(((left + 999) / 1000).toInt())
-        bar?.scaleX = (left / 1000f / rested().coerceAtLeast(1)).coerceIn(0f, 1f)
+        val seconds = ((left + 999) / 1000).toInt()
+        clock.show(Fmt.time(seconds))
+        bar?.scaleX = (seconds.toFloat() / rested().coerceAtLeast(1)).coerceIn(0f, 1f)
     }
 
     /** Cuánto dura este descanso: el del ejercicio recién hecho, que puede ser el anterior. */

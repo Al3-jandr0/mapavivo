@@ -106,3 +106,6 @@ object MiniUi {
         }
     }
 }
+
+/** Cambia el texto solo si es otro: así un contador no redibuja ni avisa de más. */
+fun TextView.show(value: String) { if (text.toString() != value) text = value }

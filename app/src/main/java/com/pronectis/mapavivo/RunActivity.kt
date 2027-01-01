@@ -234,19 +234,19 @@ class RunActivity : Activity() {
     private fun refresh() {
         val run = Tracker.live ?: return
         val seconds = run.seconds()
-        state.text = if (run.paused) "EN PAUSA" else run.kind.doing
-        time.text = Fmt.time(seconds)
+        state.show(if (run.paused) "EN PAUSA" else run.kind.doing)
+        time.show(Fmt.time(seconds))
         val now = if (run.paused) null else run.paceNow()
-        pace.text = now ?: Fmt.pace(seconds.toDouble(), run.meters)
-        paceName.text = if (now != null) "min por km, ahora" else "min por km, promedio"
-        far.text = "${Fmt.km(run.meters)} km"
-        missing.text = when {
+        pace.show(now ?: Fmt.pace(seconds.toDouble(), run.meters))
+        paceName.show(if (now != null) "min por km, ahora" else "min por km, promedio")
+        far.show("${Fmt.km(run.meters)} km")
+        missing.show(when {
             run.goal == 0 -> ""
             run.meters >= run.goal -> "¡Meta cumplida!"
             else -> "faltan ${Fmt.km(run.goal - run.meters)} km"
-        }
+        })
         bar?.scaleX = (run.meters / run.goal.coerceAtLeast(1)).toFloat().coerceIn(0f, 1f)
-        pauseButton.text = if (run.paused) "Seguir" else "Pausar"
+        pauseButton.show(if (run.paused) "Seguir" else "Pausar")
     }
 
     private val tick = object : Runnable {

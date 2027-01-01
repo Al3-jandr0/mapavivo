@@ -106,6 +106,11 @@ Q
  adb shell input swipe 540 1150 540 1150 900; sleep 2; tap "Íconos de las apps"; tap "Color del ícono 2"; sleep 1; shot 06-iconos; adb shell input keyevent BACK; sleep 1
  hora 22; sleep 12; shot 07-noche; paleta noche; hora 7; sleep 12; shot 08-manana; paleta manana; hora 3; sleep 10; paleta madrugada
  abrir 8; shot 08b-app; tap "Elegir estilo"; shot 09-estilos; tap "VICE: NEÓN"; sleep 3; shot 10-mano; paleta mano; adb shell input keyevent BACK; tap "Ajustes"; tap "Paletas según la hora"; tap "Hora de Noche"; shot 11-hora; adb shell input keyevent BACK; tap "Paleta de Día"; shot 12-elegir; tap "LEONIDA: PLAYA"; shot 13-elegida; paleta elegida
+elif [ "$MODO" = gimnasio ]; then
+ abrir 8; tap "Ajustes"; shot 00-ajustes; tap "Entrenar"; sleep 1; tap "Usar un ejemplo"; tap "Cuerpo completo"; tap "Empezar"; sleep 2; tap "Más peso"; tap "Más peso"; tap "Serie hecha"; tap "15 segundos más"; shot 01-descanso; tap "Seguir ahora"; tap "Serie hecha"; tap "Seguir ahora"; tap "Serie hecha"; sleep 1; shot 02-cambia
+ adb shell am force-stop $P; abrir 6; tap "Ajustes"; tap "Entrenar"; sleep 1; shot 03-retomar; tap "Seguir con Cuerpo completo"; sleep 1; tap "Pasar al siguiente"; shot 04-salto; tap "Terminar"; shot 05-pregunta; tap "Terminar y guardar"; sleep 1; shot 06-cumplida; tap "Listo"; sleep 1
+ tap "Nueva rutina"; tap "Nombre (ej. Piernas)"; adb shell input text Piernas; adb shell input keyevent BACK; sleep 1; shot 07-nueva; tap "Agregar ejercicio"; tap "Nombre (ej. Sentadillas)"; adb shell input text Estocadas; adb shell input keyevent BACK; sleep 1; tap "Más series"; tap "Más descanso"; shot 08-ejercicio; tap "Listo"; shot 09-armada; tap "Guardar rutina"; sleep 1; shot 10-rutinas; baja; shot 11-historial
+ adb shell "run-as $P cat shared_prefs/entrenar.xml" | cut -c1-900
 elif [ "$MODO" = guardia ]; then
  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
  abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia
