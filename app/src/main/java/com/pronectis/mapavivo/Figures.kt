@@ -199,11 +199,11 @@ class Figure private constructor(private val front: Boolean, private val props: 
     }
 
     companion object {
-        private val BODY = 0xFFE4E8FF.toInt()
-        private val FAR = MiniUi.LILAC
-        private val HOT = MiniUi.PINK
-        private val PROP = 0xFF969ECD.toInt()
-        private val FLOOR = 0xFF505690.toInt()
+        private val BODY get() = Skin.now.body
+        private val FAR get() = MiniUi.LILAC
+        private val HOT get() = MiniUi.PINK
+        private val PROP get() = Skin.now.prop
+        private val FLOOR get() = Skin.now.floor
         private val shape = Path()
 
         private fun pose(text: String): Map<Char, FloatArray> = text.split(' ').filter { '=' in it }.associate { piece ->

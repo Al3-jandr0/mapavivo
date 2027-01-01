@@ -143,7 +143,7 @@ class SettingsActivity : Activity() {
         val apply = Ui.text(this, "Usar como fondo", 16f, Ui.DARK, bold = true).apply {
             gravity = Gravity.CENTER
             setPadding(dp(22), 0, dp(22), 0)
-            background = Ui.pressable(Ui.LIGHT, dp(28).toFloat())
+            Skin.bind(this) { it.background = Ui.pressable(Ui.LIGHT, Ui.dp(it.context, 28).toFloat()); it.setTextColor(Ui.DARK) }
             elevation = dp(6).toFloat()
             setOnClickListener { applyWallpaper() }
         }
@@ -152,7 +152,7 @@ class SettingsActivity : Activity() {
         permissionChip = Ui.text(this, "", 14f, Ui.DARK, bold = true).apply {
             gravity = Gravity.CENTER
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            background = Ui.pressable(0xFFFFD483.toInt(), dp(22).toFloat())
+            Skin.bind(this) { it.background = Ui.pressable(MiniUi.ORANGE, Ui.dp(it.context, 22).toFloat()); it.setTextColor(Ui.DARK) }
             elevation = dp(6).toFloat()
             setOnClickListener { requestLocation() }
         }
@@ -205,13 +205,13 @@ class SettingsActivity : Activity() {
     private fun buildPlaceBar() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         visibility = View.GONE
-        background = Ui.rounded(Ui.SHEET, dp(24).toFloat())
+        Skin.bind(this) { it.background = Ui.rounded(Ui.SHEET, Ui.dp(it.context, 24).toFloat()) }
         elevation = dp(8).toFloat()
         setPadding(dp(18), dp(16), dp(18), dp(16))
         addView(Ui.text(context, "Mové el mapa hasta que la mira quede sobre el lugar", 15f))
         addView(LinearLayout(context).apply {
-            addView(Ui.wideButton(context, "Cancelar", Ui.FIELD, Color.WHITE) { stopPlacing() }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(Ui.wideButton(context, "Guardar acá", Ui.PINK, Ui.DARK) { map?.cameraPosition?.target?.let { target -> onPicked?.invoke(target) } },
+            addView(Ui.wideButton(context, "Cancelar", Ui.FIELD, Color.WHITE) { stopPlacing() }.also(Ui::quiet), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(Ui.wideButton(context, "Guardar acá", Ui.PINK, Ui.DARK) { map?.cameraPosition?.target?.let { target -> onPicked?.invoke(target) } }.also(Ui::main),
                 LinearLayout.LayoutParams(0, Ui.WRAP, 1.4f).apply { marginStart = dp(10) })
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
         addView(Ui.text(context, MapRenderer.ATTRIBUTION, 10f, Ui.MUTED).apply { gravity = Gravity.CENTER },
@@ -221,15 +221,14 @@ class SettingsActivity : Activity() {
     private fun buildSearchBar() = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         visibility = View.GONE
-        background = Ui.rounded(Ui.LIGHT, dp(28).toFloat())
+        Skin.bind(this) { it.background = Ui.rounded(Ui.LIGHT, Ui.dp(it.context, 28).toFloat()) }
         elevation = dp(8).toFloat()
         setPadding(dp(20), 0, dp(4), 0)
         searchBox = EditText(context).apply {
             hint = "Buscar dirección o lugar"
             setSingleLine()
             background = null
-            setTextColor(Ui.DARK)
-            setHintTextColor(0xFF6B6E78.toInt())
+            Skin.bind(this) { it.setTextColor(Ui.DARK); it.setHintTextColor(Skin.mix(Ui.DARK, Color.WHITE, 0.4f)) }
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener { _, _, _ -> runSearch(); true }
         }
@@ -298,6 +297,8 @@ class SettingsActivity : Activity() {
     private fun showWorld() {
         val world = prefs.world
         shownWorld = world
+        Skin.refresh(this)
+        paintTiltButton()
         map?.setStyle(shops?.style(world))
         goEdgeToEdge()
         refreshOverlay()
@@ -313,11 +314,11 @@ class SettingsActivity : Activity() {
     /** Cuánto se inclina: aparece arriba de los botones mientras el 3D está prendido. */
     private fun buildTiltBar() = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = Ui.rounded(Ui.DARK, dp(24).toFloat())
+        Skin.bind(this) { it.background = Ui.rounded(Ui.DARK, Ui.dp(it.context, 24).toFloat()) }
         elevation = dp(6).toFloat()
         setPadding(dp(18), 0, dp(8), 0)
         addView(Ui.text(context, "Inclinación", 14f))
-        tiltSlider = SeekBar(context).apply {
+        tiltSlider = Skin.bind(SeekBar(context)) { it.skin() }.apply {
             contentDescription = "Inclinación del 3D"
             max = 100
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -490,7 +491,7 @@ class SettingsActivity : Activity() {
         box.addView(Ui.text(this, "Salen de OpenStreetMap: si falta alguno en tu zona, es que nadie lo cargó todavía. Se ven desde el zoom de barrio.", 13f, Ui.MUTED))
         box.addView(Ui.text(this, "Hasta dónde se ven", 16f).apply { setPadding(0, dp(14), 0, dp(8)) })
         box.addView(Ui.chips(this, ShopReach.entries.map { it.title }, prefs.shopReach.ordinal) { prefs.shopReach = ShopReach.entries[it]; onLookChanged() })
-        box.addView(Switch(this).apply {
+        box.addView(Switch(this).skin().apply {
             text = "Mostrar los nombres"
             Ui.lead(this, text)
             textSize = 16f
@@ -499,7 +500,17 @@ class SettingsActivity : Activity() {
             isChecked = prefs.shopNames
             setOnCheckedChangeListener { _, on -> prefs.shopNames = on; onLookChanged() }
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        box.addView(Switch(this).apply {
+        box.addView(Switch(this).skin().apply {
+            text = "Buscar horario y teléfono"
+            Ui.lead(this, text)
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            minHeight = dp(54)
+            isChecked = prefs.shopInfo
+            setOnCheckedChangeListener { _, on -> prefs.shopInfo = on }
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+        box.addView(Ui.text(this, "Al tocar un negocio, le pregunta a OpenStreetMap por ese punto. Tu ubicación no se envía.", 13f, Ui.MUTED).apply { setPadding(0, 0, 0, dp(8)) })
+        box.addView(Switch(this).skin().apply {
             text = "Paradas de colectivo en el fondo"
             Ui.lead(this, text)
             textSize = 16f
@@ -510,7 +521,7 @@ class SettingsActivity : Activity() {
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         box.addView(Ui.text(this, "Apagado, las paradas se siguen viendo acá en la app.", 13f, Ui.MUTED).apply { setPadding(0, 0, 0, dp(8)) })
         ShopGroup.entries.forEach { group ->
-            box.addView(Switch(this).apply {
+            box.addView(Switch(this).skin().apply {
                 text = Icons.label(context, Icons(context).shop(group.kinds.first(), 28f, prefs.world), group.title)
                 Ui.lead(this, text)
                 textSize = 16f
@@ -548,8 +559,8 @@ class SettingsActivity : Activity() {
             box.addView(Ui.wideButton(this, "Personalizar este estilo", Ui.PINK, Ui.DARK) {
                 dialog.dismiss()
                 StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show()
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-            box.addView(Ui.wideButton(this, "Cambiar según la hora", Ui.FIELD, Color.WHITE) { dialog.dismiss(); DayCycleSheet.show(this, ::showWorld) },
+            }.also(Ui::main), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            box.addView(Ui.wideButton(this, "Cambiar según la hora", Ui.FIELD, Color.WHITE) { dialog.dismiss(); DayCycleSheet.show(this, ::showWorld) }.also(Ui::quiet),
                 LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
             val thumbs = mutableListOf<Pair<World, WorldThumb>>()
             fun section(title: String, worlds: List<World>) {
@@ -603,7 +614,7 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
             ).chunked(3).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
-            fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).apply {
+            fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).skin().apply {
                 text = label
                 Ui.lead(this, text)
                 textSize = 16f

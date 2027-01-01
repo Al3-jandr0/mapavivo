@@ -16,7 +16,7 @@ import java.time.LocalDate
  * Crear o editar una misión o una rutina: el nombre y una fila de casilleros con lo elegido. Tocar uno muestra sus
  * opciones debajo, de a uno por vez.
  */
-class MissionSheet private constructor(private val activity: Activity, private val old: Mission?, template: Template?, day: LocalDate?, private val saved: (Long?) -> Unit) {
+class MissionSheet private constructor(private val activity: Activity, private val old: Mission?, template: Template?, day: LocalDate?, spot: Pair<Double, Double>? = null, private val saved: (Long?) -> Unit) {
     private enum class Part { WHEN, REPEAT, WHERE, HEARTS, STAT }
 
     private val routine = old?.routine?.let { HabitStore.byId(activity, it) }
@@ -29,7 +29,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
     private var priority = old?.priority ?: template?.priority ?: 1
     private var stat = old?.stat ?: template?.stat ?: Stat.DEFAULT
     private var placeId = old?.placeId
-    private var point = if (old?.placeId == null && old?.lat != null) old.lat to old.lon!! else null
+    private var point = if (old?.placeId == null && old?.lat != null) old.lat to old.lon!! else spot
     /** Al guardar hay que elegir el punto en el mapa. */
     private var pick = false
     private var part: Part? = null
@@ -201,6 +201,10 @@ class MissionSheet private constructor(private val activity: Activity, private v
         /** [saved] recibe el número de lo guardado si falta marcar su punto en el mapa, o null. */
         fun show(activity: Activity, old: Mission? = null, template: Template? = null, day: LocalDate? = null, saved: (Long?) -> Unit) =
             MissionSheet(activity, old, template, day, saved).show()
+
+        /** Una misión nueva en un punto del mapa, con el nombre [title] ya puesto. */
+        fun at(activity: Activity, title: String, spot: Pair<Double, Double>, saved: (Long?) -> Unit) =
+            MissionSheet(activity, null, null, null, spot, saved).apply { this.title.setText(title) }.show()
 
         /** Las cinco estadísticas en una fila, sin tener que deslizar. */
         private fun stats(activity: Activity, chosen: Stat, picked: (Stat) -> Unit) = LinearLayout(activity).apply {

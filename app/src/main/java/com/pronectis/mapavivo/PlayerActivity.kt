@@ -401,10 +401,10 @@ class PlayerActivity : Activity() {
         val AR = Locale("es", "AR")
         const val SHORT = 6
         /** El bordó de las tarjetas del juego y los tres estados de la ventana de rutina. */
-        val CARD = 0xFF38193A.toInt()
-        val FINE = 0xFF2F7F73.toInt()
-        val SOON = 0xFFA66A1F.toInt()
-        val FALLING = 0xFF9C3350.toInt()
+        val CARD get() = Skin.now.card
+        val FINE get() = Skin.now.fine
+        val SOON get() = Skin.now.soon
+        val FALLING get() = Skin.now.falling
         const val REQ_PHOTO = 3
         const val MAX_GAINS = 200
         /** El resumen del año se ve en el cumpleaños y los días que siguen. */

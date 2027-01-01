@@ -138,8 +138,10 @@ class HomeActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             addView(Ui.roundButton(context, R.drawable.l_sliders, "Ajustar la cámara", ::cameraSheet).apply {
-                background = Ui.pressable(0xD91B2038.toInt(), dp(20).toFloat())
-                setColorFilter(Color.WHITE)
+                Skin.bind(this) {
+                    it.background = Ui.pressable(Skin.fade(Skin.now.pin, 0xD9), Ui.dp(it.context, 20).toFloat())
+                    it.setColorFilter(Color.WHITE)
+                }
                 setPadding(dp(10), dp(10), dp(10), dp(10))
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) })
@@ -398,9 +400,12 @@ class HomeActivity : Activity() {
     }
 
     private fun paintDrawerButton() {
+        // Reemplaza a los colores de botón del mapa: este tiene los suyos.
         val (back, front) = icons.drawerColors()
-        drawerButton.background = Ui.pressable(back, dp(32).toFloat())
-        drawerButton.setColorFilter(front)
+        Skin.bind(drawerButton) {
+            it.background = Ui.pressable(back, Ui.dp(it.context, 32).toFloat())
+            it.setColorFilter(front)
+        }
     }
 
     private fun showIcons() {
@@ -508,7 +513,7 @@ class HomeActivity : Activity() {
                     dialog.dismiss()
                     if (now.size >= Apps.MAX_SIDE) toast("Entran ${Apps.MAX_SIDE}. Sacá una primero.") else { apps.saveSide(now + app); toast("Agregada al inicio") }
                 } else {
-                    val idle = 0xFF6A6D78.toInt()
+                    val idle = Skin.now.edge
                     val upright = prefs.appsLayout == AppsLayout.DERECHA || prefs.appsLayout == AppsLayout.IZQUIERDA
                     list += Ui.Action(if (upright) R.drawable.l_arrow_up else R.drawable.l_left, if (upright) "Subir" else "Antes", color = if (at > 0) Color.WHITE else idle) { if (at > 0) move(at - 1) }
                     list += Ui.Action(if (upright) R.drawable.l_arrow_down else R.drawable.l_right, if (upright) "Bajar" else "Después", color = if (at < now.size - 1) Color.WHITE else idle) { if (at < now.size - 1) move(at + 1) }
@@ -540,7 +545,7 @@ class HomeActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         visibility = View.GONE
         isClickable = true // Lo que se toque acá no llega al mapa.
-        setBackgroundColor(0xF514161C.toInt())
+        setBackgroundColor(Skin.now.drawer)
         insets(this) { left, top, right, bottom -> setPadding(dp(16) + left, dp(12) + top, dp(16) + right, bottom) }
         search = Ui.field(context, "Buscar app").apply {
             imeOptions = EditorInfo.IME_ACTION_GO
@@ -585,6 +590,18 @@ class HomeActivity : Activity() {
             selector = Ui.rounded(Color.TRANSPARENT, 0f)
             adapter = grid
         }, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+    }
+
+    /** El cajón se arma de nuevo con los colores de la paleta, abierto o cerrado como estaba. */
+    private fun renewDrawer() {
+        val at = root.indexOfChild(drawer)
+        val open = drawer.visibility
+        val text = search.text.toString()
+        root.removeView(drawer)
+        drawer = buildDrawer().apply { visibility = open }
+        root.addView(drawer, at, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        search.setText(text)
+        root.requestApplyInsets()
     }
 
     private fun openDrawer() {
@@ -739,8 +756,10 @@ class HomeActivity : Activity() {
     private val restyle = Runnable {
         if (!styleChanged) return@Runnable
         styleChanged = false
+        Skin.refresh(this)
         map?.setStyle(shops?.style(prefs.world))
         root.setBackgroundColor(look().color(Tint.GROUND))
+        renewDrawer()
         paintBars()
         showIcons()
         refresh()

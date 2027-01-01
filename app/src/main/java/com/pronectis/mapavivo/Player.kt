@@ -12,13 +12,15 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Las estadísticas de la ficha. El nombre se puede cambiar desde la app: lo que se guarda es [name]. */
-enum class Stat(val title: String, val from: String, val glyph: Int, val color: Int) {
-    FUERZA("Fuerza", "Gimnasio, en Entrenar", R.drawable.l_dumbbell, MiniUi.PINK),
-    RESISTENCIA("Resistencia", "Correr, caminar y bici, en Entrenar", R.drawable.l_run, MiniUi.PINK),
-    CONCENTRACION("Concentración", "Estudiar, leer, trabajo enfocado", R.drawable.l_book_open, CYAN),
-    CARISMA("Carisma", "Amigos, familia, citas, llamadas", R.drawable.l_users, MiniUi.ORANGE),
-    CALLE("Calle", "Trámites, compras, casa y mandados", R.drawable.l_map, MiniUi.ORANGE),
+enum class Stat(val title: String, val from: String, val glyph: Int, private val tone: () -> Int) {
+    FUERZA("Fuerza", "Gimnasio, en Entrenar", R.drawable.l_dumbbell, { MiniUi.PINK }),
+    RESISTENCIA("Resistencia", "Correr, caminar y bici, en Entrenar", R.drawable.l_run, { MiniUi.PINK }),
+    CONCENTRACION("Concentración", "Estudiar, leer, trabajo enfocado", R.drawable.l_book_open, { Skin.now.third }),
+    CARISMA("Carisma", "Amigos, familia, citas, llamadas", R.drawable.l_users, { MiniUi.ORANGE }),
+    CALLE("Calle", "Trámites, compras, casa y mandados", R.drawable.l_map, { MiniUi.ORANGE }),
     ;
+
+    val color get() = tone()
 
     companion object {
         /** La que mejora una misión si no se elige otra: es la de los mandados. */
@@ -27,21 +29,19 @@ enum class Stat(val title: String, val from: String, val glyph: Int, val color: 
     }
 }
 
-private val CYAN = 0xFF4FE0E6.toInt()
-
 /** El rango sale del respeto. [color] es el marco de la ficha. */
-enum class Rank(val title: String, val respect: Int, val color: Int) {
-    RECIEN_LLEGADO("Recién llegado", 0, MiniUi.LILAC),
-    CARA_CONOCIDA("Cara conocida", 500, Color.BLUE),
-    CONOCIDO("Conocido en el barrio", 2_000, CYAN),
-    PESADO("Pesado de la zona", 5_000, Color.GREEN),
-    DUENO("Dueño de la noche", 10_000, MiniUi.PINK),
-    LEYENDA("Leyenda de Leonida", 20_000, MiniUi.ORANGE),
+enum class Rank(val title: String, val respect: Int, private val tone: () -> Int) {
+    RECIEN_LLEGADO("Recién llegado", 0, { MiniUi.LILAC }),
+    CARA_CONOCIDA("Cara conocida", 500, { Skin.mix(MiniUi.LILAC, Skin.now.third, 0.5f) }),
+    CONOCIDO("Conocido en el barrio", 2_000, { Skin.now.third }),
+    PESADO("Pesado de la zona", 5_000, { Skin.now.soft }),
+    DUENO("Dueño de la noche", 10_000, { MiniUi.PINK }),
+    LEYENDA("Leyenda de Leonida", 20_000, { MiniUi.ORANGE }),
     ;
 
+    val color get() = tone()
     val next get() = entries.getOrNull(ordinal + 1)
 
-    private object Color { val BLUE = 0xFF7FA8FF.toInt(); val GREEN = 0xFF7BE0A0.toInt() }
     companion object { fun of(respect: Int) = entries.last { respect >= it.respect } }
 }
 

@@ -10,8 +10,8 @@ android {
         applicationId = "com.pronectis.mapavivo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.21"
+        versionCode = 25
+        versionName = "0.22"
     }
     signingConfigs {
         // Clave de prueba fija: si cada compilación usa una distinta, Android no deja actualizar la app encima.
@@ -35,4 +35,5 @@ dependencies {
     implementation("org.maplibre.gl:android-sdk:11.13.5")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    testImplementation("junit:junit:4.13.2")
 }

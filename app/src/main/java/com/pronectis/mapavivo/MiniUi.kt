@@ -15,15 +15,15 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Aspecto de las miniapps, tomado de los bocetos: azul liso, rectángulos sin redondear y títulos en Barlow Condensed. */
+/** Aspecto de las miniapps, tomado de los bocetos: fondo liso, rectángulos sin redondear y títulos en Barlow Condensed. Los colores son los de la paleta ([Skin]); los nombres, los de la primera. */
 object MiniUi {
-    val NAVY = 0xFF1B1E3C.toInt()
-    val FIELD = 0xFF2B2F55.toInt()
-    val PINK = 0xFFF76CA5.toInt()
-    val SOFT_PINK = 0xFFFF9CC4.toInt()
-    val SUB = 0xFFB4BBDC.toInt()
-    val ORANGE = 0xFFFFB13D.toInt()
-    val LILAC = 0xFF6F7BC0.toInt()
+    val NAVY get() = Skin.now.base
+    val FIELD get() = Skin.now.field
+    val PINK get() = Skin.now.accent
+    val SOFT_PINK get() = Skin.now.soft
+    val SUB get() = Skin.now.sub
+    val ORANGE get() = Skin.now.second
+    val LILAC get() = Skin.now.dim
     private var face: Typeface? = null
 
     fun face(context: Context): Typeface = face ?: (try { Typeface.createFromAsset(context.assets, "fonts/BarlowCondensed-Bold.ttf") }
@@ -181,7 +181,7 @@ class TabScreen(private val activity: Activity, private val tabs: List<Pair<Stri
         }
     }
 
-    private companion object { val DEEP = 0xFF14162E.toInt() }
+    private companion object { val DEEP get() = Skin.now.deep }
 }
 
 /** Cambia el texto solo si es otro: así un contador no redibuja ni avisa de más. */

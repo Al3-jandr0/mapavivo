@@ -71,7 +71,7 @@ class TrainActivity : Activity() {
             // Una sola barra para los kilómetros: en el extremo izquierdo, sin meta.
             val far = MiniUi.title(this, "", 46f)
             val cost = Ui.iconText(this, "", 15f, MiniUi.SUB)
-            val bar = SeekBar(this).apply { contentDescription = "Kilómetros" }
+            val bar = SeekBar(this).skin().apply { contentDescription = "Kilómetros" }
             fun show() {
                 far.text = if (goal == 0) "SIN META" else Fmt.goal(goal).uppercase()
                 val meters = if (goal == 0) 1000 else goal
@@ -169,7 +169,7 @@ class TrainActivity : Activity() {
             addView(Ui.text(context, Fmt.kg(sets), 14f, if (sets >= Muscle.GOAL) MiniUi.PINK else MiniUi.SUB, bold = true))
         })
         addView(android.widget.FrameLayout(context).apply {
-            setBackgroundColor(0xFF3A3F6E.toInt())
+            setBackgroundColor(Skin.now.idle)
             addView(android.view.View(context).apply { setBackgroundColor(MiniUi.PINK); pivotX = 0f; scaleX = (sets / Muscle.GOAL).coerceIn(0f, 1f) }, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         }, MiniUi.below(context, 4, dp(6)))
     }

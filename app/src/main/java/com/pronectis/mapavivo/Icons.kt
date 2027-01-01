@@ -66,7 +66,7 @@ class Icons(private val context: Context) {
 
     companion object {
         val INK = 0xFF141418.toInt()
-        val DARK = 0xFF1B2038.toInt()
+        val DARK get() = Skin.now.pin
 
         /** Texto con el ícono adelante, para las listas y opciones. */
         fun label(context: Context, icon: Bitmap, text: String): CharSequence {

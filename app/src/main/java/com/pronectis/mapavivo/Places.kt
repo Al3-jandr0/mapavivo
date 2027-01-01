@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Tipos de lugar importante, con su color e ícono, como los puntos del radar de GTA. */
-enum class PlaceKind(val title: String, val glyph: Int, val color: Int) {
+enum class PlaceKind(val title: String, val glyph: Int, private val usual: Int) {
     CASA("Casa", R.drawable.g_house, 0xFF9CF59C.toInt()),
     AMIGOS("Casa de amigos", R.drawable.g_friends, 0xFF6FE3F0.toInt()),
     FAMILIA("Familia", R.drawable.g_heart, 0xFFFF8FC4.toInt()),
@@ -22,6 +22,8 @@ enum class PlaceKind(val title: String, val glyph: Int, val color: Int) {
     TRANSPORTE("Transporte", R.drawable.g_train, 0xFFC3D0DE.toInt()),
     INTERES("Otro", R.drawable.g_star, 0xFFFFE066.toInt()),
     ;
+
+    val color get() = Skin.tone(Skin.world, usual)
 
     companion object {
         fun fromName(name: String?): PlaceKind = entries.firstOrNull { it.name == name } ?: INTERES
