@@ -279,6 +279,7 @@ class RunActivity : Activity() {
             addView(MiniUi.stat(context, Fmt.time(run.seconds), "tiempo"), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(MiniUi.stat(context, Fmt.pace(run.seconds.toDouble(), run.meters.toDouble()), "min por km"))
         }, MiniUi.below(this, 14))
+        if (fresh) panel.addView(MiniUi.pay(this, Player(this).ofRun(run.id), "Una salida da respeto desde 1 km."), MiniUi.below(this, 12))
         if (run.splits.isNotEmpty()) panel.addView(splits(run.splits), MiniUi.below(this, 14))
         if (fresh) panel.addView(MiniUi.week(this, Workouts(this).week()), MiniUi.below(this, 16))
         panel.addView(LinearLayout(this).apply {
@@ -310,6 +311,9 @@ class RunActivity : Activity() {
     }
 
     private fun askDelete(run: Run) = Ui.sheet(this, "¿Borrar esta salida?", 0.5f, dim = true) { dialog, box ->
+        Player(this).ofRun(run.id)?.let {
+            box.addView(Ui.text(this, "Se descuentan los ${it.respect} de respeto que te dio.", 14f, Ui.MUTED).apply { setPadding(0, 0, 0, dp(14)) })
+        }
         box.addView(Ui.wideButton(this, "Borrar", Ui.PINK, Ui.DARK) { Workouts(this).removeRun(run.id); dialog.dismiss(); finish() })
         box.addView(Ui.wideButton(this, "No, dejarla", Ui.FIELD, Color.WHITE) { dialog.dismiss() }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
     }

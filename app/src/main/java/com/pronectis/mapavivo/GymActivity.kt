@@ -204,6 +204,7 @@ class GymActivity : Activity() {
             addView(MiniUi.stat(context, Fmt.time(session.seconds), "tiempo"), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             if (session.volume > 0) addView(MiniUi.stat(context, "${session.volume}", "kg movidos"))
         }, MiniUi.below(this, 18))
+        box.addView(MiniUi.pay(this, Player(this).ofGym(session.id), "El gimnasio da respeto desde 15 minutos."), MiniUi.below(this, 16))
         box.addView(MiniUi.week(this, store.week()), MiniUi.below(this, 24))
         box.addView(View(this), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         box.addView(MiniUi.button(this, "Listo", main = true) { finish() }, MiniUi.below(this, 20))

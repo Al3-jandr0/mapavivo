@@ -25,8 +25,10 @@ data class Mission(
     val lat: Double? = null,
     val lon: Double? = null,
     val done: Boolean = false,
+    /** Lo que mejora en la ficha al cumplirla. */
+    val stat: Stat = Stat.DEFAULT,
 ) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("t", title).put("p", priority).put("done", done)
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("t", title).put("p", priority).put("done", done).put("st", stat.name)
         .putOpt("due", due?.toString()).putOpt("place", placeId).putOpt("la", lat).putOpt("lo", lon)
 
     /** Dónde es, si tiene lugar. */
@@ -47,6 +49,7 @@ data class Mission(
             lat = if (o.has("la")) o.getDouble("la") else null,
             lon = if (o.has("lo")) o.getDouble("lo") else null,
             done = o.optBoolean("done"),
+            stat = Stat.of(o.optString("st")),
         )
 
         fun dateLabel(date: LocalDate): String = when (date) {
@@ -61,6 +64,20 @@ object MissionStore : JsonStore<Mission>(Prefs.KEY_MISSIONS, Prefs.KEY_MISSIONS_
     override fun read(o: JSONObject) = Mission.fromJson(o)
     override fun write(item: Mission) = item.toJson()
     override fun id(item: Mission) = item.id
+
+    /** Para una misión nueva con la lista llena se va la cumplida más vieja: lo que pagó sigue en la ficha. */
+    override fun makeRoom(list: List<Mission>) = list.firstOrNull { it.done }?.let { list - it }
+
+    fun complete(context: Context, mission: Mission): Gain {
+        put(context, mission.copy(done = true))
+        return Player(context).earn(mission)
+    }
+
+    /** Vuelve a quedar pendiente y devuelve lo que pagó. */
+    fun reopen(context: Context, mission: Mission) {
+        put(context, mission.copy(done = false))
+        Player(context).undoMission(mission.id)
+    }
 
     fun open(context: Context) = all(context).filter { !it.done }
 
@@ -126,6 +143,7 @@ object MissionSheet {
         val places = PlaceStore.all(activity)
         var due = old?.due
         var priority = old?.priority ?: 1
+        var stat = old?.stat ?: Stat.DEFAULT
         val hadPoint = old?.placeId == null && old?.lat != null
 
         // Opciones de lugar: ninguno, un punto del mapa, y cada lugar importante.
@@ -168,7 +186,11 @@ object MissionSheet {
             box.addView(Ui.chips(activity, where, spot) { spot = it }, gap(8))
 
             box.addView(Ui.text(activity, "Prioridad", 13f, Ui.MUTED), gap(16))
-            box.addView(Ui.chips(activity, (1..3).map { Mission.hearts(it) }, priority - 1) { priority = it + 1 }, gap(8))
+            box.addView(Ui.chips(activity, (1..3).map { "${Mission.hearts(it)}  +${Pay.mission(it).respect}" }, priority - 1) { priority = it + 1 }, gap(8))
+
+            box.addView(Ui.text(activity, "Qué mejora en tu ficha", 13f, Ui.MUTED), gap(16))
+            val player = Player(activity)
+            box.addView(Ui.chips(activity, Stat.entries.map { player.title(it) }, stat.ordinal) { stat = Stat.entries[it] }, gap(8))
 
             box.addView(Ui.wideButton(activity, "Guardar misión", Ui.PINK, Ui.DARK) {
                 val text = title.text.toString().trim().take(60)
@@ -181,7 +203,7 @@ object MissionSheet {
                     old?.id ?: System.currentTimeMillis(), text, priority, due,
                     placeId = places.getOrNull(spot - firstPlace)?.id,
                     lat = if (keepPoint) old?.lat else null, lon = if (keepPoint) old?.lon else null,
-                    done = old?.done ?: false,
+                    done = old?.done ?: false, stat = stat,
                 )
                 if (MissionStore.put(activity, mission)) {
                     dialog.dismiss()

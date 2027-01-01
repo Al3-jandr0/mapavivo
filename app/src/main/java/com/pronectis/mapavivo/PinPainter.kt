@@ -266,7 +266,7 @@ class PinPainter(context: Context) {
         } + if (open.size > 1) " · 1 DE ${open.size}" else ""
         cardSmall.color = fill.color
         canvas.drawText(header, l + pad, t + 24f * density, cardSmall)
-        canvas.drawText(Mission.hearts(next.priority), r - pad, t + 24f * density, cardHearts)
+        canvas.drawText("+${Pay.mission(next.priority).respect}  ${Mission.hearts(next.priority)}", r - pad, t + 24f * density, cardHearts)
         canvas.drawText(shorten(next.title.uppercase(), 26), l + pad, t + 50f * density, cardBig)
 
         // Línea fina de separación, igual que en la tarjeta de referencia.
