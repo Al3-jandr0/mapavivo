@@ -577,7 +577,7 @@ class SettingsActivity : Activity() {
                         addView(thumb, LinearLayout.LayoutParams(Ui.MATCH, dp(84)))
                         addView(Ui.text(context, world.title, 11f).apply {
                             gravity = Gravity.CENTER
-                            maxLines = 1
+                            maxLines = 2
                             setPadding(0, dp(4), 0, 0)
                         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
                         setOnClickListener {

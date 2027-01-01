@@ -2,7 +2,7 @@
 
 Fondo de pantalla animado para Android que muestra tu zona con los estilos de mapa
 "de videojuego" de [Waypoint](https://github.com/the-geeky-couldron/waypoint) (27 mundos)
-y cuatro paletas propias inspiradas en GTA VI: *Leonida: Día*, *Vice: Atardecer*, *Vice: Neón* y *Leonida: Playa*.
+y cinco paletas propias inspiradas en GTA VI: *Día*, *Noche*, *Atardecer*, *Neón* y *Playa*.
 
 ## Cómo funciona
 
