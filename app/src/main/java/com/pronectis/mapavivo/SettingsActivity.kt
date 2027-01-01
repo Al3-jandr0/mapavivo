@@ -646,7 +646,7 @@ class SettingsActivity : Activity() {
             }
             box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
             box.addView(Ui.text(this,
-                "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
+                "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0) y Lucide (ISC). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
         }
     }
