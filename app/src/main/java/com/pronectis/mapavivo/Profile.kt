@@ -31,13 +31,14 @@ enum class Like(val title: String, val glyph: Int) {
 }
 
 /** Lo que cada persona cuenta de sí misma en la ficha. Todo es opcional y queda en el teléfono. */
-data class Profile(val name: String = "", val job: String = "", val city: String = "", val motto: String = "", val likes: List<Like> = emptyList()) {
-    fun toJson(): JSONObject = JSONObject().put("nombre", name).put("ocupacion", job).put("lugar", city).put("frase", motto).put("gustos", JSONArray(likes.map { it.name }))
+data class Profile(val name: String = "", val job: String = "", val city: String = "", val motto: String = "", val likes: List<Like> = emptyList(), val kg: Float = 0f) {
+    fun toJson(): JSONObject = JSONObject().put("nombre", name).put("ocupacion", job).put("lugar", city).put("frase", motto).put("gustos", JSONArray(likes.map { it.name })).put("peso", kg.toDouble())
 
     companion object {
         const val MAX_LIKES = 6
         fun fromJson(o: JSONObject) = Profile(o.optString("nombre").take(24), o.optString("ocupacion").take(40), o.optString("lugar").take(30), o.optString("frase").take(80),
-            o.optJSONArray("gustos")?.let { a -> (0 until a.length()).mapNotNull { i -> Like.entries.firstOrNull { it.name == a.getString(i) } } }.orEmpty().take(MAX_LIKES))
+            o.optJSONArray("gustos")?.let { a -> (0 until a.length()).mapNotNull { i -> Like.entries.firstOrNull { it.name == a.getString(i) } } }.orEmpty().take(MAX_LIKES), o.optDouble("peso", 0.0).toFloat().let { if (it in WEIGHT) it else 0f })
+        val WEIGHT = 25f..300f
     }
 }
 

@@ -32,11 +32,11 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.GridView
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -73,6 +73,7 @@ class HomeActivity : Activity() {
     private lateinit var minis: LinearLayout
     private lateinit var root: FrameLayout
     private val grid = AppGrid()
+    private val plan by lazy { DrawerPlan(prefs) }
     private val handler = Handler(Looper.getMainLooper())
     private val compass: Compass by lazy { Compass(this) { overlay.heading = compassHeading(); overlay.invalidate() } }
 
@@ -320,7 +321,7 @@ class HomeActivity : Activity() {
     }
 
     private fun open(app: App) {
-        if (!apps.open(app)) toast("No se pudo abrir ${app.label}.")
+        if (apps.open(app)) plan.used(app) else toast("No se pudo abrir ${app.label}.")
     }
 
     private fun showSide() {
@@ -494,7 +495,7 @@ class HomeActivity : Activity() {
                 if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
                 box.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) })
             }
-            val place = LinearLayout(this)
+            val place = MiniUi.column(this)
             box.addView(place, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
             fun paint() {
                 place.removeAllViews()
@@ -515,7 +516,12 @@ class HomeActivity : Activity() {
                 }
                 list += Ui.Action(R.drawable.l_palette, "Ícono", "Cambiar ícono") { dialog.dismiss(); iconPicker(app) }
                 if (!app.isSystem) list += Ui.Action(R.drawable.l_trash, "Desinstalar", color = Ui.PINK) { dialog.dismiss(); apps.uninstall(app) }
-                place.addView(Ui.actions(this, list), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+                if (MiniApp.of(app) == null) list.add(list.size - if (app.isSystem) 0 else 1, Ui.Action(R.drawable.l_folder, "Grupo", "Cambiar de grupo") {
+                    dialog.dismiss()
+                    plan.pick(this, app, all) { grid.filter(search.text.toString()) }
+                })
+                // Más de cuatro no entran cómodas en un renglón.
+                list.chunked(if (list.size > 4) 3 else 4).forEach { part -> place.addView(Ui.actions(this, part), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             }
             paint()
         }
@@ -545,7 +551,20 @@ class HomeActivity : Activity() {
             })
             setOnEditorActionListener { _, _, _ -> grid.shown.firstOrNull()?.let(::open); true }
         }
-        addView(search, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(search, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.l_folder)
+                setColorFilter(Color.WHITE)
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                background = Ui.pressable(Ui.FIELD, dp(14).toFloat())
+                contentDescription = "Ordenar las apps"
+                tooltipText = contentDescription
+                isFocusable = true
+                setOnClickListener { plan.sheet(this@HomeActivity) { grid.filter(search.text.toString()) } }
+            }, LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginStart = dp(8) })
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         minis = LinearLayout(context)
         MiniApp.entries.forEach { mini ->
             minis.addView(MiniUi.column(context).apply {
@@ -559,15 +578,12 @@ class HomeActivity : Activity() {
         }
         repeat(4 - MiniApp.entries.size) { minis.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f)) }
         addView(minis, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(18) })
-        addView(GridView(context).apply {
-            numColumns = 4
-            verticalSpacing = dp(10)
+        addView(ListView(context).apply {
+            divider = null
             clipToPadding = false
-            setPadding(0, dp(16), 0, dp(16))
+            setPadding(0, dp(8), 0, dp(16))
             selector = Ui.rounded(Color.TRANSPARENT, 0f)
             adapter = grid
-            setOnItemClickListener { _, _, at, _ -> open(grid.shown[at]) }
-            setOnItemLongClickListener { _, _, at, _ -> appMenu(grid.shown[at]); true }
         }, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
     }
 
@@ -588,9 +604,11 @@ class HomeActivity : Activity() {
         paintBars()
     }
 
+    /** El cajón por renglones: el título de un grupo o hasta cuatro apps. */
     private inner class AppGrid : BaseAdapter() {
         var shown: List<App> = emptyList()
             private set
+        private var rows: List<Any> = emptyList()
 
         /** Primero las que empiezan con lo escrito, después las que lo tienen en el medio. */
         fun filter(text: String) {
@@ -598,26 +616,58 @@ class HomeActivity : Activity() {
             minis.visibility = if (query.isEmpty()) View.VISIBLE else View.GONE
             // Sin buscar, las miniapps ya están arriba.
             shown = if (query.isEmpty()) all.filter { MiniApp.of(it) == null } else all.filter { query in it.search }.sortedBy { !it.search.startsWith(query) }
+            rows = if (query.isNotEmpty()) shown.chunked(4) else plan.sort(shown).flatMap { (name, apps) -> if (name == null) apps.chunked(4) else listOf(name) + if (plan.isShut(name)) emptyList() else apps.chunked(4) }
             notifyDataSetChanged()
         }
 
-        override fun getCount() = shown.size
-        override fun getItem(at: Int) = shown[at]
+        override fun getCount() = rows.size
+        override fun getItem(at: Int) = rows[at]
         override fun getItemId(at: Int) = at.toLong()
-        override fun getView(at: Int, old: View?, parent: ViewGroup): View {
-            val cell = old as? LinearLayout ?: LinearLayout(this@HomeActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(4), dp(8), dp(4), dp(8))
-                addView(ImageView(context), LinearLayout.LayoutParams(dp(52), dp(52)))
-                addView(Ui.text(context, "", 12f).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
-                    LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(6) })
+        override fun getViewTypeCount() = 2
+        override fun getItemViewType(at: Int) = if (rows[at] is String) 0 else 1
+        override fun isEnabled(at: Int) = false
+
+        override fun getView(at: Int, old: View?, parent: ViewGroup): View = (rows[at] as? String)?.let { head(it, old) } ?: apps(rows[at] as List<*>, old)
+
+        private fun head(name: String, old: View?): View {
+            val view = old as? LinearLayout ?: MiniUi.row(this@HomeActivity).apply {
+                setPadding(dp(8), dp(14), dp(8), dp(4))
+                addView(MiniUi.label(context, ""), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(ImageView(context).apply { setImageResource(R.drawable.l_chevron_down); setColorFilter(MiniUi.SUB) }, LinearLayout.LayoutParams(dp(20), dp(20)))
             }
-            val app = shown[at]
-            (cell.getChildAt(0) as ImageView).setImageDrawable(if (prefs.iconsInList) icons.of(app, all) else app.icon)
-            (cell.getChildAt(1) as TextView).text = app.label
-            cell.contentDescription = app.label
-            return cell
+            val shut = plan.isShut(name)
+            (view.getChildAt(0) as IconText).apply { text = name.uppercase(); glyph = AppGroup.entries.firstOrNull { it.title == name }?.glyph ?: R.drawable.l_folder }
+            view.getChildAt(1).rotation = if (shut) 0f else 180f
+            view.contentDescription = name + if (shut) ", cerrado" else ""
+            view.setOnClickListener { plan.flip(name); filter(search.text.toString()) }
+            return view
+        }
+
+        private fun apps(list: List<*>, old: View?): View {
+            val row = old as? LinearLayout ?: LinearLayout(this@HomeActivity).apply {
+                repeat(4) {
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        setPadding(dp(4), dp(10), dp(4), dp(8))
+                        addView(ImageView(context), LinearLayout.LayoutParams(dp(52), dp(52)))
+                        addView(Ui.text(context, "", 12f).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
+                            LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(6) })
+                    }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                }
+            }
+            for (i in 0 until 4) {
+                val cell = row.getChildAt(i) as LinearLayout
+                val app = list.getOrNull(i) as App?
+                cell.visibility = if (app == null) View.INVISIBLE else View.VISIBLE
+                if (app == null) continue
+                (cell.getChildAt(0) as ImageView).setImageDrawable(if (prefs.iconsInList) icons.of(app, all) else app.icon)
+                (cell.getChildAt(1) as TextView).text = app.label
+                cell.contentDescription = app.label
+                cell.setOnClickListener { open(app) }
+                cell.setOnLongClickListener { appMenu(app); true }
+            }
+            return row
         }
     }
 

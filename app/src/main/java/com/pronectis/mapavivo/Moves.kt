@@ -1,5 +1,8 @@
 package com.pronectis.mapavivo
 
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import java.text.Normalizer
 import java.time.Instant
 import java.time.LocalDate
@@ -10,6 +13,13 @@ import java.time.temporal.ChronoUnit
 enum class Muscle(val title: String, val big: Boolean = false) {
     PECHO("Pecho", true), ESPALDA("Espalda", true), HOMBROS("Hombros"), BICEPS("Bíceps"), TRICEPS("Tríceps"),
     CUADRICEPS("Cuádriceps", true), ISQUIOS("Isquios", true), GLUTEOS("Glúteos", true), GEMELOS("Gemelos"), ABDOMEN("Abdomen");
+
+    /** La parte del cuerpo, como se dice en el gimnasio. */
+    val part get() = when (this) {
+        BICEPS, TRICEPS -> "Brazos"
+        CUADRICEPS, ISQUIOS, GLUTEOS, GEMELOS -> "Piernas"
+        else -> title
+    }
 
     companion object {
         /** Series por semana que se recomiendan para ganar músculo (guía de ACSM de 2026: alrededor de 10 por grupo). */
@@ -93,6 +103,12 @@ object Moves {
     private val byKey = all.associateBy { key(it.name) }
     /** Nombres de la rutina de ejemplo de antes de la 0.20. */
     private val old = mapOf("plancha (segundos)" to "plancha", "remo" to "remo con mancuerna")
+
+    /** El nombre de un ejercicio seguido de la parte del cuerpo, más chica y de color. */
+    fun titled(name: String, muscle: Muscle?): CharSequence = if (muscle == null) name else SpannableString("$name  ${muscle.part.uppercase()}").apply {
+        setSpan(RelativeSizeSpan(0.72f), name.length, length, 0)
+        setSpan(ForegroundColorSpan(MiniUi.SOFT_PINK), name.length, length, 0)
+    }
 
     fun of(name: String): Move? = key(name).let { byKey[old[it] ?: it] }
 

@@ -98,7 +98,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
             else -> rule.days.sorted().joinToString(" ") { INITIALS[it.ordinal] }
         })
         cell(Part.WHERE, R.drawable.l_pin, "Dónde", if (pick) "A marcar" else places.firstOrNull { it.id == placeId }?.name ?: if (point != null) "En el mapa" else "Sin lugar")
-        cell(Part.HEARTS, R.drawable.l_heart, "Prioridad", "+${Pay.mission(priority).respect} ${Mission.hearts(priority)}", Ui.PINK)
+        cell(Part.HEARTS, R.drawable.l_heart, "Prioridad", PRIORITY[priority - 1], Ui.PINK)
         cell(Part.STAT, stat.glyph, "Mejora", player.title(stat), stat.color)
 
         options.removeAllViews()
@@ -119,7 +119,11 @@ class MissionSheet private constructor(private val activity: Activity, private v
                     paint()
                 }, gap(12))
             }
-            Part.HEARTS -> options.addView(Ui.chips(activity, (1..3).map { "${Mission.hearts(it)}  +${Pay.mission(it).respect}" }, priority - 1) { priority = it + 1; paint() }, gap(12))
+            Part.HEARTS -> {
+                options.addView(Ui.chips(activity, (1..3).map { "${PRIORITY[it - 1]} ${Mission.hearts(it)}" }, priority - 1) { priority = it + 1; paint() }, gap(12))
+                options.addView(Ui.text(activity, "Los corazones son la importancia. Esta da ${Pay.mission(priority)} de respeto" +
+                    listOf(".", ", y si se atrasa suma estrellas más rápido.", ", y si se atrasa es la que más rápido suma estrellas.")[priority - 1], 13f, Ui.MUTED), gap(10))
+            }
             Part.STAT -> options.addView(stats(activity, stat) { stat = it; paint() }, gap(12))
         }
     }
@@ -190,6 +194,8 @@ class MissionSheet private constructor(private val activity: Activity, private v
     }
 
     companion object {
+        /** El nombre de cada cantidad de corazones. */
+        val PRIORITY = listOf("Común", "Importante", "Urgente")
         private val INITIALS = listOf("L", "M", "X", "J", "V", "S", "D")
 
         /** [saved] recibe el número de lo guardado si falta marcar su punto en el mapa, o null. */

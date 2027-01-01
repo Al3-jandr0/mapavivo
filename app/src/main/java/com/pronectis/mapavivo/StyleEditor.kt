@@ -67,6 +67,7 @@ class StyleEditor(
 
     private fun toggle(part: Part) = Switch(activity).apply {
         text = part.title
+        Ui.lead(this, text)
         textSize = 16f
         setTextColor(Color.WHITE)
         minHeight = dp(50)

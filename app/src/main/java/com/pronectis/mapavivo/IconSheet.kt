@@ -97,6 +97,7 @@ object IconSheet {
             box.addView(content, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
             box.addView(Switch(activity).apply {
                 text = "También en la lista de todas las apps"
+                Ui.lead(this, text)
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 minHeight = dp(56)

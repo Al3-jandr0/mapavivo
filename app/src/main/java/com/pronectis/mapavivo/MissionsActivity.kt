@@ -10,7 +10,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Toast
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -20,9 +19,12 @@ import java.util.Locale
 
 /** Miniapp de misiones: la semana, el mes, las rutinas y la lista completa. */
 class MissionsActivity : Activity() {
-    private enum class Tab(val title: String) { WEEK("Semana"), MONTH("Mes"), ROUTINES("Rutinas"), ALL("Todas") }
+    private enum class Tab(val title: String, val glyph: Int) {
+        WEEK("Semana", R.drawable.l_calendar_range), MONTH("Mes", R.drawable.l_cal), ROUTINES("Rutinas", R.drawable.l_repeat), ALL("Todas", R.drawable.l_list_checks)
+    }
 
-    private lateinit var box: LinearLayout
+    private lateinit var screen: TabScreen
+    private val box get() = screen.box
     private var tab = Tab.WEEK
     /** Un día de la semana o el mes que se está mirando. */
     private var shown = LocalDate.now()
@@ -42,10 +44,13 @@ class MissionsActivity : Activity() {
         MissionStore.migrate(this)
         tab = Tab.entries.firstOrNull { it.name == getPreferences(MODE_PRIVATE).getString("vista", null) } ?: Tab.WEEK
         if (tab == Tab.MONTH) picked = today
-        box = MiniUi.column(this)
-        val scroll = ScrollView(this).apply { setBackgroundColor(MiniUi.NAVY); addView(box) }
-        MiniUi.edges(this, scroll) { top, bottom -> box.setPadding(dp(20), dp(16) + top, dp(20), dp(24) + bottom) }
-        setContentView(scroll)
+        screen = TabScreen(this, Tab.entries.map { it.title to it.glyph }) {
+            tab = Tab.entries[it]
+            shown = today
+            picked = if (tab == Tab.MONTH) today else null
+            getPreferences(MODE_PRIVATE).edit().putString("vista", tab.name).apply()
+            paint()
+        }
     }
 
     override fun onResume() {
@@ -79,31 +84,11 @@ class MissionsActivity : Activity() {
     // --- Pantalla ---
 
     private fun paint() {
-        box.removeAllViews()
+        screen.start(tab.ordinal, "Nueva misión") { edit(null, null, picked?.takeIf { it >= today }) }
         box.addView(MiniUi.row(this).apply {
             addView(MiniUi.title(context, "MISIONES", 40f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(icon(R.drawable.l_bulb, "Sugeridas", MiniUi.SUB) { MissionSheet.suggest(this@MissionsActivity) { edit(null, it) } })
-            addView(icon(R.drawable.l_plus, "Nueva misión", MiniUi.PINK) { edit(null, null, picked?.takeIf { it >= today }) })
         })
-        box.addView(LinearLayout(this).apply {
-            Tab.entries.forEach { option ->
-                val on = option == tab
-                addView(Ui.text(context, option.title, 14f, if (on) MiniUi.NAVY else Color.WHITE, bold = on).apply {
-                    gravity = Gravity.CENTER
-                    background = Ui.pressable(if (on) MiniUi.PINK else MiniUi.FIELD, 0f)
-                    isSelected = on
-                    isFocusable = true
-                    setOnClickListener {
-                        if (on) return@setOnClickListener
-                        tab = option
-                        shown = today
-                        picked = if (option == Tab.MONTH) today else null
-                        getPreferences(MODE_PRIVATE).edit().putString("vista", option.name).apply()
-                        paint()
-                    }
-                }, LinearLayout.LayoutParams(0, dp(44), 1f))
-            }
-        }, MiniUi.below(this, 14))
         when (tab) {
             Tab.WEEK -> paintWeek()
             Tab.MONTH -> paintMonth()
@@ -235,7 +220,7 @@ class MissionsActivity : Activity() {
         if (mission.routine != null) mini(R.drawable.l_repeat, MiniUi.SUB)
         val place = places.firstOrNull { it.id == mission.placeId }
         if (place != null) mini(place.kind.glyph, place.kind.color) else if (mission.lat != null) mini(R.drawable.l_pin, MiniUi.SUB)
-        addView(Ui.text(context, Mission.hearts(mission.priority), 13f, MiniUi.PINK).apply { setPadding(0, 0, dp(12), 0) })
+        addView(Ui.text(context, Mission.hearts(mission.priority), 13f, MiniUi.PINK).apply { setPadding(0, 0, dp(12), 0); contentDescription = "Prioridad: " + MissionSheet.PRIORITY[mission.priority - 1].lowercase() })
         setOnClickListener { edit(mission) }
     }
 

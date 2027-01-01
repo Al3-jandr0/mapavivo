@@ -119,6 +119,7 @@ object DayCycleSheet {
             }
             box.addView(Switch(activity).apply {
                 text = "Cambiar la paleta sola"
+                Ui.lead(this, text)
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 minHeight = dp(50)

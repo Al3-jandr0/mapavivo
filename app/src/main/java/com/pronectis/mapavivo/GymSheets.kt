@@ -11,6 +11,8 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 
@@ -21,16 +23,31 @@ object GymSheets {
 
     private fun gap(activity: Activity, top: Int) = MiniUi.below(activity, top)
     private fun toast(activity: Activity, text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
-    private fun note(activity: Activity, text: String) = Ui.text(activity, text, 13f, Ui.MUTED)
+    private fun note(activity: Activity, text: String) = Ui.iconText(activity, text, 13f, Ui.MUTED)
 
-    /** Dos líneas tocables dentro de un panel. */
-    private fun line(activity: Activity, name: String, detail: String, action: () -> Unit) = MiniUi.column(activity).apply {
+    /** Un dibujo y dos líneas, tocables si hay [action]. */
+    private fun row(activity: Activity, picture: View, name: CharSequence, detail: String, action: (() -> Unit)?) = MiniUi.row(activity).apply {
         background = Ui.pressable(Ui.FIELD, Ui.dp(activity, 14).toFloat())
-        setPadding(Ui.dp(activity, 14), Ui.dp(activity, 9), Ui.dp(activity, 14), Ui.dp(activity, 9))
-        isFocusable = true
-        addView(Ui.text(activity, name, 15f, bold = true))
-        addView(Ui.text(activity, detail, 13f, Ui.MUTED))
-        setOnClickListener { action() }
+        setPadding(Ui.dp(activity, 8), Ui.dp(activity, 6), Ui.dp(activity, 12), Ui.dp(activity, 6))
+        addView(picture, LinearLayout.LayoutParams(Ui.dp(activity, 60), Ui.dp(activity, 60)))
+        addView(MiniUi.column(activity).apply {
+            addView(Ui.text(activity, name, 15f, bold = true))
+            addView(Ui.text(activity, detail, 13f, Ui.MUTED))
+        }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = Ui.dp(activity, 10) })
+        if (action != null) { isFocusable = true; setOnClickListener { action() } }
+    }
+
+    /** Un ejercicio: su dibujo, el nombre con la parte del cuerpo y un detalle. */
+    fun line(activity: Activity, name: String, muscle: Muscle?, detail: String, action: (() -> Unit)? = null) =
+        row(activity, FigureView(activity, name, back = Ui.FIELD), Moves.titled(name, muscle), detail, action)
+
+    /** El de una rutina, con lo que hay que hacer y las calorías. */
+    fun line(activity: Activity, e: Exercise, kg: Float, action: () -> Unit) = line(activity, e.name, e.works, "${e.summary()} · ≈ ${Kcal.exercise(e, kg)} kcal", action)
+
+    private fun icon(activity: Activity, glyph: Int) = ImageView(activity).apply {
+        setImageResource(glyph)
+        setColorFilter(MiniUi.SOFT_PINK)
+        Ui.dp(activity, 18).let { setPadding(it, it, it, it) }
     }
 
     // --- Sugerir ---
@@ -54,15 +71,16 @@ object GymSheets {
         val wish = Wish(activity)
         val store = Workouts(activity)
         val coach = store.coach()
+        val kg = Player(activity).kg
         var focus = Focus.FALTA
         var variant = 0
         lateinit var routine: Routine
         val list = MiniUi.column(activity)
         fun show() {
             list.removeAllViews()
-            list.addView(note(activity, "Unos ${routine.minutes} minutos. Tocá un ejercicio para cambiarlo."))
+            list.addView(note(activity, "Unos ${routine.minutes} minutos, ≈ ${Kcal.routine(routine, kg)} kcal. Tocá un ejercicio para cambiarlo."))
             routine.exercises.forEachIndexed { i, e ->
-                list.addView(line(activity, e.name, "${e.works?.title} · ${e.summary()}") {
+                list.addView(line(activity, e, kg) {
                     coach.swap(e, wish.gear, wish.goal, routine.exercises.map { it.name })?.let { new -> routine = routine.copy(exercises = routine.exercises.toMutableList().also { it[i] = new }); show() }
                         ?: toast(activity, "No hay otro para ese músculo con este equipo.")
                 }, gap(activity, 6))
@@ -91,7 +109,7 @@ object GymSheets {
         wish.ask(box) { }
         box.addView(note(activity, "Cuántos días"), gap(activity, 14))
         Plan.entries.forEach { plan ->
-            box.addView(line(activity, plan.title, plan.detail) {
+            box.addView(row(activity, icon(activity, R.drawable.l_calendar_range), plan.title, plan.detail) {
                 val coach = store.coach()
                 val at = System.currentTimeMillis()
                 plan.days.forEachIndexed { i, focus ->
@@ -121,8 +139,8 @@ object GymSheets {
             val key = Moves.key(text)
             val found = Moves.all.filter { (filter == null || it.muscle == filter) && Moves.key(it.name).contains(key) }
             if (custom && text.isNotEmpty() && Moves.of(text) == null)
-                list.addView(line(activity, "Agregar «$text»", filter?.let { "Cuenta para ${it.title}" } ?: "Elegí un músculo arriba para que cuente en la semana") { dialog.dismiss(); picked(null, text, filter) }, gap(activity, 8))
-            found.forEach { list.addView(line(activity, it.name, "${it.muscle.title} · ${it.gear.title}") { dialog.dismiss(); picked(it, it.name, null) }, gap(activity, 8)) }
+                list.addView(row(activity, icon(activity, R.drawable.l_plus), "Agregar «$text»", filter?.let { "Cuenta para ${it.title}" } ?: "Elegí un músculo arriba para que cuente en la semana") { dialog.dismiss(); picked(null, text, filter) }, gap(activity, 8))
+            found.forEach { list.addView(line(activity, it.name, it.muscle, "${it.muscle.title} · ${it.gear.title}") { dialog.dismiss(); picked(it, it.name, null) }, gap(activity, 8)) }
             if (list.childCount == 0) list.addView(note(activity, "No hay ninguno con ese nombre."), gap(activity, 12))
         }
         search.addTextChangedListener(object : TextWatcher {
@@ -137,8 +155,9 @@ object GymSheets {
     }
 
     /** Qué trabaja un ejercicio, el récord y las últimas veces. */
-    fun about(activity: Activity, name: String, coach: Coach) = Ui.sheet(activity, name, 0.8f, dim = true) { _, box ->
+    fun about(activity: Activity, name: String, coach: Coach) = Ui.sheet(activity, name, 0.8f, dim = true, head = Ui.text(activity, Moves.titled(name, Moves.of(name)?.muscle), 20f, bold = true)) { _, box ->
         val move = Moves.of(name)
+        if (move != null) box.addView(FigureView(activity, name, moves = true, back = Ui.SHEET), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(activity, 210)))
         if (move != null) box.addView(Ui.text(activity, move.muscle.title + if (move.also.isEmpty()) "" else ". Ayudan: " + move.also.joinToString { it.title.lowercase() }, 15f, Ui.MUTED))
         val history = coach.history(name)
         coach.best(name)?.let { box.addView(Ui.text(activity, "Récord: ${it.label(history.first().second.timed)}" + if (it.kg > 0) " (kg × repeticiones)" else "", 16f, MiniUi.ORANGE, bold = true), gap(activity, 12)) }
@@ -164,7 +183,7 @@ object GymSheets {
             fun paint() {
                 rows.removeAllViews()
                 exercises.forEachIndexed { i, e ->
-                    rows.addView(line(activity, e.name, e.summary()) {
+                    rows.addView(line(activity, e, Player(activity).kg) {
                         exercise(activity, e, i, exercises.size) { new, move ->
                             when {
                                 new == null -> exercises.removeAt(i)
