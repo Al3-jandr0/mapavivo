@@ -152,7 +152,7 @@ class StillMap(
             return
         }
         pick(null)
-        if (clockShown?.contains(x, y) == true && ClockPainter.openAlarms(context)) return
+        if (clockShown?.contains(x, y) == true) { try { ClockActivity.start(context) } catch (_: RuntimeException) { }; return }
         if (!tappable(sheet)) return
         val inverse = Matrix()
         if (!matrix.invert(inverse)) return

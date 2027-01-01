@@ -81,6 +81,28 @@ elif [ "$MODO" = corte ]; then
  pid=$(adb shell pidof $P); adb shell "run-as $P kill -9 $pid"; sleep 6; echo "pid $pid -> $(adb shell pidof $P)"; vivo cortada; anda 15; vivo sigue
  adb shell input keyevent HOME; sleep 8; shot 03-tarjeta; adb shell input tap 400 2190; sleep 4; shot 04-abre; anda 10; vivo anda; shot 05-anda
  adb shell input keyevent HOME; adb shell input keyevent HOME; sleep 1; pid=$(adb shell pidof $P); adb shell am force-stop $P; sleep 2; adb shell input keyevent HOME; sleep 10; shot 06-forzada; adb shell input tap 400 2190; sleep 4; shot 07-pausada; tap "Seguir"; anda 10; vivo retomada; shot 08-retomada; tap "Terminar"; tap "Descartar, no la guardes"; sleep 2; vivo descartada; frente fin
+elif [ "$MODO" = alarma ] || [ "$MODO" = tiempo ] || [ "$MODO" = reinicio ]; then
+ C=$P/.ClockActivity; cj(){ echo "[$1] $(adb shell "run-as $P cat /data/user_de/0/$P/shared_prefs/reloj.xml" | sed 's/&quot;/"/g' | cut -c1-700)"; }
+ son(){ echo "[suena $1] $(adb shell dumpsys activity services $P | grep -E 'RingService|isForeground' | tr -s ' ' | tr '\n' ' ' | cut -c1-260) | $(adb shell dumpsys audio | grep -iE 'USAGE_ALARM' | grep -iE 'state:started' | head -1 | cut -c1-200)"; }
+ prox(){ echo "[próxima $1] $(adb shell dumpsys alarm | grep -iE 'next alarm clock|nextAlarmClock|Alarm clock:' -A3 | head -6 | tr '\n' ' ' | cut -c1-400)"; }
+ falta(){ while [ $(( 60 - $(date +%s) % 60 )) -lt $1 ]; do sleep 1; done; }
+ semilla(){ T=$(( $(date +%s) + $1 )); HH=$(adb shell date -d @$T +%H | tr -d '\r'); MM=$(adb shell date -d @$T +%M | tr -d '\r'); adb shell am force-stop $P
+  echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><int name=\"ultimo_id\" value=\"1\" /><string name=\"alarmas\">[{&quot;id&quot;:1,&quot;h&quot;:$((10#$HH)),&quot;m&quot;:$((10#$MM)),&quot;dias&quot;:127,&quot;nombre&quot;:&quot;Ir a trabajar&quot;,&quot;on&quot;:true,&quot;vibra&quot;:true,&quot;tono&quot;:&quot;$2&quot;,&quot;pos&quot;:1,&quot;dia&quot;:0,&quot;hasta&quot;:0,&quot;sono&quot;:$(date +%s)000}]</string></map>" > r.xml
+  adb push -q r.xml /data/local/tmp/r.xml; adb shell "run-as $P sh -c 'mkdir -p /data/user_de/0/$P/shared_prefs; cat > /data/user_de/0/$P/shared_prefs/reloj.xml' < /data/local/tmp/r.xml"; adb shell rm -f /sdcard/u.xml; }
+ adb shell pm grant $P android.permission.POST_NOTIFICATIONS; abrir 8
+ if [ "$MODO" = alarma ]; then
+  adb shell am start -n $C; sleep 4; shot 00-vacia; tap "Nueva alarma"; sleep 1; shot 01-nueva; tap "lun"; tap "mié"; tap "Mapa Vivo"; tap "15 min"; shot 02-elegida; tap "Guardar"; sleep 1; shot 03-lista; cj guardada; prox guardada
+  tap "Nueva alarma"; tap "Elegir otro"; sleep 3; shot 04-tonos; frente tonos; adb shell input keyevent BACK; sleep 1; tap "Guardar"; sleep 1; shot 05-dos
+  falta 30; semilla 60 ""; adb shell am start -n $C; sleep 3; shot 06-antes; prox sembrada; adb shell input keyevent HOME; sleep 1; adb shell input keyevent POWER; sleep 62; shot 07-suena; son bloqueada; frente bloqueada; tap "Posponer 1 min"; sleep 2; cj pospuesta; son pospuesta; prox pospuesta; shot 08-pospuesta
+  adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 1; adb shell am start -n $C; sleep 2; shot 09-lista-pospuesta; adb shell input keyevent HOME; sleep 56; shot 10-encima; son otra; adb shell cmd statusbar expand-notifications; sleep 2; shot 11-avisos; tap "Apagar"; tap "APAGAR"; sleep 2; son apagada; cj final; prox final
+ elif [ "$MODO" = tiempo ]; then
+  adb shell am start -n $C; sleep 4; tap "Cronómetro"; shot 00-crono; tap "Empezar"; sleep 2; adb shell input tap 290 1100; sleep 3; adb shell input tap 290 1100; sleep 1; adb shell input tap 290 1100; sleep 1; shot 01-corre; cj corre; adb shell input keyevent HOME; sleep 2; adb shell cmd statusbar expand-notifications; sleep 2; shot 02-aviso-crono; adb shell cmd statusbar collapse; sleep 1
+  adb shell am start -n $C; sleep 2; adb shell input tap 780 1100; sleep 1; shot 03-pausa; tap "Temporizador"; sleep 1; shot 04-temporizador; tap "1 min"; tap "Empezar"; sleep 1; shot 05-cuenta; adb shell input keyevent HOME; sleep 2; adb shell cmd statusbar expand-notifications; sleep 2; shot 06-aviso; adb shell cmd statusbar collapse; adb shell input keyevent POWER
+  adb shell am kill $P; sleep 58; shot 07-termina; son termina; tap "1 minuto más"; sleep 2; son mas; cj mas; sleep 60; shot 08-otra; tap "Listo"; sleep 2; son listo; cj listo
+ else
+  falta 20; semilla 240 ""; adb shell am start -n $C; sleep 3; prox antes; adb shell locksettings set-pin 1234; sleep 1; adb reboot; adb wait-for-device; adb root; adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done; sleep 15; echo "usuario: $(adb shell am get-started-user-state 0)"; prox reiniciado
+  L=$(( T - T % 60 + 8 - $(date +%s) )); echo "faltan $L"; [ $L -gt 0 ] && sleep $L; shot 00-suena; son reiniciado; echo "usuario: $(adb shell am get-started-user-state 0)"; adb shell input tap 540 2190; sleep 3; son apagada; shot 01-apagada
+ fi
 elif [ "$MODO" = todos ]; then
  ic(){ echo "[$1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep icon | tr -d '\n' | sed 's/&quot;//g' | cut -c1-520)"; }
  ap(){ local n; for n in 1 2 3; do adb shell input swipe 965 1480 965 1480 1200; sleep 3; adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Cambiar" && break; frente "sin menú $n"; shot 03-sin-menu-$n; done; echo "menú al intento $n"; }

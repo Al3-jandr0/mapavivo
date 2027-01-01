@@ -50,7 +50,9 @@ object ClockSheet {
         toggle("Mostrar la fecha", prefs.clockWeek) { prefs.clockWeek = it }
         slider("Tamaño", 0.6f, 1.25f, prefs.clockSize) { prefs.clockSize = it }
         slider("Altura en la pantalla", 0f, 1f, prefs.clockPlace) { prefs.clockPlace = it }
-        box.addView(Ui.text(activity, if (switch) "Si ya tenés un reloj en un widget, sacalo para que no se encimen. En la pantalla de bloqueo no aparece. Al tocarlo se abren tus alarmas."
-            else "Al tocar el reloj se abren tus alarmas. Si lo mantenés apretado, volvés acá.", 13f, Ui.MUTED).apply { setPadding(0, Ui.dp(activity, 8), 0, 0) })
+        box.addView(Ui.text(activity, if (switch) "Si ya tenés un reloj en un widget, sacalo para que no se encimen. En la pantalla de bloqueo no aparece. Al tocarlo se abren las alarmas, el cronómetro y el temporizador."
+            else "Al tocar el reloj se abren las alarmas, el cronómetro y el temporizador. Si lo mantenés apretado, volvés acá.", 13f, Ui.MUTED).apply { setPadding(0, Ui.dp(activity, 8), 0, 0) })
+        if (switch) box.addView(Ui.wideButton(activity, "Abrir alarmas y temporizador", Ui.FIELD, Color.WHITE) { ClockActivity.start(activity) },
+            LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 14) })
     }
 }

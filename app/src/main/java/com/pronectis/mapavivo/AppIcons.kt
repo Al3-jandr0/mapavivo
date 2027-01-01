@@ -86,6 +86,7 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
         fun of(app: App): AppKind? = when (MiniApp.of(app)) {
             MiniApp.ENTRENAR -> ENTRENAR
             MiniApp.MISIONES -> MISIONES
+            MiniApp.RELOJ -> RELOJ
             null -> of(app.component.packageName)
         }
 
