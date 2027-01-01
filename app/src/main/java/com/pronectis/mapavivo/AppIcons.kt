@@ -158,9 +158,14 @@ class AppIcons(private val context: Context) {
         get() = choices[DRAWER] ?: IconChoice()
         set(v) { choose(DRAWER, v); reset() }
 
-    /** Fondo y dibujo del botón del cajón. En automático es rosado. */
+    /** Fondo y dibujo del botón del cajón. En automático es rosado, salvo que el dibujo elegido no se vea ahí. */
     fun drawerColors(): Pair<Int, Int> {
-        val back = (drawer.tone ?: prefs.iconBack)?.color(prefs.world) ?: Ui.PINK
+        val front = (drawer.ink ?: prefs.iconInk)?.color(prefs.world)
+        val back = (drawer.tone ?: prefs.iconBack)?.color(prefs.world) ?: when {
+            front == null || contrast(front, Ui.PINK) > 2f -> Ui.PINK
+            Color.luminance(front) > 0.2f -> NAVY
+            else -> Color.WHITE
+        }
         return back to inkOn(back, drawer.ink)
     }
 
@@ -252,6 +257,11 @@ class AppIcons(private val context: Context) {
         disc(tone, ink, kind.tone) { canvas, front, full -> icons.glyph(canvas, kind.glyph, front, full / 2f, full / 2f, full * 0.56f) }
 
     private fun swatch(tone: ShopGroup): Int = if (prefs.world == World.LEONIDA_NOCHE) tone.nightColor else tone.color
+
+    private fun contrast(a: Int, b: Int): Float {
+        val (x, y) = Color.luminance(a) + 0.05f to Color.luminance(b) + 0.05f
+        return maxOf(x, y) / minOf(x, y)
+    }
 
     /** Dos colores casi iguales: el dibujo no se vería sobre el fondo. */
     private fun alike(a: Int, b: Int) =
