@@ -32,12 +32,12 @@ class App(val component: ComponentName, val label: String, val icon: Drawable, v
 }
 
 /** Las miniapps de Mapa Vivo: se ven como apps en la lista y se pueden poner al costado, pero viven adentro. */
-enum class MiniApp(val title: String, val glyph: Int, private val name: String) {
+enum class MiniApp(val title: String, val glyph: Int, private val screen: String) {
     ENTRENAR("Entrenar", R.drawable.l_run, "TrainActivity"),
     MISIONES("Misiones", R.drawable.l_flag, "Misiones"),
     ;
 
-    fun component(context: Context) = ComponentName(context.packageName, "com.pronectis.mapavivo.$name")
+    fun component(context: Context) = ComponentName(context.packageName, "com.pronectis.mapavivo.$screen")
 
     fun intent(context: Context): Intent = when (this) {
         ENTRENAR -> Intent(context, TrainActivity::class.java)
@@ -46,7 +46,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val name: String) 
 
     companion object {
         fun of(component: ComponentName): MiniApp? =
-            if (!component.packageName.endsWith("pronectis.mapavivo")) null else entries.firstOrNull { component.className.endsWith("." + it.name) }
+            if (!component.packageName.endsWith("pronectis.mapavivo")) null else entries.firstOrNull { component.className.endsWith("." + it.screen) }
         fun of(app: App) = of(app.component)
         fun all(context: Context) = entries.map { App(it.component(context), it.title, icon(context, it), isSystem = true) }
 
