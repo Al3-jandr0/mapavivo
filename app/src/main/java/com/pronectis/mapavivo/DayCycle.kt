@@ -149,7 +149,7 @@ object DayCycleSheet {
                     setPadding(Ui.dp(context, 4), 0, Ui.dp(context, 4), Ui.dp(context, 12))
                     contentDescription = world.title
                     addView(WorldThumb(context, world).apply { chosen = world == moment.world }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(context, 76)))
-                    addView(Ui.text(context, world.title, 11f).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(context, 4), 0, 0) })
+                    addView(Ui.text(context, world.title, 11f).apply { gravity = Gravity.CENTER; maxLines = 2; setPadding(0, Ui.dp(context, 4), 0, 0) })
                     setOnClickListener { dialog.dismiss(); done(world) }
                 }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             }

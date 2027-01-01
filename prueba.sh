@@ -302,11 +302,11 @@ Q
  ir MissionsActivity; shot 06-misiones; tap "Nueva misión"; shot 07-nueva; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
  ir PlayerActivity; shot 08-ficha; baja; shot 09-ficha; ir ClockActivity; shot 10-reloj; tap "Nueva alarma"; shot 11-alarma; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
  ir SettingsActivity; sleep 4; shot 12-mapa; tap "Ajustes"; shot 13-ajustes; adb shell input keyevent BACK; sleep 1
- echo "antes: $(adb shell pidof $P)"; ir TrainActivity; ir SettingsActivity; tap "Elegir estilo"; shot 14-estilos; tap "VICE: NEÓN"; sleep 3; shot 15-neon; tap "Cambiar según la hora"; shot 16-hora; adb shell input keyevent BACK; sleep 1; shot 17-mapaneon
+ echo "antes: $(adb shell pidof $P)"; ir TrainActivity; ir SettingsActivity; tap "Elegir estilo"; shot 14-estilos; tap "GTA 6: Neón"; sleep 3; shot 15-neon; tap "Cambiar según la hora"; shot 16-hora; adb shell input keyevent BACK; sleep 1; shot 17-mapaneon
  ir TrainActivity; shot 18-entrenarneon; adb shell input keyevent HOME; sleep 6; shot 19-inicioneon; tap "Todas las apps"; shot 20-cajonneon; adb shell input keyevent BACK; sleep 1
  menu(){ adb shell input swipe 540 1150 540 1150 900; sleep 2; }; menu; shot 21-menu; tap "Íconos de las apps"; tap "Colores"; shot 22-colores; adb shell input keyevent BACK; sleep 1
  # Con el cajón abierto, el cambio llega igual.
- tap "Todas las apps"; adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep 4; tap "Elegir estilo"; baja; tap "GREEN TERMINAL"; tap "SPIDER"; adb shell input keyevent HOME; sleep 6; shot 23-vuelta; tap "Todas las apps"; shot 24-cajon
+ tap "Todas las apps"; adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep 4; tap "Elegir estilo"; baja; shot 22b-nombres; tap "Fallout"; baja; shot 22c-nombres; baja; shot 22d-nombres; adb shell input keyevent HOME; sleep 6; shot 23-vuelta; tap "Todas las apps"; shot 24-cajon
 elif [ "${MODO#tienda}" != "$MODO" ]; then
  LA=-34.5885; LO=-58.4300; [ "$MODO" = tienda2 ] && { LA=-34.6200; LO=-58.3715; }; [ "$MODO" = tienda3 ] && { LA=-34.5880; LO=-58.3935; }
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell am force-stop $P; mundo green_terminal 17 $LA $LO; abrir 14; shot 00-mapa; n=0
@@ -439,7 +439,7 @@ Q
  hora 19; sleep 12; shot 05-atardecer; paleta atardecer
  adb shell input swipe 540 1150 540 1150 900; sleep 2; tap "Íconos de las apps"; tap "Color del ícono 2"; sleep 1; shot 06-iconos; adb shell input keyevent BACK; sleep 1
  hora 22; sleep 12; shot 07-noche; paleta noche; hora 7; sleep 12; shot 08-manana; paleta manana; hora 3; sleep 10; paleta madrugada
- abrir 8; shot 08b-app; tap "Elegir estilo"; shot 09-estilos; tap "VICE: NEÓN"; sleep 3; shot 10-mano; paleta mano; adb shell input keyevent BACK; tap "Ajustes"; tap "Paletas según la hora"; tap "Hora de Noche"; shot 11-hora; adb shell input keyevent BACK; tap "Paleta de Día"; shot 12-elegir; tap "LEONIDA: PLAYA"; shot 13-elegida; paleta elegida
+ abrir 8; shot 08b-app; tap "Elegir estilo"; shot 09-estilos; tap "GTA 6: Neón"; sleep 3; shot 10-mano; paleta mano; adb shell input keyevent BACK; tap "Ajustes"; tap "Paletas según la hora"; tap "Hora de Noche"; shot 11-hora; adb shell input keyevent BACK; tap "Paleta de Día"; shot 12-elegir; tap "LEONIDA: PLAYA"; shot 13-elegida; paleta elegida
 elif [ "$MODO" = gimnasio ]; then
  abrir 8; tap "Ajustes"; shot 00-ajustes; tap "Entrenar"; sleep 1; tap "Usar un ejemplo"; tap "Cuerpo completo"; tap "Empezar"; sleep 2; tap "Más peso"; tap "Más peso"; tap "Serie hecha"; sleep 1; shot 01-descanso; adb shell input tap 808 1496; adb shell input tap 808 1496; sleep 1; shot 01b-mas; adb shell input tap 287 1496; sleep 2; shot 01c-sigue; tap "Serie hecha"; adb shell input tap 287 1496; sleep 2; tap "Serie hecha"; sleep 1; shot 02-cambia; adb shell input tap 287 1496; sleep 2; shot 02b-flexiones
  adb shell am force-stop $P; abrir 6; tap "Ajustes"; tap "Entrenar"; sleep 1; shot 03-retomar; tap "Seguir con Cuerpo completo"; sleep 1; tap "Pasar al siguiente"; shot 04-salto; tap "Terminar"; shot 05-pregunta; tap "Terminar y guardar"; sleep 1; shot 06-cumplida; tap "Listo"; sleep 1
