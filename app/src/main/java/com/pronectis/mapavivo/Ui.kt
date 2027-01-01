@@ -27,7 +27,9 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
+import kotlin.math.roundToInt
 
 /** Piezas visuales compartidas: botones flotantes, paneles inferiores y miniaturas. */
 object Ui {
@@ -104,6 +106,22 @@ object Ui {
         }
     }
 
+    /** Deslizador con su nombre arriba. */
+    fun slider(context: Context, label: String, from: Float, to: Float, value: Float, change: (Float) -> Unit) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(text(context, label, 14f, MUTED))
+        addView(SeekBar(context).apply {
+            contentDescription = label
+            max = 200
+            progress = ((value - from) / (to - from) * max).roundToInt()
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, at: Int, byUser: Boolean) { if (byUser) change(from + (to - from) * at / max) }
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            })
+        }, LinearLayout.LayoutParams(MATCH, dp(context, 40)))
+    }
+
     class Action(val icon: Int, val label: String, val description: String = label, val color: Int = Color.WHITE, val run: () -> Unit)
 
     /** Acciones en una sola fila: dibujo arriba y nombre corto abajo. */
@@ -150,7 +168,7 @@ object Ui {
         val limit = (activity.resources.displayMetrics.heightPixels * maxHeight).toInt()
         val scroll = object : ScrollView(activity) {
             override fun onMeasure(w: Int, h: Int) =
-                super.onMeasure(w, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST))
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(if (MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED) limit else minOf(limit, MeasureSpec.getSize(h)), MeasureSpec.AT_MOST))
         }.apply { addView(content) }
         val radius = dp(activity, 26).toFloat()
         val root = LinearLayout(activity).apply {
@@ -178,7 +196,11 @@ object Ui {
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             decorView.setPadding(0, 0, 0, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setDecorFitsSystemWindows(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setDecorFitsSystemWindows(false)
+                // Sin esto el panel queda arriba de la barra de navegación y por debajo se asoma la pantalla.
+                attributes = attributes.apply { fitInsetsTypes = 0 }
+            }
             setGravity(Gravity.BOTTOM)
             setLayout(MATCH, WRAP)
             setWindowAnimations(android.R.style.Animation_InputMethod)

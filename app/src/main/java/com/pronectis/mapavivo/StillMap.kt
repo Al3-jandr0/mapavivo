@@ -24,6 +24,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.tan
 
 /**
@@ -49,7 +50,7 @@ class StillMap(
     private val compass = Compass(context) { wake() }
 
     /** El mapa ya dibujado, con los lugares ubicados en él y la zona que muestra. */
-    private class Sheet(val image: Bitmap, val pins: List<Pin>, val lat: Double, val lon: Double, val zoom: Double, val tilt: Double,
+    private class Sheet(val image: Bitmap, val pins: List<Pin>, val lat: Double, val lon: Double, val zoom: Double, val tilt: Double, val bearing: Double,
                         val render: RenderResult)
 
     private var sheet: Sheet? = null
@@ -202,7 +203,8 @@ class StillMap(
         val (lat, lon) = center()
         val zoom = prefs.zoom
         val tilt = prefs.tilt
-        loading = MapRenderer.render(context, prefs.world, lat, lon, zoom, tilt,
+        val bearing = prefs.bearing.toDouble()
+        loading = MapRenderer.render(context, prefs.world, lat, lon, zoom, tilt, bearing,
             (width * WIDER).toInt(), (height * TALLER).toInt(), Pin.of(context), prefs.hiddenOnWallpaper()) { result ->
             loading = null
             if (result == null) {
@@ -216,7 +218,7 @@ class StillMap(
                 walkX -= oldX
                 walkY -= oldY
             }
-            val fresh = Sheet(result.bitmap, result.pins, lat, lon, zoom.toDouble(), tilt, result)
+            val fresh = Sheet(result.bitmap, result.pins, lat, lon, zoom.toDouble(), tilt, bearing, result)
             val (x, y) = offset(fresh)
             walkX += x
             walkY += y
@@ -237,9 +239,11 @@ class StillMap(
         val (lat, lon) = center()
         val world = 512.0 * 2.0.pow(sheet.zoom) * density.coerceIn(1f, 3f)
         fun north(degrees: Double) = ln(tan(PI / 4 + Math.toRadians(degrees) / 2)) / (2 * PI)
-        val y = -(north(lat) - north(sheet.lat)) * world
+        val south = -(north(lat) - north(sheet.lat)) * world
+        val east = (lon - sheet.lon) / 360.0 * world
+        val turn = Math.toRadians(sheet.bearing)
         // Inclinado, lo que está adelante se ve más corto.
-        return ((lon - sheet.lon) / 360.0 * world).toFloat() to (y * cos(Math.toRadians(sheet.tilt))).toFloat()
+        return (east * cos(turn) + south * sin(turn)).toFloat() to ((south * cos(turn) - east * sin(turn)) * cos(Math.toRadians(sheet.tilt))).toFloat()
     }
 
     private fun refresh() {
@@ -348,7 +352,7 @@ class StillMap(
         if (here == null) return
         val wave = (now - pingStart) / PING_MS.toFloat()
         if (running && prefs.motion != Motion.QUIETO && wave in 0f..1f) painter.drawPing(canvas, meX, meY, accent, wave)
-        painter.drawMarker(canvas, meX, meY, accent, compass.heading?.let { it - sway.turn * TURN })
+        painter.drawMarker(canvas, meX, meY, accent, compass.heading?.let { it - sway.turn * TURN - sheet.bearing.toFloat() })
     }
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
@@ -365,7 +369,7 @@ class StillMap(
                 draw()
             }
             Prefs.KEY_SHOW_HUD, Prefs.KEY_PARALLAX, Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_STYLE, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> draw()
-            Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_TILT, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_WALL_BUS, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
+            Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_TILT, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_WALL_BUS, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
             Prefs.KEY_SHOW_PLACES -> {
                 refresh()
                 handler.removeCallbacks(reload)

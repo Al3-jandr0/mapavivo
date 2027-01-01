@@ -11,6 +11,11 @@ Q
 ); [ -n "$c" ] && break; sleep 1; done; echo "tap $1 -> $c"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
 seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shared_prefs; run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do adb shell pm grant $P android.permission.$p; done; }
 
+python3 -c "
+import struct,zlib
+w,h=450,800; raw=b''.join(b'\0'+bytes(sum(([242,195,155] if (x-225)**2+(y-310)**2<10000 else [40,90+y//8,200] for x in range(w)),[])) for y in range(h))
+c=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
+open('cara.jpg','wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+c(b'IDAT',zlib.compress(raw))+c(b'IEND',b''))"
 APK=out/app-debug.apk; [ "$MODO" = viejo ] && APK=viejo.apk
 adb root >/dev/null; adb wait-for-device; adb shell settings put global hide_error_dialogs 1; tap "Wait"
 [ "$MODO" != ver ] && sed -i 's#<map>#<map><string name="motion">QUIETO</string><boolean name="parallax" value="false" />#' p.xml; adb install $APK >/dev/null; seed p.xml; adb logcat -c; adb logcat -G 4M
@@ -151,7 +156,7 @@ Q
  adb push -q e.xml /data/local/tmp/e.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/entrenar.xml' < /data/local/tmp/e.xml"
  CUMPLE=$(python3 -c "
 import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.month}/{t.year-30}')")
- abrir 12; tap "Ajustes"; shot 00-ajustes; tap "Ficha"; sleep 3; shot 01-sin-fecha; fi_ inicio; tap "Poner mi fecha de nacimiento"; sleep 1; tap "Día/mes/año"; adb shell input text "31/2/1990"; tap "Guardar"; sleep 1; shot 02-fecha-mala
+ abrir 12; tap "Ajustes"; shot 00-ajustes; tap "Ficha"; sleep 3; shot 01-sin-fecha; fi_ inicio; tap "Poner mi fecha de nacimiento"; sleep 1; tap "Nacimiento: día/mes/año"; adb shell input text "31/2/1990"; tap "Guardar"; sleep 1; shot 02-fecha-mala
  for k in $(seq 1 10); do adb shell input keyevent 67; done; adb shell input text "$CUMPLE"; tap "Guardar"; sleep 1; shot 03-ficha; adb shell input swipe 500 1800 500 500 300; sleep 1; shot 04-abajo; adb shell input swipe 500 600 500 2000 300; fi_ fecha
  if [ "$MODO" = ficha ]; then
   tap "Resistencia"; sleep 1; shot 05-detalle; adb shell input keyevent BACK; sleep 1
@@ -160,9 +165,9 @@ import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.m
   adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 10-inicio; tap "Todas las apps"; sleep 2; shot 11-apps; tap "Ficha"; sleep 2; shot 12-ficha
   adb shell input keyevent HOME; sleep 2; tap "Todas las apps"; tap "Entrenar"; sleep 2; baja; baja; shot 13-entrenar; tap "Corta"; sleep 1; shot 14-borrar; adb shell input keyevent BACK; tap "Piernas"; sleep 1; shot 15-borrar; tap "Borrar del historial"; sleep 1; fi_ gimnasio-borrado
  else
-  tap "Calle"; sleep 1; tap "Calle"; for k in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "Mandados"; tap "Guardar nombre"; sleep 1; fi_ nombre
+  fo_(){ echo "[foto $1] $(adb shell run-as $P md5sum files/ficha.jpg 2>&1 | cut -c1-32)"; }; adb push -q cara.jpg /data/local/tmp/c.jpg; adb shell "run-as $P sh -c 'cat > files/ficha.jpg' < /data/local/tmp/c.jpg"; fo_ antes; baja; tap "Calle"; sleep 1; tap "Calle"; for k in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "Mandados"; tap "Guardar nombre"; sleep 1; fi_ nombre
   abrir 4; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
-  adb shell am force-stop $P; adb shell "run-as $P rm -f shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
+  adb shell am force-stop $P; adb shell "run-as $P rm -f files/ficha.jpg shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; fo_ borrada; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; fo_ recuperada; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
  fi
 elif [ "$MODO" = misiones ]; then
  python3 - <<'Q'
@@ -186,7 +191,7 @@ for k in ('missions_json','routines_json'):
  tap "Ir al gimnasio"; shot 03-editar; tap "Saltear"; ve saltea; shot 04-salteada
  tap "Mes"; shot 05-mes; tap "Siguiente"; shot 06-mes2; tap "Rutinas"; shot 07-rutinas; tap "Todas"; shot 08-todas
  tap "Semana"; tap "Sugeridas"; shot 09-sugeridas; tap "Calle"; tap "Pagar las cuentas"; shot 10-mensual; tap "Repetir: Día 10"; shot 11-repetir; tap "Por semana"; shot 12-semanal; tap "lun, elegido"; tap "Guardar"; ve creada; shot 13-creada
- tap "Nueva misión"; tap "Qué hay que hacer"; adb shell input text "Prueba"; adb shell input keyevent BACK; sleep 1; shot 14-nueva; tap "Cuándo: Sin fecha"; tap "Mañana"; tap "Dónde: Sin lugar"; tap "Marcar en el mapa"; shot 15-donde; tap "Guardar"; sleep 8; shot 16-mapa; tap "Cancelar"; sleep 2; shot 17-vuelta; ve punto
+ tap "Nueva misión"; tap "Qué hay que hacer"; adb shell input text "Prueba"; sleep 1; shot 14-teclado; adb shell input keyevent BACK; sleep 1; shot 14-nueva; tap "Cuándo: Sin fecha"; tap "Mañana"; tap "Dónde: Sin lugar"; tap "Marcar en el mapa"; shot 15-donde; tap "Guardar"; sleep 8; shot 16-mapa; tap "Cancelar"; sleep 2; shot 17-vuelta; ve punto
  adb shell input keyevent HOME; sleep 4; shot 18-inicio
 elif [ "$MODO" = negocios ]; then
  for r in NORMAL TODO CERCA; do for z in 14.3 15.5; do adb shell am force-stop $P; python3 - $r $z <<'Q'
@@ -200,6 +205,30 @@ Q
  adb emu geo fix -58.3815 -34.6045 >/dev/null; seed n.xml; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 2; adb shell input keyevent HOME; sleep 16; shot $r-$z-a
  c0=$(adb shell "cat /proc/\$(pidof $P)/stat" | awk '{print $14+$15}'); for k in 1 2 3 4; do adb shell input swipe 300 1500 300 800 500; adb shell input swipe 300 800 700 1200 500; done; sleep 4; c1=$(adb shell "cat /proc/\$(pidof $P)/stat" | awk '{print $14+$15}'); echo "[$r $z] cpu de mover: $((c1-c0)) centesimas"; shot $r-$z-b; done; done
  adb logcat -d | grep -iE "MapaVivo|Mbgl" | grep -iE "filter|expres|error" | head -5
+elif [ "$MODO" = apps ]; then
+ adb shell am force-stop $P; sed 's#<map>#<map><string name="missions_json">[{\&quot;id\&quot;:1,\&quot;t\&quot;:\&quot;Comprar cafe\&quot;,\&quot;p\&quot;:2,\&quot;done\&quot;:false}]</string>#' p.xml > m.xml; seed m.xml; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 00-inicio
+ adb shell input swipe 540 1000 540 1000 900; sleep 2; shot 01-menu; tap "Orden y tamaño de las apps"; sleep 1; shot 02-panel
+ for l in Izquierda Barra Grilla Rueda; do tap "$l"; sleep 1; shot 03-$l-panel; adb shell input keyevent BACK; sleep 2; shot 03-$l; adb shell input swipe 540 1000 540 1000 900; sleep 2; tap "Orden y tamaño de las apps"; done
+ seek(){ adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; python3 - "$1" "$2" <<'Q'
+import re,sys
+for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
+    if 'content-desc="%s"'%sys.argv[1] in n and 'SeekBar' in n:
+        a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print(int(a[0]+45+(a[2]-a[0]-90)*float(sys.argv[2])),(a[1]+a[3])//2); break
+Q
+ }
+ adb shell input tap $(seek "Tamaño" 0.95); sleep 1; shot 04-rueda-grande; tap "Derecha"; sleep 1; adb shell input tap $(seek "Tamaño" 0.02); sleep 1; adb shell input keyevent BACK; sleep 1; shot 05-derecha-chica
+ tap "Ajustar la cámara"; sleep 1; shot 06-camara; adb shell input tap $(seek "Giro" 0.7); sleep 2; adb shell input tap $(seek "Inclinación" 0.9); sleep 2; adb shell input tap $(seek "Zoom" 0.55); sleep 4; shot 07-girada; adb shell input keyevent BACK; sleep 2; shot 08-girada; datos
+ adb shell input keyevent HOME; sleep 2; abrir 8; shot 09-app; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E "bearing|apps_"
+ inicio; adb shell cmd role remove-role-holder android.app.role.HOME $P; adb shell pm disable-user --user 0 $H >/dev/null 2>&1; adb shell input keyevent HOME; sleep 12; shot 10-fondo; adb emu geo fix -58.3645 -34.6079 >/dev/null; sleep 12; shot 11-fondo-norte
+elif [ "$MODO" = perfil ]; then
+ adb push -q cara.jpg /sdcard/Download/cara.jpg; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/cara.jpg >/dev/null
+ pf(){ adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; }
+ pf; shot 00-vacia; tap "Editar mis datos"; sleep 1; shot 01-datos
+ for c in "Nombre o apodo=Lucia" "Profesión o carrera=Ingenieria%sen%ssistemas" "Barrio o ciudad=Leonida"; do tap "${c%%=*}"; adb shell input text "${c#*=}"; adb shell input keyevent BACK; sleep 1; done
+ for g in "Música" "Videojuegos" "Café" "Cine y series"; do tap "$g"; done; shot 02-llena; adb shell input swipe 540 1800 540 800 300; sleep 1; tap "Guardar"; sleep 1; shot 03-guardada
+ tap "Poner mi foto"; sleep 4; shot 04-elegir; tap "~cara.jpg"; sleep 4; shot 05-encuadre; adb shell input swipe 540 900 540 1100 300; tap "Guardar"; sleep 2; shot 06-con-foto
+ adb shell input swipe 540 1900 540 700 400; sleep 1; shot 07-abajo; adb shell run-as $P ls -la files | grep ficha; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'perfil.*' | cut -c1-300
+ adb shell am force-stop $P; abrir 6; tap "Ajustes"; tap "Copia de seguridad"; sleep 1; shot 08-copia; tap "Guardar una copia"; sleep 3; tap "SAVE"; tap "Save"; sleep 2; adb shell ls -la /sdcard/Download /sdcard/Documents | grep copia
 elif [ "$MODO" = estrellas ]; then
  mis(){ adb shell am force-stop $P; python3 - "$@" <<'Q'
 import sys,json,html,datetime as d,re

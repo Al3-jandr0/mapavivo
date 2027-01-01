@@ -174,9 +174,12 @@ class MissionsActivity : Activity() {
         if (late.isNotEmpty()) { header("Atrasadas", MiniUi.ORANGE); late.forEach { box.addView(row(it, date = true), MiniUi.below(this, 8)) } }
         var any = late.isNotEmpty()
         val shownLate = late.map { it.id }.toSet()
-        (0L..6L).forEach { any = paintDay(from.plusDays(it), always = false, skip = shownLate) || any }
+        // Esta semana empieza por hoy; lo que ya pasó queda al final.
+        val (past, next) = (0L..6L).map { from.plusDays(it) }.partition { today in from..to && it < today }
+        next.forEach { any = paintDay(it, always = false, skip = shownLate) || any }
         val free = if (today in from..to) missions.filter { !it.done && it.due == null }.sortedBy { -it.priority } else emptyList()
         if (free.isNotEmpty()) { header("Sin fecha"); free.forEach { box.addView(row(it), MiniUi.below(this, 8)) } }
+        past.reversed().forEach { any = paintDay(it, always = false, skip = shownLate) || any }
         if (!any && free.isEmpty()) empty("Semana libre.")
     }
 

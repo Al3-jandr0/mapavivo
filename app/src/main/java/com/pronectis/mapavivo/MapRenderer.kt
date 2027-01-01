@@ -160,6 +160,7 @@ object MapRenderer {
         lon: Double,
         zoom: Float,
         tilt: Double,
+        bearing: Double,
         widthPx: Int,
         heightPx: Int,
         pins: List<Pin>,
@@ -177,7 +178,7 @@ object MapRenderer {
             .target(LatLng(lat, lon))
             .zoom(zoom.toDouble())
             .tilt(tilt)
-            .bearing(0.0)
+            .bearing(bearing)
             .build()
         val options = MapSnapshotter.Options(w, h)
             .withStyleBuilder(Style.Builder().fromJson(json))
