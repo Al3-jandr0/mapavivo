@@ -128,6 +128,15 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString(KEY_CLOCK_STYLE, v.name).apply()
 
     /** Cómo se ven las apps en la pantalla de inicio. */
+    /** Color del fondo y del dibujo para todos los íconos; null deja el del estilo. */
+    var iconBack: IconTone?
+        get() = IconTone.of(sp.getString(KEY_ICON_BACK, null))
+        set(v) = sp.edit().putString(KEY_ICON_BACK, v?.name).apply()
+
+    var iconInk: IconTone?
+        get() = IconTone.of(sp.getString(KEY_ICON_INK, null))
+        set(v) = sp.edit().putString(KEY_ICON_INK, v?.name).apply()
+
     var iconStyle: IconStyle
         get() = IconStyle.entries.firstOrNull { it.name == sp.getString(KEY_ICON_STYLE, null) } ?: IconStyle.MAPA
         set(v) = sp.edit().putString(KEY_ICON_STYLE, v.name).apply()
@@ -153,6 +162,8 @@ class Prefs(context: Context) {
         const val KEY_SIDE_APPS = "side_apps"
         const val KEY_APP_ICONS = "app_icons"
         const val KEY_ICON_STYLE = "icon_style"
+        const val KEY_ICON_BACK = "icon_back"
+        const val KEY_ICON_INK = "icon_ink"
         const val KEY_ICONS_LIST = "icons_list"
         const val KEY_CLOCK_WEEK = "clock_week"
         const val KEY_CLOCK_SIZE = "clock_size"

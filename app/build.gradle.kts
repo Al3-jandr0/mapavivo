@@ -11,7 +11,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 13
-        versionName = "0.12.0"
+        versionName = "0.11.1"
     }
     signingConfigs {
         // Clave de prueba fija: si cada compilación usa una distinta, Android no deja actualizar la app encima.

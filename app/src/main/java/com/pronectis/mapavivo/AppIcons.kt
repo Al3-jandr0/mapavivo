@@ -16,6 +16,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import org.json.JSONException
 import org.json.JSONObject
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -82,13 +83,7 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
     private val regex = pattern.takeIf { it.isNotEmpty() }?.let { Regex(it) }
 
     companion object {
-        fun of(app: App): AppKind? = when (MiniApp.of(app)) {
-            MiniApp.ENTRENAR -> ENTRENAR
-            MiniApp.MISIONES -> MISIONES
-            null -> of(app.component.packageName)
-        }
-
-        private fun of(packageName: String): AppKind? = packageName.lowercase().let { name ->
+        fun of(packageName: String): AppKind? = packageName.lowercase().let { name ->
             if (name.endsWith("pronectis.mapavivo")) MAPA_VIVO else entries.firstOrNull { it.regex?.containsMatchIn(name) == true }
         }
     }
@@ -96,8 +91,32 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
 
 enum class IconStyle(val title: String) { MAPA("Mapa"), ACENTO("Paleta"), COLORES("Colores"), ORIGINAL("Originales") }
 
-/** Lo que se eligió a mano para una app; null es automático. */
-data class IconChoice(val kind: AppKind? = null, val tone: ShopGroup? = null, val original: Boolean = false, val own: Boolean = false)
+/** Colores para elegir a mano: los de la paleta, que cambian de noche, y tres fijos. */
+enum class IconTone(val title: String, private val group: ShopGroup?, private val fixed: Int = 0) {
+    BLANCO("blanco", null, Color.WHITE),
+    AZUL("azul noche", null, 0xFF1B1E3C.toInt()),
+    NEGRO("negro", null, 0xFF0B0C10.toInt()),
+    BELLEZA("1", ShopGroup.BELLEZA),
+    CAFES("2", ShopGroup.CAFES),
+    TIENDAS("3", ShopGroup.TIENDAS),
+    DEPORTE("4", ShopGroup.DEPORTE),
+    HOTELES("5", ShopGroup.HOTELES),
+    PLATA("6", ShopGroup.PLATA),
+    ALMACENES("7", ShopGroup.ALMACENES),
+    KIOSCOS("8", ShopGroup.KIOSCOS),
+    COMIDA("9", ShopGroup.COMIDA),
+    SALUD("10", ShopGroup.SALUD),
+    SERVICIOS("11", ShopGroup.SERVICIOS),
+    AUTOS("12", ShopGroup.AUTOS),
+    ;
+
+    fun color(world: World): Int = group?.let { if (world == World.LEONIDA_NOCHE) it.nightColor else it.color } ?: fixed
+
+    companion object { fun of(name: String?) = entries.firstOrNull { it.name == name } }
+}
+
+/** Lo que se eligió a mano para una app; null es automático. [tone] es el color del fondo y [ink] el del dibujo. */
+data class IconChoice(val kind: AppKind? = null, val tone: IconTone? = null, val ink: IconTone? = null, val original: Boolean = false, val own: Boolean = false)
 
 /** Íconos de las apps con el estilo del mapa. */
 class AppIcons(private val context: Context) {
@@ -120,9 +139,9 @@ class AppIcons(private val context: Context) {
     /** [among]: las apps que se ven juntas. Si dos tienen la misma función, la segunda lleva su propia silueta para distinguirlas. */
     fun of(app: App, among: List<App>): Drawable = cache.getOrPut(app.key) {
         val choice = choices[app.key]
-        val kind = AppKind.of(app)
+        val kind = AppKind.of(app.component.packageName)
         val twin = choice == null && kind != null &&
-            among.firstOrNull { AppKind.of(it) == kind && choices[it.key]?.kind == null }?.key != app.key
+            among.firstOrNull { AppKind.of(it.component.packageName) == kind && choices[it.key]?.kind == null }?.key != app.key
         draw(app, choice, twin)
     }
 
@@ -133,7 +152,7 @@ class AppIcons(private val context: Context) {
         if (choice == null || choice == IconChoice()) all.remove(app.key) else all[app.key] = choice
         val json = JSONObject()
         all.forEach { (key, c) ->
-            json.put(key, JSONObject().put("dibujo", c.kind?.name).put("color", c.tone?.name).put("original", c.original).put("silueta", c.own))
+            json.put(key, JSONObject().put("dibujo", c.kind?.name).put("color", c.tone?.name).put("tinta", c.ink?.name).put("original", c.original).put("silueta", c.own))
         }
         prefs.sp.edit().putString(Prefs.KEY_APP_ICONS, json.toString()).apply()
     }
@@ -144,7 +163,8 @@ class AppIcons(private val context: Context) {
             val saved = json.getJSONObject(key)
             IconChoice(
                 AppKind.entries.firstOrNull { it.name == saved.optString("dibujo") },
-                ShopGroup.entries.firstOrNull { it.name == saved.optString("color") },
+                IconTone.of(saved.optString("color")),
+                IconTone.of(saved.optString("tinta")),
                 saved.optBoolean("original"),
                 saved.optBoolean("silueta"),
             )
@@ -154,11 +174,11 @@ class AppIcons(private val context: Context) {
     /** Cómo quedaría [app] con [choice], sin guardarlo. */
     fun draw(app: App, choice: IconChoice?, twin: Boolean = false): Drawable {
         if (choice?.original == true || (prefs.iconStyle == IconStyle.ORIGINAL && (choice == null || choice == IconChoice()))) return app.icon
-        val kind = choice?.kind ?: AppKind.of(app)
+        val kind = choice?.kind ?: AppKind.of(app.component.packageName)
         // Sin función conocida, cada app tiene siempre el mismo color.
         val tone = kind?.tone ?: SPARE[Math.floorMod(app.component.packageName.hashCode(), SPARE.size)]
         val own = if (kind == null || twin || choice?.own == true) silhouette(app.icon) else null
-        return disc(choice?.tone, tone) { canvas, front, full ->
+        return disc(choice?.tone, choice?.ink, tone) { canvas, front, full ->
             when {
                 own != null -> own.let {
                     val scale = full * 0.54f / maxOf(it.width, it.height)
@@ -180,26 +200,30 @@ class AppIcons(private val context: Context) {
     }
 
     /** El dibujo de un rubro, para elegirlo de la lista. */
-    fun sample(kind: AppKind, tone: ShopGroup?): Drawable =
-        disc(tone, kind.tone) { canvas, front, full -> icons.glyph(canvas, kind.glyph, front, full / 2f, full / 2f, full * 0.56f) }
+    fun sample(kind: AppKind, tone: IconTone?, ink: IconTone?): Drawable =
+        disc(tone, ink, kind.tone) { canvas, front, full -> icons.glyph(canvas, kind.glyph, front, full / 2f, full / 2f, full * 0.56f) }
 
-    fun swatch(tone: ShopGroup): Int = if (prefs.world == World.LEONIDA_NOCHE) tone.nightColor else tone.color
+    private fun swatch(tone: ShopGroup): Int = if (prefs.world == World.LEONIDA_NOCHE) tone.nightColor else tone.color
+
+    /** Dos colores casi iguales: el dibujo no se vería sobre el fondo. */
+    private fun alike(a: Int, b: Int) =
+        abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b)) < 60
 
     /** Círculo liso, como en los bocetos: azul con dibujo blanco si el mapa es claro, y al revés si es oscuro. */
-    private fun disc(chosen: ShopGroup?, usual: ShopGroup, draw: (Canvas, Int, Float) -> Unit): Drawable {
+    private fun disc(back: IconTone?, ink: IconTone?, usual: ShopGroup, draw: (Canvas, Int, Float) -> Unit): Drawable {
         val look = Look.of(context, prefs.world)
         val dark = Color.luminance(look.color(Tint.GROUND)) < 0.2f
-        val back = when {
-            chosen != null -> swatch(chosen)
+        val ground = (back ?: prefs.iconBack)?.color(prefs.world) ?: when {
             prefs.iconStyle == IconStyle.COLORES -> swatch(usual)
             prefs.iconStyle == IconStyle.ACENTO -> look.color(Tint.ME)
             else -> if (dark) Color.WHITE else NAVY
         }
-        val front = if (Color.luminance(back) > 0.2f) NAVY else Color.WHITE
+        val front = (ink ?: prefs.iconInk)?.color(prefs.world)?.takeIf { !alike(it, ground) }
+            ?: if (Color.luminance(ground) > 0.2f) NAVY else Color.WHITE
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val full = size.toFloat()
-        canvas.drawCircle(full / 2f, full / 2f, full / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = back })
+        canvas.drawCircle(full / 2f, full / 2f, full / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ground })
         draw(canvas, front, full)
         return BitmapDrawable(context.resources, bitmap)
     }
@@ -232,8 +256,5 @@ class AppIcons(private val context: Context) {
         private const val SIZE_DP = 48f
         private val NAVY = 0xFF1B1E3C.toInt()
         private val SPARE = listOf(ShopGroup.DEPORTE, ShopGroup.BELLEZA, ShopGroup.COMIDA, ShopGroup.HOTELES, ShopGroup.CAFES, ShopGroup.KIOSCOS, ShopGroup.PLATA)
-        /** Colores para elegir a mano. */
-        val TONES = listOf(ShopGroup.BELLEZA, ShopGroup.CAFES, ShopGroup.TIENDAS, ShopGroup.DEPORTE, ShopGroup.HOTELES, ShopGroup.PLATA,
-            ShopGroup.ALMACENES, ShopGroup.KIOSCOS, ShopGroup.COMIDA, ShopGroup.SALUD, ShopGroup.SERVICIOS, ShopGroup.AUTOS)
     }
 }

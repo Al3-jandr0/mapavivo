@@ -81,6 +81,14 @@ elif [ "$MODO" = corte ]; then
  pid=$(adb shell pidof $P); adb shell "run-as $P kill -9 $pid"; sleep 6; echo "pid $pid -> $(adb shell pidof $P)"; vivo cortada; anda 15; vivo sigue
  adb shell input keyevent HOME; sleep 8; shot 03-tarjeta; adb shell input tap 400 2190; sleep 4; shot 04-abre; anda 10; vivo anda; shot 05-anda
  adb shell input keyevent HOME; adb shell input keyevent HOME; sleep 1; pid=$(adb shell pidof $P); adb shell am force-stop $P; sleep 2; adb shell input keyevent HOME; sleep 10; shot 06-forzada; adb shell input tap 400 2190; sleep 4; shot 07-pausada; tap "Seguir"; anda 10; vivo retomada; shot 08-retomada; tap "Terminar"; tap "Descartar, no la guardes"; sleep 2; vivo descartada; frente fin
+elif [ "$MODO" = tinta ]; then
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-inicio
+ ap(){ adb shell input swipe 975 1420 975 1420 900; sleep 2; }
+ menu(){ adb shell input swipe 540 1150 540 1150 900; sleep 2; }
+ ap; shot 01-app; tap "Subir"; shot 02-subida; tap "Bajar"; tap "Cambiar ícono"; shot 03-elegir; tap "Color del ícono 1"; shot 04-tinta; tap "Color del fondo azul noche"; shot 05-fondo; tap "Su silueta"; shot 06-silueta; adb shell input keyevent BACK; sleep 1; shot 07-queda
+ menu; shot 08-mapa; tap "Íconos de las apps"; tap "Color del ícono 1"; shot 09-todos; tap "Color del fondo azul noche"; shot 10-todos-azul; tap "Color del ícono azul noche"; shot 11-iguales; tap "Color del ícono 2"; adb shell input keyevent BACK; sleep 1; shot 12-final
+ adb shell am force-stop $P; adb shell input keyevent HOME; sleep 10; shot 13-reinicio; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep icon
+ tap "Todas las apps"; adb shell input swipe 400 900 400 900 900; sleep 2; shot 14-lista; adb shell input keyevent BACK; adb shell input keyevent BACK; menu; tap "Íconos de las apps"; tap "Colores"; shot 15-colores; tap "Originales"; shot 16-originales
 elif [ "$MODO" = guardia ]; then
  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
  abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia

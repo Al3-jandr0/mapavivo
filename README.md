@@ -107,12 +107,6 @@ No sirve para publicar en Play Store.
 | `Apps.kt` | Apps instaladas y las elegidas para el costado |
 | `AppIcons.kt` | Íconos de las apps con el estilo del mapa: un dibujo de línea por función, su silueta propia o su inicial |
 | `ClockSheet.kt` | Panel para elegir y acomodar el reloj |
-| `TrainActivity.kt` | Miniapp de entrenamiento: empezar una salida, rutinas e historial |
-| `RunActivity.kt` | Salida en vivo sobre el mapa y su resumen |
-| `Tracker.kt` | Mide la salida; el servicio la mantiene con la pantalla apagada |
-| `GymActivity.kt` | Hacer una rutina, con el descanso contado |
-| `Workouts.kt` | Datos de entrenamiento, recorridos y formatos de números |
-| `MiniUi.kt` | Aspecto común de las miniapps |
 | `ShopSheet.kt` | Ficha de un negocio en un mapa interactivo |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
 | `Worlds.kt` | Los 32 mundos, con sus colores |

@@ -620,8 +620,6 @@ class SettingsActivity : Activity() {
             box.addView(Ui.text(this, "Movimiento del fondo al mover el celular", 16f).apply { setPadding(0, dp(12), 0, dp(8)) })
             box.addView(Ui.chips(this, Motion.entries.map { it.title }, prefs.motion.ordinal) { prefs.motion = Motion.entries[it] })
 
-            box.addView(Ui.wideButton(this, "Entrenar", Ui.PINK, Ui.DARK) { dialog.dismiss(); startActivity(MiniApp.ENTRENAR.intent(this)) },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(20) })
             box.addView(Ui.wideButton(this, "Personalizar el estilo", Ui.FIELD, Color.WHITE) {
                 dialog.dismiss()
                 StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show()
