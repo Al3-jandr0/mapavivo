@@ -217,6 +217,26 @@ class PinPainter(context: Context) {
         return card
     }
 
+    /** Con una salida en curso, su tarjeta ocupa el lugar de la misión. */
+    fun drawRun(canvas: Canvas, run: LiveRun, viewW: Int, top: Float) {
+        val l = 16f * density
+        val r = viewW - 16f * density
+        val pad = 14f * density
+        fill.color = CARD_BG
+        fill.alpha = 235
+        canvas.drawRect(l, top, r, top + 88f * density, fill)
+        fill.color = MiniUi.ORANGE
+        fill.alpha = 255
+        canvas.drawRect(l, top, r, top + 3f * density, fill)
+        cardSmall.color = MiniUi.ORANGE
+        canvas.drawText(if (run.paused) "EN PAUSA" else run.kind.doing, l + pad, top + 24f * density, cardSmall)
+        cardBig.color = Color.WHITE
+        canvas.drawText("${Fmt.time(run.seconds())}  ·  ${Fmt.km(run.meters)} KM", l + pad, top + 50f * density, cardBig)
+        cardSmall.color = Color.argb(210, 255, 255, 255)
+        canvas.drawText("${Fmt.pace(run.seconds().toDouble(), run.meters)} MIN/KM", l + pad, top + 74f * density, cardSmall)
+        if (run.goal > 0) canvas.drawText("META ${Fmt.goal(run.goal).uppercase()}", r - pad, top + 74f * density, cardRight)
+    }
+
     /** La tarjeta de misión: qué sigue, dónde y a qué distancia o para cuándo. [open] ya viene ordenada. */
     fun drawCard(canvas: Canvas, open: List<Mission>, places: List<Place>, here: Pair<Double, Double>?, viewW: Int, top: Float) {
         val next = open.firstOrNull() ?: return

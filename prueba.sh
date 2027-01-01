@@ -61,13 +61,40 @@ elif [ "$MODO" = iconos ] || [ "$MODO" = iconosdia ]; then
  adb shell input swipe 540 200 540 200 900; sleep 2; shot 10-reloj; tap "Fecha"; sleep 1; shot 11-fecha; tap "Chico"; sleep 1; shot 12-costado; tap "Gigante"; sleep 1; adb shell input keyevent BACK; sleep 1; shot 13-gigante
  adb shell input tap 200 350; sleep 6; frente alarmas; adb shell input keyevent HOME; sleep 3; adb shell am force-stop $P; adb shell input keyevent HOME; sleep 12; shot 14-reinicio; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E "icon|clock_"
  abrir 4; tap "Ajustes"; baja; tap "Reloj del inicio"; sleep 1; shot 15-ajustes
+elif [ "$MODO" = entrenar ] || [ "$MODO" = corte ]; then
+ J=0; anda(){ for k in $(seq 1 $1); do J=$((J+1)); adb emu geo fix $(python3 -c "
+import math,sys
+j=$J; a=j*0.05
+print('%.6f %.6f'%(-58.3645+0.0045*math.sin(a),-34.6085+0.0036*(1-math.cos(a))))") >/dev/null; sleep 0.8; done; }
+ vivo(){ echo "[vivo $1] $(adb shell "run-as $P cat files/salida_en_curso.json" | cut -c1-110) servicio: $(adb shell dumpsys activity services $P | grep -c 'TrackService.*}$') $(adb shell dumpsys activity services $P | grep -m1 -o 'isForeground=[a-z]*')"; }
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 10
+ tap "Todas las apps"; shot 00-lista; tap "Entrenar"; sleep 2; shot 01-entrenar; tap "Bici"; tap "2 km"; tap "Empezar"; tap "Allow"; sleep 4; frente corrida; anda 20; shot 02-vivo; vivo 1
+fi
+if [ "$MODO" = entrenar ]; then
+ adb shell input keyevent HOME; sleep 2; anda 5; shot 03-tarjeta; adb shell cmd statusbar expand-notifications; sleep 2; shot 04-aviso; adb shell cmd statusbar collapse; sleep 1
+ adb shell input keyevent POWER; anda 25; vivo apagada; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 2; adb shell input tap 400 2190; sleep 4; frente tarjeta; shot 05-vuelve
+ tap "Pausar"; shot 06-pausa; anda 8; vivo pausa; tap "Seguir"; anda 60; vivo final; shot 07-meta; tap "Terminar"; shot 08-pregunta; tap "Terminar y guardar"; sleep 4; shot 09-resumen; tap "Listo"; sleep 2
+ tap "Usar un ejemplo"; shot 10-rutinas; tap "Cuerpo completo"; shot 11-rutina; tap "Empezar"; sleep 2; shot 12-serie; tap "Más peso"; tap "Más peso"; tap "Serie hecha"; sleep 1; shot 13-descanso; tap "Seguir ahora"; tap "Serie hecha"; tap "Seguir ahora"; tap "Serie hecha"; sleep 1; shot 14-cambia
+ tap "Terminar"; tap "Terminar y guardar"; sleep 1; shot 15-cumplida; tap "Listo"; sleep 1; baja; shot 16-historial; tap "~km"; 
+ adb shell "run-as $P cat shared_prefs/entrenar.xml; run-as $P ls -l files/salidas" | cut -c1-900
+elif [ "$MODO" = corte ]; then
+ pid=$(adb shell pidof $P); adb shell "run-as $P kill -9 $pid"; sleep 6; echo "pid $pid -> $(adb shell pidof $P)"; vivo cortada; anda 15; vivo sigue
+ adb shell input keyevent HOME; sleep 8; shot 03-tarjeta; adb shell input tap 400 2190; sleep 4; shot 04-abre; anda 10; vivo anda; shot 05-anda
+ adb shell input keyevent HOME; adb shell input keyevent HOME; sleep 1; pid=$(adb shell pidof $P); adb shell am force-stop $P; sleep 2; adb shell input keyevent HOME; sleep 10; shot 06-forzada; adb shell input tap 400 2190; sleep 4; shot 07-pausada; tap "Seguir"; anda 10; vivo retomada; shot 08-retomada; tap "Terminar"; tap "Descartar, no la guardes"; sleep 2; vivo descartada; frente fin
 elif [ "$MODO" = guardia ]; then
  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
  abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia
 elif [ "$MODO" = copia ]; then
+ ent(){ adb shell "run-as $P sh -c 'cat shared_prefs/entrenar.xml; cat files/salidas/*'" | tr -d '\n' | cut -c1-500; echo; }
+ python3 - <<'Q'
+import html
+t='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="salidas">%s</string><string name="rutinas">%s</string></map>'%(html.escape('[{"id":1798700000000,"k":"CORRER","s":1800,"m":5020,"g":5000,"km":[350,360]}]'),html.escape('[{"id":5,"n":"Piernas","e":[{"n":"Sentadillas","s":4,"r":8,"kg":42.5,"d":90}]}]'))
+open('e.xml','w').write(t)
+Q
+ adb push -q e.xml /data/local/tmp/e.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/entrenar.xml; mkdir -p files/salidas; echo -n \"_p~iF~ps|U_ulLnnqC\" > files/salidas/1798700000000.txt' < /data/local/tmp/e.xml"; echo "[ent antes]"; ent
  abrir 12; tap "Ajustes"; baja; tap "Copia de seguridad"; shot 02-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3; echo "[antes]"; datos
- adb shell am force-stop $P; sed 's/<string name="places_json">.*<.string>//; s/leonida_noche/vice_neon/' p.xml > q.xml; seed q.xml; echo "[borrado]"; datos
- abrir 8; tap "Ajustes"; baja; tap "Copia de seguridad"; tap "Recuperar una copia"; sleep 4; shot 05-elegir; adb shell input tap 294 900; sleep 3; shot 06-confirma; tap "RECUPERAR"; tap "Recuperar"; sleep 5; shot 07-recuperada; echo "[despues]"; datos
+ adb shell am force-stop $P; sed 's/<string name="places_json">.*<.string>//; s/leonida_noche/vice_neon/' p.xml > q.xml; seed q.xml; adb shell "run-as $P rm -rf files/salidas shared_prefs/entrenar.xml"; echo "[borrado]"; datos
+ abrir 8; tap "Ajustes"; baja; tap "Copia de seguridad"; tap "Recuperar una copia"; sleep 4; shot 05-elegir; adb shell input tap 294 900; sleep 3; shot 06-confirma; tap "RECUPERAR"; tap "Recuperar"; sleep 5; shot 07-recuperada; echo "[despues]"; datos; echo "[ent despues]"; ent
 elif [ "$MODO" = reloj ]; then
  abrir 12; tap "Ajustes"; baja; shot 00-ajustes; tap "Reloj del inicio"; tap "Mostrar el reloj"; tap "Gigante"; sleep 1; shot 01-reloj; adb shell input keyevent BACK; sleep 1; inicio; sleep 8; shot 09-inicio; adb shell locksettings set-pin 1111
  adb shell input keyevent POWER; sleep 2; adb shell input keyevent POWER; sleep 3; shot 10-bloqueo; adb shell wm dismiss-keyguard; sleep 2; adb shell input text 1111; adb shell input keyevent 66; sleep 4; shot 11-desbloqueo; datos

@@ -82,7 +82,13 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
     private val regex = pattern.takeIf { it.isNotEmpty() }?.let { Regex(it) }
 
     companion object {
-        fun of(packageName: String): AppKind? = packageName.lowercase().let { name ->
+        fun of(app: App): AppKind? = when (MiniApp.of(app)) {
+            MiniApp.ENTRENAR -> ENTRENAR
+            MiniApp.MISIONES -> MISIONES
+            null -> of(app.component.packageName)
+        }
+
+        private fun of(packageName: String): AppKind? = packageName.lowercase().let { name ->
             if (name.endsWith("pronectis.mapavivo")) MAPA_VIVO else entries.firstOrNull { it.regex?.containsMatchIn(name) == true }
         }
     }
@@ -114,9 +120,9 @@ class AppIcons(private val context: Context) {
     /** [among]: las apps que se ven juntas. Si dos tienen la misma función, la segunda lleva su propia silueta para distinguirlas. */
     fun of(app: App, among: List<App>): Drawable = cache.getOrPut(app.key) {
         val choice = choices[app.key]
-        val kind = AppKind.of(app.component.packageName)
+        val kind = AppKind.of(app)
         val twin = choice == null && kind != null &&
-            among.firstOrNull { AppKind.of(it.component.packageName) == kind && choices[it.key]?.kind == null }?.key != app.key
+            among.firstOrNull { AppKind.of(it) == kind && choices[it.key]?.kind == null }?.key != app.key
         draw(app, choice, twin)
     }
 
@@ -148,7 +154,7 @@ class AppIcons(private val context: Context) {
     /** Cómo quedaría [app] con [choice], sin guardarlo. */
     fun draw(app: App, choice: IconChoice?, twin: Boolean = false): Drawable {
         if (choice?.original == true || (prefs.iconStyle == IconStyle.ORIGINAL && (choice == null || choice == IconChoice()))) return app.icon
-        val kind = choice?.kind ?: AppKind.of(app.component.packageName)
+        val kind = choice?.kind ?: AppKind.of(app)
         // Sin función conocida, cada app tiene siempre el mismo color.
         val tone = kind?.tone ?: SPARE[Math.floorMod(app.component.packageName.hashCode(), SPARE.size)]
         val own = if (kind == null || twin || choice?.own == true) silhouette(app.icon) else null
