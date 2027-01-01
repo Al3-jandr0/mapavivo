@@ -20,6 +20,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 
 /** Los cuatro relojes de los bocetos. */
 enum class ClockStyle(val title: String) { SEMANA("Semana"), FECHA("Fecha"), COSTADO("Chico"), GIGANTE("Gigante") }
@@ -54,9 +55,10 @@ class ClockPainter(private val context: Context) {
     fun draw(canvas: Canvas, prefs: Prefs, look: Look, viewW: Int, viewH: Int) {
         val area = area(prefs, viewW, viewH)
         val unit = density * prefs.clockSize
-        val color = look.color(Tint.TEXT)
-        val accent = look.color(Tint.ME)
-        veil(canvas, look, area, viewW, if (prefs.clockStyle == ClockStyle.GIGANTE) 0x70 else 0xB8)
+        val color = ink(prefs, look)
+        // Si el color elegido es el mismo que resalta, lo resaltado pasa al de las letras de la paleta.
+        val accent = look.color(Tint.ME).let { if (near(it, color)) look.color(Tint.TEXT) else it }
+        veil(canvas, look, color, area, viewW, if (prefs.clockStyle == ClockStyle.GIGANTE) 0x70 else 0xB8)
         text.textAlign = Paint.Align.CENTER
         shade(color)
         text.color = color
@@ -87,17 +89,17 @@ class ClockPainter(private val context: Context) {
                 text.textAlign = Paint.Align.LEFT
                 text.textSize = 172f * unit
                 canvas.drawText(hour.padStart(2, '0'), area.left, area.top + 124f * unit, text)
-                text.color = if (Color.luminance(color) > 0.4f) accent else deep(accent)
+                text.color = if (isLight(color)) accent else deep(accent)
                 canvas.drawText(minute, area.left, area.top + 254f * unit, text)
                 if (prefs.clockWeek) sideText(canvas, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), today.format(MONTH), alarm()))
             }
         }
     }
 
-    /** Un velo del color del suelo (o azul oscuro, si el suelo es claro y las letras también), para que los íconos del mapa no se mezclen con los números. */
-    private fun veil(canvas: Canvas, look: Look, area: RectF, viewW: Int, strength: Int) {
-        val light = Color.luminance(look.color(Tint.TEXT)) > 0.4f && Color.luminance(look.color(Tint.GROUND)) > 0.25f
-        val ground = (if (light) Icons.DARK else look.color(Tint.GROUND)) and 0xFFFFFF
+    /** Un velo del color del suelo (o el contrario, si las letras son tan claras u oscuras como el suelo), para que los íconos del mapa no se mezclen con los números. */
+    private fun veil(canvas: Canvas, look: Look, color: Int, area: RectF, viewW: Int, strength: Int) {
+        val lightGround = Color.luminance(look.color(Tint.GROUND)) > 0.25f
+        val ground = (if (isLight(color) != lightGround) look.color(Tint.GROUND) else if (lightGround) Icons.DARK else PALE) and 0xFFFFFF
         val from = area.top - 40f * density
         val to = area.bottom + 24f * density
         veil.shader = LinearGradient(0f, from, 0f, to, intArrayOf(ground, ground or (strength shl 24), ground or (strength shl 24), ground),
@@ -107,7 +109,7 @@ class ClockPainter(private val context: Context) {
 
     /** La sombra separa la hora del mapa, sea claro u oscuro. */
     private fun shade(color: Int) =
-        text.setShadowLayer(7f * density, 0f, 1.5f * density, if (Color.luminance(color) > 0.4f) Color.argb(190, 0, 0, 0) else Color.argb(210, 255, 255, 255))
+        text.setShadowLayer(7f * density, 0f, 1.5f * density, if (isLight(color)) Color.argb(190, 0, 0, 0) else Color.argb(210, 255, 255, 255))
 
     /** El color de la paleta, más oscuro para leerse sobre un mapa claro. */
     private fun deep(color: Int): Int {
@@ -156,7 +158,14 @@ class ClockPainter(private val context: Context) {
         }
     }
 
+    private fun near(a: Int, b: Int) =
+        abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b)) < 90
+
     companion object {
+        private fun ink(prefs: Prefs, look: Look) = prefs.clockInk?.color(prefs.world) ?: look.color(Tint.TEXT)
+        private fun isLight(color: Int) = Color.luminance(color) > 0.2f
+        fun lightText(prefs: Prefs, look: Look) = isLight(ink(prefs, look))
+        private val PALE = 0xFFE6E9F4.toInt()
         private val ES = Locale("es")
         private val LONG_DATE = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", ES)
         private val SHORT_DATE = DateTimeFormatter.ofPattern("EEEE d", ES)

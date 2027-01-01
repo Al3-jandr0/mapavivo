@@ -153,9 +153,25 @@ class AppIcons(private val context: Context) {
 
     fun choice(app: App): IconChoice? = choices[app.key]
 
-    fun choose(app: App, choice: IconChoice?) {
+    /** Colores propios del botón del cajón de apps; sin ellos, sigue a los de todos los íconos. */
+    var drawer: IconChoice
+        get() = choices[DRAWER] ?: IconChoice()
+        set(v) { choose(DRAWER, v); reset() }
+
+    /** Fondo y dibujo del botón del cajón. En automático es rosado. */
+    fun drawerColors(): Pair<Int, Int> {
+        val back = (drawer.tone ?: prefs.iconBack)?.color(prefs.world) ?: Ui.PINK
+        return back to inkOn(back, drawer.ink)
+    }
+
+    private fun inkOn(ground: Int, ink: IconTone?): Int = (ink ?: prefs.iconInk)?.color(prefs.world)?.takeIf { !alike(it, ground) }
+        ?: if (Color.luminance(ground) > 0.2f) NAVY else Color.WHITE
+
+    fun choose(app: App, choice: IconChoice?) = choose(app.key, choice)
+
+    private fun choose(app: String, choice: IconChoice?) {
         val all = choices.toMutableMap()
-        if (choice == null || choice == IconChoice()) all.remove(app.key) else all[app.key] = choice
+        if (choice == null || choice == IconChoice()) all.remove(app) else all[app] = choice
         val world = prefs.world.file
         // Los colores de las otras paletas quedan como estaban.
         val colors = all.keys.plus(saved().keys().asSequence()).associateWith { saved().optJSONObject(it)?.optJSONObject("colores") ?: JSONObject() }
@@ -250,8 +266,7 @@ class AppIcons(private val context: Context) {
             prefs.iconStyle == IconStyle.ACENTO -> look.color(Tint.ME)
             else -> if (dark) Color.WHITE else NAVY
         }
-        val front = (ink ?: prefs.iconInk)?.color(prefs.world)?.takeIf { !alike(it, ground) }
-            ?: if (Color.luminance(ground) > 0.2f) NAVY else Color.WHITE
+        val front = inkOn(ground, ink)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val full = size.toFloat()
@@ -305,6 +320,7 @@ class AppIcons(private val context: Context) {
             edit.apply()
         }
 
+        private const val DRAWER = "cajon"
         private const val SIZE_DP = 48f
         private val NAVY = 0xFF1B1E3C.toInt()
         private val SPARE = listOf(ShopGroup.DEPORTE, ShopGroup.BELLEZA, ShopGroup.COMIDA, ShopGroup.HOTELES, ShopGroup.CAFES, ShopGroup.KIOSCOS, ShopGroup.PLATA)

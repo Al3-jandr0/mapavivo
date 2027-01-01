@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -42,7 +43,8 @@ object IconSheet {
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
     }
 
-    fun show(activity: Activity) {
+    /** [onlyDrawer]: abre con los colores del botón del cajón, aparte de los demás. */
+    fun show(activity: Activity, onlyDrawer: Boolean = false) {
         val prefs = Prefs(activity)
         val icons = AppIcons(activity)
         fun dp(value: Int) = Ui.dp(activity, value)
@@ -51,6 +53,7 @@ object IconSheet {
             val sample = LinearLayout(activity)
             val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
             var shown = emptyList<App>()
+            var alone = onlyDrawer
             val inkScroll = IntArray(1)
             val backScroll = IntArray(1)
             fun preview() {
@@ -59,16 +62,33 @@ object IconSheet {
                 shown.forEach { app ->
                     sample.addView(ImageView(activity).apply { setImageDrawable(icons.of(app, shown)); contentDescription = app.label }, LinearLayout.LayoutParams(0, dp(38), 1f))
                 }
+                val (back, front) = icons.drawerColors()
+                sample.addView(FrameLayout(activity).apply {
+                    addView(ImageView(activity).apply {
+                        setImageResource(R.drawable.ic_apps)
+                        setColorFilter(front)
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                        background = Ui.rounded(back, dp(19).toFloat())
+                        contentDescription = "Botón de todas las apps"
+                    }, FrameLayout.LayoutParams(dp(38), dp(38), Gravity.CENTER))
+                }, LinearLayout.LayoutParams(0, dp(38), 1f))
             }
             fun paint() {
                 content.removeAllViews()
                 preview()
+                content.addView(Ui.chips(activity, listOf("Todos", "Solo el cajón de apps"), if (alone) 1 else 0) { alone = it == 1; paint() })
+                if (alone) {
+                    val own = icons.drawer
+                    content.addView(tones(activity, "Color del ícono", own.ink, inkScroll) { icons.drawer = own.copy(ink = it); paint() }, below(16))
+                    content.addView(tones(activity, "Color del fondo", own.tone, backScroll) { icons.drawer = own.copy(tone = it); paint() }, below(14))
+                    return
+                }
                 // Un fondo elegido a mano le gana al del estilo, así que ninguno queda marcado.
                 content.addView(Ui.chips(activity, IconStyle.entries.map { it.title }, if (prefs.iconBack == null) prefs.iconStyle.ordinal else -1) {
                     icons.paintAll(prefs.iconInk, null)
                     prefs.iconStyle = IconStyle.entries[it]
                     paint()
-                })
+                }, below(10))
                 content.addView(tones(activity, "Color del ícono", prefs.iconInk, inkScroll) { icons.paintAll(it, prefs.iconBack); paint() }, below(16))
                 content.addView(tones(activity, "Color del fondo", prefs.iconBack, backScroll) { icons.paintAll(prefs.iconInk, it); paint() }, below(14))
             }
