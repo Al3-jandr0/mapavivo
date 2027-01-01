@@ -246,7 +246,7 @@ class FigureView(context: Context, name: String, private val moves: Boolean = fa
     override fun onVisibilityAggregated(visible: Boolean) {
         super.onVisibilityAggregated(visible)
         animator?.cancel()
-        animator = if (!visible || !moves || figure == null) null else ValueAnimator.ofFloat(0f, 0f, 1f, 1f).apply {
+        animator = if (!visible || !moves || figure == null || !ValueAnimator.areAnimatorsEnabled()) null else ValueAnimator.ofFloat(0f, 0f, 1f, 1f).apply {
             duration = 1300
             repeatMode = ValueAnimator.REVERSE
             repeatCount = ValueAnimator.INFINITE

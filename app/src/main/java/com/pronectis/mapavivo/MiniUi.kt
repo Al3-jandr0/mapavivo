@@ -175,7 +175,7 @@ class TabScreen(private val activity: Activity, private val tabs: List<Pair<Stri
                     setBackgroundColor(if (on) MiniUi.PINK else DEEP)
                     setPadding(0, Ui.dp(context, 4), 0, Ui.dp(context, 4))
                 }, LinearLayout.LayoutParams(Ui.dp(context, 58), Ui.dp(context, 32)))
-                addView(Ui.text(context, name, 13f, if (on) Color.WHITE else MiniUi.SUB, bold = on).apply { maxLines = 1; setPadding(0, Ui.dp(context, 4), 0, 0) })
+                addView(Ui.text(context, name, 13f, if (on) Color.WHITE else MiniUi.SUB, bold = on).apply { maxLines = 1; gravity = Gravity.CENTER; setPadding(0, Ui.dp(context, 4), 0, 0) })
                 setOnClickListener { if (!on) { scroll.scrollTo(0, 0); picked(i) } }
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         }
