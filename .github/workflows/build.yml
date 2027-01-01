@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: iconos}, {api: 36, t: google_apis, m: iconosdia}, {api: 33, t: google_apis, m: iconos}]
+        include: [{api: 36, t: google_apis, m: iconosdia}, {api: 36, t: google_apis, m: reloj}, {api: 33, t: google_apis, m: reloj}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

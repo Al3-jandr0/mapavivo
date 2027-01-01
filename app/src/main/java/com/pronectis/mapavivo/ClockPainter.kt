@@ -22,7 +22,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /** Los cuatro relojes de los bocetos. */
-enum class ClockStyle(val title: String) { SEMANA("Con la semana"), FECHA("Con la fecha"), COSTADO("Chico al costado"), GIGANTE("Gigante") }
+enum class ClockStyle(val title: String) { SEMANA("Semana"), FECHA("Fecha"), COSTADO("Chico"), GIGANTE("Gigante") }
 
 /** Reloj del inicio, con los colores del mapa. */
 class ClockPainter(private val context: Context) {
@@ -94,9 +94,10 @@ class ClockPainter(private val context: Context) {
         }
     }
 
-    /** Un velo del color del suelo, para que los íconos del mapa no se mezclen con los números. */
+    /** Un velo del color del suelo (o azul oscuro, si el suelo es claro y las letras también), para que los íconos del mapa no se mezclen con los números. */
     private fun veil(canvas: Canvas, look: Look, area: RectF, viewW: Int, strength: Int) {
-        val ground = look.color(Tint.GROUND) and 0xFFFFFF
+        val light = Color.luminance(look.color(Tint.TEXT)) > 0.4f && Color.luminance(look.color(Tint.GROUND)) > 0.25f
+        val ground = (if (light) Icons.DARK else look.color(Tint.GROUND)) and 0xFFFFFF
         val from = area.top - 40f * density
         val to = area.bottom + 24f * density
         veil.shader = LinearGradient(0f, from, 0f, to, intArrayOf(ground, ground or (strength shl 24), ground or (strength shl 24), ground),

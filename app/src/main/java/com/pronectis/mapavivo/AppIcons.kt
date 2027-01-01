@@ -88,7 +88,7 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
     }
 }
 
-enum class IconStyle(val title: String) { MAPA("Blanco y azul"), ACENTO("Color de la paleta"), COLORES("De colores"), ORIGINAL("Originales") }
+enum class IconStyle(val title: String) { MAPA("Mapa"), ACENTO("Paleta"), COLORES("Colores"), ORIGINAL("Originales") }
 
 /** Lo que se eligió a mano para una app; null es automático. */
 data class IconChoice(val kind: AppKind? = null, val tone: ShopGroup? = null, val original: Boolean = false, val own: Boolean = false)
