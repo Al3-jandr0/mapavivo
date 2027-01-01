@@ -77,6 +77,15 @@ object MapRenderer {
         if (initialized) return
         val app = context.applicationContext
         MapLibre.getInstance(app)
+        // Sin red, MapLibre ni siquiera hace los pedidos, y el mapa guardado no llegaría a responder: se le dice que siempre hay.
+        MapLibre.setConnected(true)
+        // Al volver la conexión hay que avisarle, para que pida ya mismo lo que le faltó.
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        app.getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                main.post { MapLibre.setConnected(false); MapLibre.setConnected(true) }
+            }
+        })
         HttpRequestUtil.setOkHttpClient(OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
             val url = request.url
