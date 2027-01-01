@@ -218,8 +218,9 @@ class RingActivity : Activity() {
     private lateinit var time: TextView
     private lateinit var title: TextView
     private lateinit var detail: TextView
-    private lateinit var later: TextView
-    private lateinit var stop: TextView
+    /** El de arriba es lo que más se usa: posponer una alarma o dar por terminado un temporizador. */
+    private lateinit var first: TextView
+    private lateinit var second: TextView
 
     private fun dp(value: Int) = Ui.dp(this, value)
 
@@ -232,21 +233,23 @@ class RingActivity : Activity() {
         title = MiniUi.title(this, "", 40f, MiniUi.SOFT_PINK).apply { gravity = Gravity.CENTER; maxLines = 3 }
         time = MiniUi.title(this, "", 150f).apply { gravity = Gravity.CENTER; maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(60, 150, 2, android.util.TypedValue.COMPLEX_UNIT_SP) }
         detail = Ui.text(this, "", 18f, MiniUi.SUB).apply { gravity = Gravity.CENTER }
-        later = MiniUi.button(this, "", main = true) { act(RingService.LATER) }.apply { textSize = 22f }
-        stop = MiniUi.button(this, "", main = false) { act(RingService.STOP) }.apply { textSize = 20f }
+        first = MiniUi.button(this, "", main = true) { act(first = true) }.apply { textSize = 22f }
+        second = MiniUi.button(this, "", main = false) { act(first = false) }.apply { textSize = 20f }
         box.addView(View(this), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         box.addView(title, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         box.addView(time, LinearLayout.LayoutParams(Ui.MATCH, dp(170)))
         box.addView(detail, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         box.addView(View(this), LinearLayout.LayoutParams(Ui.MATCH, 0, 1.4f))
-        box.addView(later, LinearLayout.LayoutParams(Ui.MATCH, dp(96)))
-        box.addView(stop, MiniUi.below(this, 14, dp(76)))
+        box.addView(first, LinearLayout.LayoutParams(Ui.MATCH, dp(96)))
+        box.addView(second, MiniUi.below(this, 14, dp(76)))
         MiniUi.edges(this, box) { top, bottom -> box.setPadding(dp(24), dp(24) + top, dp(24), dp(28) + bottom) }
         setContentView(box)
     }
 
-    private fun act(action: String) {
-        RingService.ringing.firstOrNull()?.let { startService(RingService.order(this, action, it)) }
+    private fun act(first: Boolean) {
+        RingService.ringing.firstOrNull()?.let {
+            startService(RingService.order(this, if (first == (it.kind == ClockReceiver.ALARM)) RingService.LATER else RingService.STOP, it))
+        }
         handler.post(tick)
     }
 
@@ -257,8 +260,9 @@ class RingActivity : Activity() {
             time.show(Say.hour(this@RingActivity, LocalTime.now().hour, LocalTime.now().minute))
             title.show(ring.title.uppercase())
             detail.show(if (ring.kind == ClockReceiver.ALARM) LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es"))) else ring.detail)
-            later.show(RingService.later(ring))
-            stop.show(RingService.stop(ring))
+            val alarm = ring.kind == ClockReceiver.ALARM
+            first.show(if (alarm) RingService.later(ring) else RingService.stop(ring))
+            second.show(if (alarm) RingService.stop(ring) else RingService.later(ring))
             handler.postDelayed(this, 250)
         }
     }
