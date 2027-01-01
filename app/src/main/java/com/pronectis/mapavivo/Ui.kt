@@ -185,12 +185,18 @@ object Ui {
             addView((head ?: text(activity, title, 20f, bold = true)).apply { setPadding(pad, dp(activity, 12), pad, dp(activity, 12)) })
             addView(scroll, LinearLayout.LayoutParams(MATCH, WRAP))
         }
-        // El panel llega hasta el borde de abajo y deja libre la barra de navegación o el teclado.
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                view.setPadding(0, 0, 0, insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime()).bottom)
+        // El panel llega hasta el borde de abajo y deja libre la barra de navegación. A una ventana como esta Android no le
+        // avisa cuánto ocupa la barra, así que se mide: con el teclado abierto el panel queda más arriba y no hace falta nada.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val metrics = activity.windowManager.currentWindowMetrics
+            val free = metrics.bounds.bottom - metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
+            root.setPadding(0, 0, 0, metrics.bounds.bottom - free)
+            val at = IntArray(2)
+            root.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+                view.getLocationOnScreen(at)
+                val under = (at[1] + view.height - free).coerceAtLeast(0)
+                if (under != view.paddingBottom) view.post { view.setPadding(0, 0, 0, under) }
             }
-            insets
         }
         dialog.setContentView(root)
         dialog.window?.apply {
