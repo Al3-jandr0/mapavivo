@@ -47,7 +47,7 @@ class RunActivity : Activity() {
     private lateinit var pace: TextView
     private lateinit var paceName: TextView
     private lateinit var far: TextView
-    private lateinit var left: TextView
+    private lateinit var missing: TextView
     private lateinit var state: TextView
     private lateinit var pauseButton: TextView
     private var bar: View? = null
@@ -197,10 +197,10 @@ class RunActivity : Activity() {
             addView(bar, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         }, MiniUi.below(this, 16, dp(12)))
         far = MiniUi.title(this, "", 30f)
-        left = Ui.text(this, "", 15f, MiniUi.SUB)
+        missing = Ui.text(this, "", 15f, MiniUi.SUB)
         panel.addView(MiniUi.row(this).apply {
             addView(far, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(left)
+            addView(missing)
         }, MiniUi.below(this, 10))
         pauseButton = MiniUi.button(this, "", main = true) { Tracker.toggle(this) }
         panel.addView(LinearLayout(this).apply {
@@ -221,7 +221,7 @@ class RunActivity : Activity() {
         pace.text = now ?: Fmt.pace(seconds.toDouble(), run.meters)
         paceName.text = if (now != null) "min por km, ahora" else "min por km, promedio"
         far.text = "${Fmt.km(run.meters)} km"
-        left.text = when {
+        missing.text = when {
             run.goal == 0 -> ""
             run.meters >= run.goal -> "¡Meta cumplida!"
             else -> "faltan ${Fmt.km(run.goal - run.meters)} km"
