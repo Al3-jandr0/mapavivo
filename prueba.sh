@@ -46,6 +46,11 @@ elif [ "$MODO" = orden ]; then
  adb shell input tap 540 200; sleep 4; frente reloj; adb shell input keyevent HOME; sleep 10; shot 07-inicio
  for n in 1 2; do adb shell am crash $P; sleep 5; echo "caida $n: $(adb shell run-as $P cat shared_prefs/inicio.xml | grep intentos)"; done; adb shell input keyevent HOME; sleep 4; shot 08-seguro; frente seguro; quien seguro
  tap "Probar con el mapa"; sleep 10; shot 09-mapa
+elif [ "$MODO" = hora ]; then
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; quien puesto
+ adb shell input tap 540 200; sleep 8; frente reloj; shot 00-alarmas; adb logcat -d | grep SHOW_ALARMS | tail -2; adb shell input keyevent HOME; sleep 10; frente casa
+ for n in 1 2; do adb shell am crash $P; sleep 5; done; tap "Mapa Vivo"; tap "Always"; tap "ALWAYS"; sleep 5; shot 01-seguro; frente seguro
+ tap "Probar con el mapa"; sleep 10; shot 02-mapa; adb shell input keyevent HOME; sleep 2; quien final
 elif [ "$MODO" = guardia ]; then
  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
  abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia
