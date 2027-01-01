@@ -27,6 +27,13 @@ frente(){ echo "[al frente $1]"; adb shell dumpsys activity activities | grep -m
 datos(){ adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -oE 'name="(world|zoom|places_json|missions_json|clock[a-z_]*|tilt[a-z0-9_]*|wall_bus_stops)"[^/]{0,120}' ; }
 baja(){ adb shell input swipe 540 1900 540 1000 900; sleep 3; }
 inicio(){ tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen and lock screen"; adb shell input keyevent HOME; sleep 20; }
+seek(){ adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; python3 - "$1" "$2" <<'Q'
+import re,sys
+for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
+    if 'content-desc="%s"'%sys.argv[1] in n and 'SeekBar' in n:
+        a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print(int(a[0]+45+(a[2]-a[0]-90)*float(sys.argv[2])),(a[1]+a[3])//2); break
+Q
+ }
 H=$P/.HomeActivity
 quien(){ echo "[inicio $1] $(adb shell dumpsys role | grep -A4 'role.HOME' | grep -m1 holders) $(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"; }
 if [ "$MODO" = inicio ]; then
@@ -73,7 +80,7 @@ j=$J; a=j*0.02
 print('%.6f %.6f'%(-58.3645+0.0045*math.sin(a),-34.6085+0.0036*(1-math.cos(a))))") >/dev/null; sleep 0.8; done; }
  vivo(){ echo "[vivo $1] $(adb shell "run-as $P cat files/salida_en_curso.json" | cut -c1-110) servicio: $(adb shell dumpsys activity services $P | grep -c 'TrackService.*}$') $(adb shell dumpsys activity services $P | grep -m1 -o 'isForeground=[a-z]*')"; }
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 10
- tap "Todas las apps"; shot 00-lista; tap "Entrenar"; sleep 2; shot 01-entrenar; tap "Bici"; tap "2 km"; tap "Empezar"; tap "Allow"; sleep 4; frente corrida; anda 20; shot 02-vivo; vivo 1
+ tap "Todas las apps"; shot 00-lista; tap "Entrenar"; sleep 2; tap "Salidas"; sleep 1; shot 01-entrenar; tap "Bici"; adb shell input tap $(seek Kilómetros 0.0333); sleep 1; shot 01b-meta; tap "Empezar"; tap "Allow"; sleep 4; frente corrida; anda 20; shot 02-vivo; vivo 1
 fi
 if [ "$MODO" = entrenar ]; then
  adb shell input keyevent HOME; sleep 2; shot 03a-tarjeta; anda 5; frente casa; shot 03b-tarjeta; anda 8; shot 03c-tarjeta; adb shell cmd statusbar expand-notifications; sleep 2; shot 04-aviso; adb shell cmd statusbar collapse; sleep 1
@@ -221,7 +228,7 @@ for k in ('gimnasio','rutinas','rutina_en_curso'):
     if k=='rutina_en_curso': print(k, v and (v['e'],[x['s'] for x in v['l']],[e['n'] for e in v['r']['e']]))
     elif k=='rutinas': print(k,[(x['n'],[(e['n'],e['s'],e['r'],e.get('t'),e['kg']) for e in x['e']]) for x in v or []])
     else: print(k,len(v or []),(v or [None])[-1])")"; }
- if [ "$MODO" = gimnasio2 ]; then adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Gimnasio"; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remoraro"; sleep 2; tap "Espalda"; shot 27-buscar; tap "^Agregar «"; sleep 1; shot 28-propio; tap "Agregar ejercicio"; sleep 1; tap "Press de banca"; sleep 1; shot 28b-dos; tap "Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; sleep 1; shot 30-rutina; tap "Guardar rutina"; sleep 1; ga propia; shot 31-lista
+ if [ "$MODO" = gimnasio2 ]; then adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Gimnasio"; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remoraro"; sleep 2; tap "Espalda"; shot 27-buscar; tap "^Agregar «"; sleep 1; shot 28-propio; tap "Agregar ejercicio"; sleep 1; tap "^Press de banca"; sleep 1; shot 28b-dos; tap "^Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; sleep 1; shot 30-rutina; tap "Guardar rutina"; sleep 1; ga propia; shot 31-lista
  exit 0
  else
  adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; shot 00-salidas; tap "Gimnasio"; shot 01-gimnasio; tap "Ver series por músculo"; shot 02-musculos; adb shell input keyevent BACK; sleep 1
@@ -231,8 +238,39 @@ for k in ('gimnasio','rutinas','rutina_en_curso'):
  tap "Serie hecha"; sleep 1; shot 15-siguiente; sg; tap "Cambiar ejercicio"; sleep 1; shot 16-cambiado; tap "Historial y cómo se hace"; shot 17-info; adb shell input keyevent BACK; sleep 1; tap "Serie hecha"; adb shell am force-stop $P; adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 4; shot 18-sigue; tap "^Seguir con"; sleep 2; shot 18b-retoma; sg; tap "^Ejercicio 3"; shot 19-plancha; tap "Serie hecha"; sg; tap "Terminar"; shot 20-pregunta; tap "Terminar y guardar"; sleep 2; shot 21-cumplida; baja; shot 22-records; tap "Listo"; ga final
  fi
  adb shell input swipe 540 700 540 2100 300; sleep 1; shot 23-despues; tap "Historial"; shot 24-historial; tap "Torso"; shot 25-detalle; adb shell input keyevent BACK; sleep 1
- tap "Gimnasio"; baja; tap "Ejercicios"; tap "Bíceps"; shot 26-ejercicios; adb shell input keyevent BACK; sleep 1; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remoraro"; sleep 2; shot 27-buscar; tap "^Agregar «"; sleep 1; shot 28-propio; tap "Agregar ejercicio"; sleep 1; sleep 1; tap "Press de banca"; sleep 1; shot 28b-dos; tap "Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; adb shell input keyevent BACK; sleep 1; shot 30-rutina; tap "Guardar rutina"; ga propia
+ tap "Gimnasio"; baja; tap "Ejercicios"; tap "Bíceps"; shot 26-ejercicios; adb shell input keyevent BACK; sleep 1; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remoraro"; sleep 2; shot 27-buscar; tap "^Agregar «"; sleep 1; shot 28-propio; tap "Agregar ejercicio"; sleep 1; sleep 1; tap "^Press de banca"; sleep 1; shot 28b-dos; tap "^Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; adb shell input keyevent BACK; sleep 1; shot 30-rutina; tap "Guardar rutina"; ga propia
  tap "Salidas"; shot 31-salidas
+elif [ "$MODO" = v21 ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ python3 - <<'Q'
+import html,json,time
+now=int(time.time()*1000); D=86400000
+s=lambda n,*x:{"n":n,"s":[list(a) for a in x]}
+g=[{"id":now-k*D-3600000,"n":"Torso","s":2700,"h":9,"v":900,"l":[s("Press de banca",(10,40),(9,40),(8,40)),s("Jalón al pecho",(12,35),(12,35),(12,35)),s("Plancha",(30,0),(35,0))],"ru":5} for k in (0,2,5,9,12)]
+r=[{"id":5,"n":"Torso","e":[{"n":"Press de banca","s":3,"r":8,"kg":40,"d":90,"t":12},{"n":"Jalón al pecho","s":3,"r":8,"kg":37.5,"d":90,"t":12},{"n":"Plancha","s":2,"r":30,"kg":0,"d":60,"t":60}]}]
+u=[{"id":now-k*D-7200000,"k":q,"s":t,"m":m,"g":0,"km":[]} for k,q,t,m in ((0,"CORRER",1800,5020),(3,"BICI",3000,15200),(8,"CAMINAR",2400,3100),(9,"CORRER",1500,4000))]
+w=lambda k,o:html.escape(json.dumps(o))
+open('e.xml','w').write('<map><string name="gimnasio">%s</string><string name="rutinas">%s</string><string name="salidas">%s</string></map>'%(w(0,g),w(0,r),w(0,u)))
+G=[{"id":"v%d"%i,"at":now-d*D,"n":n,"r":p,"st":t} for i,(d,n,p,t) in enumerate([(40+k,"Pesas",30,"FUERZA") for k in range(50)]+[(18,"Estudiar",50,"CONCENTRACION"),(19,"Leer",50,"CONCENTRACION")]+[(35+k,"Mandado",50,"CALLE") for k in range(6)])]
+open('f.xml','w').write('<map><string name="ganado">%s</string></map>'%w(0,sorted(G,key=lambda x:x["at"])))
+Q
+ for f in e:entrenar f:ficha; do adb push -q ${f%%:*}.xml /data/local/tmp/x.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/${f#*:}.xml' < /data/local/tmp/x.xml"; done
+ adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; shot 00-gim; baja; shot 01-gim2; adb shell input swipe 540 800 540 2000 200; sleep 1; tap "Ver el mes"; shot 02-mes; tap "Mes anterior"; shot 03-mes-antes; tap "Ver solo la semana"; tap "~gimnasio y correr"; shot 04-dia; adb shell input keyevent BACK; sleep 1
+ tap "Torso"; shot 05-rutina; tap "Empezar"; sleep 2; shot 06-serie; sleep 1; shot 07-serie-b; adb shell input keyevent BACK; sleep 1
+ tap "Salidas"; shot 08-salidas; adb shell input tap $(seek Kilómetros 0.24); sleep 1; shot 09-meta; tap "Bici"; shot 10-bici; tap "^Las kcal"; adb shell input text "82"; tap "Listo"; sleep 1; shot 11-peso; tap "Historial"; shot 12-historial; tap "^Correr"; sleep 6; shot 13-salida; adb shell input keyevent BACK; sleep 1
+ tap "Gimnasio"; baja; baja; tap "Ejercicios"; for k in $(seq 10 22); do shot fig-$k; adb shell input swipe 540 1900 540 640 700; sleep 2; done; adb shell input keyevent BACK
+ adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; shot 20-ficha; adb shell input swipe 540 1900 540 700 500; sleep 1; shot 21-niveles; adb shell input swipe 540 1900 540 700 500; sleep 1; shot 22-niveles; tap "^Concentración: nivel"; shot 23-detalle; adb shell input keyevent BACK
+ adb shell am start -n $P/.MissionsActivity >/dev/null 2>&1; sleep 4; shot 24-misiones; tap "Nueva misión"; tap "^Prioridad"; shot 25-corazones; tap "^Urgente"; shot 26-urgente; adb shell input keyevent BACK; sleep 1; tap "Rutinas"; shot 27-rutinas
+ adb shell am start -n $P/.ClockActivity >/dev/null 2>&1; sleep 4; shot 28-reloj; tap "Nueva alarma"; shot 29-alarma; adb shell input keyevent BACK; tap "Cronómetro"; shot 30-crono; tap "Temporizador"; shot 31-tempo
+ abrir 8; tap "Ajustes"; shot 32-ajustes; baja; shot 33-ajustes2; adb shell input keyevent BACK
+elif [ "$MODO" = cajon ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ gr(){ echo "[grupos $1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E 'app_|drawer' | sed 's/&quot;/"/g' | tr -d '\n' | cut -c1-500)"; }
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-inicio; adb shell input swipe 975 1450 975 1450 1000; sleep 2; shot 00b-menu; adb shell input keyevent BACK; sleep 1
+ tap "Todas las apps"; sleep 1; shot 01-grupos; adb shell input swipe 540 1900 540 700 500; sleep 1; shot 02-abajo; adb shell input swipe 540 700 540 1900 300; sleep 1
+ tap "Redes y chat"; shot 03-cerrado; gr cerrado; tap "Redes y chat, cerrado"; tap "Ordenar las apps"; shot 04-orden; tap "A a la Z"; adb shell input keyevent BACK; sleep 1; shot 05-letras; tap "Calendar"; sleep 3; adb shell input keyevent HOME; sleep 3; tap "Todas las apps"; tap "Ordenar las apps"; tap "Más usadas"; adb shell input keyevent BACK; sleep 1; shot 06-uso
+ tap "Ordenar las apps"; tap "Por grupos"; adb shell input keyevent BACK; sleep 1; c=$(tap "Calendar" | grep -o '[0-9]* [0-9]*$'); sleep 3; adb shell input keyevent HOME; sleep 3; tap "Todas las apps"; echo "calendar $c"; adb shell input swipe $c $c 900; sleep 2; shot 07-menu; tap "Cambiar de grupo"; sleep 1; shot 08-grupo; tap "Crear un grupo"; adb shell input text "Mios"; tap "Crear"; sleep 1; shot 09-movida; gr movida
+ tap "Buscar app"; adb shell input text "ca"; sleep 2; shot 10-busca
 elif [ "$MODO" = negocios ]; then
  for r in NORMAL TODO CERCA; do for z in 14.3 15.5; do adb shell am force-stop $P; python3 - $r $z <<'Q'
 import sys,re
@@ -249,13 +287,6 @@ elif [ "$MODO" = apps ]; then
  adb shell am force-stop $P; sed 's#<map>#<map><string name="missions_json">[{\&quot;id\&quot;:1,\&quot;t\&quot;:\&quot;Comprar cafe\&quot;,\&quot;p\&quot;:2,\&quot;done\&quot;:false}]</string>#' p.xml > m.xml; seed m.xml; adb shell pm enable --user 0 $H; for k in 1 2 3 4; do sleep 2; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 2; adb shell dumpsys role | grep -A4 role.HOME | grep -q mapavivo && break; done; quien puesto; adb shell input keyevent HOME; sleep 14; shot 00-inicio
  adb shell input swipe 540 1000 540 1000 900; sleep 2; shot 01-menu; tap "Orden y tamaño de las apps"; sleep 1; shot 02-panel
  for l in Izquierda Barra Grilla Rueda; do tap "$l"; sleep 1; shot 03-$l-panel; adb shell input keyevent BACK; sleep 2; shot 03-$l; adb shell input swipe 540 1000 540 1000 900; sleep 2; tap "Orden y tamaño de las apps"; done
- seek(){ adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; python3 - "$1" "$2" <<'Q'
-import re,sys
-for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
-    if 'content-desc="%s"'%sys.argv[1] in n and 'SeekBar' in n:
-        a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print(int(a[0]+45+(a[2]-a[0]-90)*float(sys.argv[2])),(a[1]+a[3])//2); break
-Q
- }
  adb shell input tap $(seek "Tamaño" 0.95); sleep 1; shot 04-rueda-grande; tap "Derecha"; sleep 1; adb shell input tap $(seek "Tamaño" 0.02); sleep 1; adb shell input keyevent BACK; sleep 1; shot 05-derecha-chica
  tap "Ajustar la cámara"; sleep 1; shot 06-camara; adb shell input tap $(seek "Giro" 0.7); sleep 2; adb shell input tap $(seek "Inclinación" 0.9); sleep 2; adb shell input tap $(seek "Zoom" 0.55); sleep 4; shot 07-girada; adb shell input keyevent BACK; sleep 2; shot 08-girada; datos
  adb shell input keyevent HOME; sleep 2; abrir 8; shot 09-app; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E "bearing|apps_"

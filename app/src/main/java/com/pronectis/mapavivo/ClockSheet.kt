@@ -15,6 +15,7 @@ object ClockSheet {
         val prefs = Prefs(activity)
         fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(activity).apply {
             text = label
+            Ui.lead(this, text)
             textSize = 16f
             setTextColor(Color.WHITE)
             minHeight = Ui.dp(activity, 50)

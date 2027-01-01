@@ -24,7 +24,6 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.NumberPicker
-import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -34,7 +33,8 @@ import java.util.Locale
 
 /** Miniapp de reloj: alarmas, cronómetro y temporizador. */
 class ClockActivity : Activity() {
-    private lateinit var box: LinearLayout
+    private lateinit var screen: TabScreen
+    private val box get() = screen.box
     private val handler = Handler(Looper.getMainLooper())
     private var tab = ALARMS
     /** Lo que cambia solo con el paso del tiempo en la pestaña abierta. */
@@ -47,10 +47,7 @@ class ClockActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tab = savedInstanceState?.getInt(TAB) ?: intent.getIntExtra(TAB, ALARMS)
-        box = MiniUi.column(this)
-        val scroll = ScrollView(this).apply { setBackgroundColor(MiniUi.NAVY); isFillViewport = true; addView(box) }
-        MiniUi.edges(this, scroll) { top, bottom -> box.setPadding(dp(20), dp(16) + top, dp(20), dp(24) + bottom) }
-        setContentView(scroll)
+        screen = TabScreen(this, listOf("Alarmas" to R.drawable.l_alarm_clock, "Cronómetro" to R.drawable.l_timer, "Temporizador" to R.drawable.l_hourglass)) { tab = it; paint() }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -85,19 +82,8 @@ class ClockActivity : Activity() {
 
     private fun paint() {
         refresh = { }
-        box.removeAllViews()
+        if (tab == ALARMS) screen.start(tab, "Nueva alarma") { edit(null) } else screen.start(tab)
         box.addView(MiniUi.title(this, "RELOJ", 40f))
-        box.addView(LinearLayout(this).apply {
-            listOf("Alarmas", "Cronómetro", "Temporizador").forEachIndexed { i, name ->
-                addView(Ui.text(context, name, 14f, if (i == tab) MiniUi.NAVY else Color.WHITE, bold = true).apply {
-                    gravity = Gravity.CENTER
-                    maxLines = 1
-                    background = Ui.pressable(if (i == tab) MiniUi.PINK else MiniUi.FIELD, 0f)
-                    isSelected = i == tab
-                    setOnClickListener { if (tab != i) { tab = i; paint() } }
-                }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { if (i > 0) marginStart = dp(6) })
-            }
-        }, MiniUi.below(this, 14))
         when (tab) { WATCH -> paintWatch(); TIMERS -> paintTimers(); else -> paintAlarms() }
         // Un cronómetro que se apaga a mitad de camino no sirve.
         if (tab == WATCH && Clocks.watch(this).on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -121,8 +107,7 @@ class ClockActivity : Activity() {
         }
         if (alarms.any { it.on }) problems().forEach { (title, detail, fix) -> box.addView(MiniUi.item(this, R.drawable.g_alert, title, detail, main = true, action = fix), MiniUi.below(this, 10)) }
         alarms.forEach { box.addView(alarmRow(it), MiniUi.below(this, 10)) }
-        box.addView(MiniUi.button(this, "Nueva alarma", main = alarms.isEmpty()) { edit(null) }, MiniUi.below(this, 14))
-        box.addView(Ui.text(this, "Abrir el reloj del teléfono", 14f, MiniUi.SUB).apply {
+        box.addView(Ui.iconText(this, "Abrir el reloj del teléfono", 14f, MiniUi.SUB).apply {
             gravity = Gravity.CENTER
             minHeight = dp(48)
             setOnClickListener { if (!ClockPainter.openAlarms(context)) toast("No encontré otra app de alarmas.") }
@@ -220,7 +205,7 @@ class ClockActivity : Activity() {
             val name = Ui.field(this, "Nombre (opcional)").apply { setText(now.name) }
             sheet.addView(name, gap(12))
 
-            sheet.addView(Ui.text(this, "Tono", 13f, Ui.MUTED, bold = true), gap(14))
+            sheet.addView(Ui.iconText(this, "Tono", 13f, Ui.MUTED, bold = true), gap(14))
             val sounds = FrameLayout(this)
             fun paintSounds() {
                 sounds.removeAllViews()
@@ -236,11 +221,12 @@ class ClockActivity : Activity() {
             }
             paintSounds()
             sheet.addView(sounds, gap(8))
-            sheet.addView(Ui.text(this, "Posponer", 13f, Ui.MUTED, bold = true), gap(14))
+            sheet.addView(Ui.iconText(this, "Posponer", 13f, Ui.MUTED, bold = true), gap(14))
             val rests = (listOf(5, 10, 15, 20) + now.snooze).distinct().sorted()
             sheet.addView(Ui.chips(this, rests.map { "$it min" }, rests.indexOf(now.snooze)) { now = now.copy(snooze = rests[it]) }, gap(8))
             sheet.addView(Switch(this).apply {
                 text = "Vibrar"
+                Ui.lead(this, text)
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 minHeight = dp(50)

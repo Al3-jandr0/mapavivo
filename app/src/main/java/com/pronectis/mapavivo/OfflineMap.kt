@@ -361,6 +361,7 @@ object OfflineSheet {
                     val own = PlaceStore.all(activity)
                     if (own.isNotEmpty()) body.addView(Switch(activity).apply {
                         text = "También cerca de tus lugares"
+                        Ui.lead(this, text)
                         textSize = 16f
                         setTextColor(Color.WHITE)
                         minHeight = dp(50)

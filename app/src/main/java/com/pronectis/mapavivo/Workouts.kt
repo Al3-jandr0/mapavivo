@@ -7,17 +7,15 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-/** Formas de salir. [maxSpeed], en metros por segundo: más rápido que eso es un error del GPS. */
-enum class RunKind(val title: String, val doing: String, val maxSpeed: Float, val glyph: Int) {
-    CORRER("Correr", "CORRIENDO", 11f, R.drawable.l_run),
-    CAMINAR("Caminar", "CAMINANDO", 5f, R.drawable.l_walk),
-    BICI("Bici", "EN BICI", 25f, R.drawable.l_bike),
+/** Formas de salir. [maxSpeed], en metros por segundo: más rápido que eso es un error del GPS. [most] y [step]: hasta dónde y de a cuánto va la meta, en metros. [usual]: velocidad para calcular si todavía no hay salidas. */
+enum class RunKind(val title: String, val doing: String, val maxSpeed: Float, val glyph: Int, val most: Int, val step: Int, val usual: Float) {
+    CORRER("Correr", "CORRIENDO", 11f, R.drawable.l_run, 21_000, 500, 2.5f),
+    CAMINAR("Caminar", "CAMINANDO", 5f, R.drawable.l_walk, 15_000, 500, 1.39f),
+    BICI("Bici", "EN BICI", 25f, R.drawable.l_bike, 60_000, 1_000, 4.5f),
 }
 
 /** Una salida terminada. El recorrido va aparte, en [track], porque ocupa mucho más. [splits]: segundos de cada kilómetro entero. */
@@ -145,12 +143,9 @@ class Workouts(private val context: Context) {
         Player(context).undoGym(id)
     }
 
-    /** Los días de esta semana, de lunes a domingo, en los que se entrenó. */
-    fun week(): List<Boolean> {
-        val monday = monday()
-        val days = (runs().map { it.id } + sessions().map { it.id }).map { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }.toSet()
-        return (0L..6L).map { monday.plusDays(it) in days }
-    }
+    /** A cuántos metros por segundo se suele salir, por las últimas salidas de más de un kilómetro. */
+    fun speed(kind: RunKind): Float = runs().filter { it.kind == kind && it.meters >= 1000 && it.seconds > 0 }.take(5)
+        .let { last -> if (last.isEmpty()) kind.usual else last.sumOf { it.meters }.toFloat() / last.sumOf { it.seconds } }
 
     // --- Copia de seguridad ---
 

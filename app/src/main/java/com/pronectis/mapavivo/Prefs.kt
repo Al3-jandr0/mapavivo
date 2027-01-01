@@ -88,6 +88,10 @@ class Prefs(context: Context) {
         get() = sp.getFloat(KEY_APPS_SIZE, 1f).coerceIn(MIN_APPS, MAX_APPS)
         set(v) = sp.edit().putFloat(KEY_APPS_SIZE, v).apply()
 
+    var drawerOrder: DrawerOrder
+        get() = DrawerOrder.entries.firstOrNull { it.name == sp.getString(KEY_DRAWER, null) } ?: DrawerOrder.GRUPOS
+        set(v) = sp.edit().putString(KEY_DRAWER, v.name).apply()
+
     /** El mapa se desplaza un poco al pasar entre pantallas de inicio. */
     var parallax: Boolean
         get() = sp.getBoolean(KEY_PARALLAX, true)
@@ -176,6 +180,8 @@ class Prefs(context: Context) {
         const val KEY_TILT = "tilt3d"
         const val KEY_BEARING = "bearing"
         const val KEY_APPS_LAYOUT = "apps_layout"
+        const val KEY_DRAWER = "drawer_order"
+        const val KEY_APP_GROUPS = "app_groups"
         const val KEY_APPS_SIZE = "apps_size"
         const val MIN_APPS = 0.7f
         const val MAX_APPS = 1.4f

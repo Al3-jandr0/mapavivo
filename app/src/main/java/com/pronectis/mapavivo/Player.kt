@@ -8,6 +8,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Las estadísticas de la ficha. El nombre se puede cambiar desde la app: lo que se guarda es [name]. */
@@ -46,23 +47,21 @@ enum class Rank(val title: String, val respect: Int, val color: Int) {
 
 /** Cuánto paga cada cosa. Cambiar esto no toca lo ya ganado: cada pago queda escrito en [Gain]. */
 object Pay {
-    class Amount(val respect: Int, val rise: Float)
-
     fun mission(priority: Int) = when (priority) {
-        1 -> Amount(10, 0.005f)
-        2 -> Amount(25, 0.01f)
-        else -> Amount(50, 0.015f)
+        1 -> 10
+        2 -> 25
+        else -> 50
     }
 
     const val GYM_SECONDS = 15 * 60
     const val RUN_METERS = 1_000
-    fun gym(seconds: Int) = if (seconds < GYM_SECONDS) null else Amount(30, 0.015f)
+    fun gym(seconds: Int) = if (seconds < GYM_SECONDS) null else 30
     /** 10, más 5 por kilómetro entero, hasta 60. */
-    fun run(meters: Int) = if (meters < RUN_METERS) null else Amount((10 + 5 * (meters / 1000)).coerceAtMost(60), 0.015f)
+    fun run(meters: Int) = if (meters < RUN_METERS) null else (10 + 5 * (meters / 1000)).coerceAtMost(60)
 
-    /** Si una estadística abandonada baja: 1 punto por semana después de [REST_WEEKS] completas, hasta la mitad de su mejor marca. */
-    const val FALLS = true
+    /** Una estadística abandonada baja: [FALL] de su mejor marca por semana después de [REST_WEEKS] completas, hasta la mitad. */
     const val REST_WEEKS = 2
+    const val FALL = 0.02f
     const val FLOOR = 0.5f
 }
 
@@ -97,23 +96,38 @@ data class Rest(val start: LocalDate, val end: LocalDate?) {
     }
 }
 
-/** Algo que se ganó. [rise] es la parte de lo que falta para 100 que sube la estadística. [id] dice de qué salió, para poder devolverlo. */
-data class Gain(val id: String, val at: Long, val name: String, val respect: Int, val stat: Stat, val rise: Float) {
+/** Algo que se ganó: [respect] suma al rango y, como puntos, a la estadística [stat]. [id] dice de qué salió, para poder devolverlo. */
+data class Gain(val id: String, val at: Long, val name: String, val respect: Int, val stat: Stat) {
     val day: LocalDate get() = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
 
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("at", at).put("n", name).put("r", respect).put("st", stat.name).put("u", rise.toDouble())
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("at", at).put("n", name).put("r", respect).put("st", stat.name)
 
     companion object {
-        fun fromJson(o: JSONObject) = Gain(o.getString("id"), o.getLong("at"), o.optString("n"), o.getInt("r").coerceAtLeast(0), Stat.of(o.optString("st")),
-            o.getDouble("u").toFloat().coerceIn(0f, 1f))
+        fun fromJson(o: JSONObject) = Gain(o.getString("id"), o.getLong("at"), o.optString("n"), o.getInt("r").coerceAtLeast(0), Stat.of(o.optString("st")))
     }
 }
 
-/** Cómo está una estadística. */
-class Level(val value: Float, val best: Float, val last: LocalDate?, private val rested: Long) {
-    val shown get() = value.roundToInt()
+/** Cómo está una estadística. [points]: lo ganado menos lo que bajó. El nivel, de 1 a 10, sale de ahí. */
+class Level(private val points: Float, private val top: Float, val last: LocalDate?, private val rested: Long) {
+    val shown get() = points.roundToInt()
+    val best get() = top.roundToInt()
+    val number get() = STEPS.count { points >= it }
+    /** Cuánto falta para el nivel que sigue; null en el último. */
+    val missing get() = STEPS.getOrNull(number)?.let { ceil(it - points).toInt() }
+    /** Lo avanzado dentro del nivel, de 0 a 1. */
+    val part get() = STEPS.getOrNull(number)?.let { next -> STEPS[number - 1].let { from -> (points - from) / (next - from) } } ?: 1f
+    /** Cuánto pierde por semana y hasta dónde. */
+    val loss get() = (top * Pay.FALL).roundToInt().coerceAtLeast(1)
+    val floor get() = (top * Pay.FLOOR).roundToInt()
     /** Desde cuándo pierde puntos si no se hace nada. */
-    val fallsFrom: LocalDate? get() = if (!Pay.FALLS || last == null) null else last.plusWeeks(Pay.REST_WEEKS + 1L).plusDays(rested)
+    val fallsFrom: LocalDate? get() = last?.plusWeeks(Pay.REST_WEEKS + 1L)?.plusDays(rested)
+    /** Lo que queda de la ventana de rutina, de 1 (recién hecho) a 0 (empieza a bajar). */
+    fun window(today: LocalDate): Float = fallsFrom?.let { (ChronoUnit.DAYS.between(today, it) / ((Pay.REST_WEEKS + 1) * 7f)).coerceIn(0f, 1f) } ?: 0f
+
+    companion object {
+        /** Los puntos con los que empieza cada nivel. Yendo tres veces por semana al gimnasio, el 10 lleva alrededor de un año. */
+        val STEPS = listOf(0, 100, 250, 500, 850, 1300, 1900, 2700, 3700, 5000)
+    }
 }
 
 /** La ficha: la fecha de nacimiento y el registro de lo ganado. Todo lo demás se calcula de ahí. Queda en el teléfono. */
@@ -128,6 +142,9 @@ class Player(context: Context) {
     var profile: Profile
         get() = try { sp.getString(PROFILE, null)?.let { Profile.fromJson(JSONObject(it)) } } catch (_: JSONException) { null } ?: Profile()
         set(v) = sp.edit().putString(PROFILE, v.toJson().toString()).apply()
+
+    /** Para calcular las calorías. */
+    val kg get() = profile.kg.takeIf { it > 0 } ?: Kcal.USUAL
 
     fun rests(): List<Rest> = try {
         JSONArray(sp.getString(RESTS, null) ?: "[]").let { a -> (0 until a.length()).map { Rest.fromJson(a.getJSONObject(it)) } }
@@ -164,9 +181,9 @@ class Player(context: Context) {
 
     // --- Ganar y devolver ---
 
-    private fun gain(mission: Mission) = Pay.mission(mission.priority).let { Gain("m${mission.id}", System.currentTimeMillis(), mission.title, it.respect, mission.stat, it.rise) }
-    private fun gain(run: Run) = Pay.run(run.meters)?.let { Gain("s${run.id}", run.id, "${run.kind.title} ${Fmt.km(run.meters.toDouble())} km", it.respect, Stat.RESISTENCIA, it.rise) }
-    private fun gain(gym: GymSession) = Pay.gym(gym.seconds)?.let { Gain("g${gym.id}", gym.id, gym.name, it.respect, Stat.FUERZA, it.rise) }
+    private fun gain(mission: Mission) = Pay.mission(mission.priority).let { Gain("m${mission.id}", System.currentTimeMillis(), mission.title, it, mission.stat) }
+    private fun gain(run: Run) = Pay.run(run.meters)?.let { Gain("s${run.id}", run.id, "${run.kind.title} ${Fmt.km(run.meters.toDouble())} km", it, Stat.RESISTENCIA) }
+    private fun gain(gym: GymSession) = Pay.gym(gym.seconds)?.let { Gain("g${gym.id}", gym.id, gym.name, it, Stat.FUERZA) }
 
     private fun add(new: List<Gain>) {
         if (new.isEmpty()) return
@@ -202,15 +219,14 @@ class Player(context: Context) {
         var last: LocalDate? = null
         fun rest(until: LocalDate) {
             val from = last ?: return
-            if (!Pay.FALLS) return
             val lost = ((ChronoUnit.DAYS.between(from, until) - Rest.days(rests, from, until)) / 7 - Pay.REST_WEEKS).coerceAtLeast(0)
-            value = (value - lost).coerceAtLeast(minOf(value, best * Pay.FLOOR))
+            value = (value - lost * best * Pay.FALL).coerceAtLeast(minOf(value, best * Pay.FLOOR))
         }
         for (g in gains) {
             val on = g.day
             if (g.stat != stat || on > day) continue
             rest(on)
-            value += (100 - value) * g.rise
+            value += g.respect
             best = maxOf(best, value)
             last = on
         }
@@ -254,7 +270,7 @@ class Player(context: Context) {
         fun news(context: Context, gain: Gain): String {
             val now = Player(context).respect()
             val rank = Rank.of(now)
-            return "+${gain.respect} de respeto" + if (rank != Rank.of(now - gain.respect)) ". Nuevo rango: ${rank.title}" else ""
+            return "+${gain.respect} de respeto y ${Player(context).title(gain.stat).lowercase()}" + if (rank != Rank.of(now - gain.respect)) ". Nuevo rango: ${rank.title}" else ""
         }
 
         /** "24/10/1990" en cualquiera de sus formas; null si no es una fecha posible. */

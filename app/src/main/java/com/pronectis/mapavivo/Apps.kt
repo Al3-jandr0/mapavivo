@@ -21,7 +21,7 @@ import org.json.JSONException
 import java.text.Normalizer
 
 /** Una app del teléfono. */
-class App(val component: ComponentName, val label: String, val icon: Drawable, val isSystem: Boolean) {
+class App(val component: ComponentName, val label: String, val icon: Drawable, val isSystem: Boolean, val category: Int = ApplicationInfo.CATEGORY_UNDEFINED) {
     val key: String get() = component.flattenToString()
     val search = plain(label)
 
@@ -77,7 +77,7 @@ class Apps(private val context: Context) {
     fun load(): List<App> = (service.getActivityList(null, user).mapNotNull(::read) + MiniApp.all(context)).sortedBy { it.search }
 
     private fun read(info: LauncherActivityInfo): App? = try {
-        App(info.componentName, info.label.toString(), info.getBadgedIcon(0), info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0)
+        App(info.componentName, info.label.toString(), info.getBadgedIcon(0), info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, info.applicationInfo.category)
     } catch (_: Exception) { null }
 
     fun open(app: App): Boolean = try { MiniApp.of(app)?.let { context.startActivity(it.intent(context)) } ?: service.startMainActivity(app.component, user, null, null); true } catch (_: Exception) { false }

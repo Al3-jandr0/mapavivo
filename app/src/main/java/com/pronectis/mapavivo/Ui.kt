@@ -61,11 +61,24 @@ object Ui {
         setOnClickListener { action() }
     }
 
-    fun text(context: Context, value: CharSequence, sp: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(context).apply {
+    fun text(context: Context, value: CharSequence, sp: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(context).dress(value, sp, color, bold)
+
+    /** Igual, con el dibujo que le toque según [Glyphs]. */
+    fun iconText(context: Context, value: CharSequence, sp: Float, color: Int = Color.WHITE, bold: Boolean = false): IconText = IconText(context).dress(value, sp, color, bold)
+
+    private fun <T : TextView> T.dress(value: CharSequence, sp: Float, color: Int, bold: Boolean): T = apply {
         text = value
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
         setTextColor(color)
         if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    /** Un dibujo chico delante de un campo o una llave. */
+    fun lead(view: TextView, name: CharSequence, color: Int = MUTED) {
+        val glyph = Glyphs.of(name).takeIf { it != 0 } ?: return
+        val side = dp(view.context, 20)
+        view.setCompoundDrawablesRelative(view.context.getDrawable(glyph)!!.mutate().apply { setTint(color); setBounds(0, 0, side, side) }, null, null, null)
+        view.compoundDrawablePadding = dp(view.context, 12)
     }
 
     fun field(context: Context, label: String) = EditText(context).apply {
@@ -76,6 +89,7 @@ object Ui {
         background = rounded(FIELD, dp(context, 14).toFloat())
         val pad = dp(context, 14)
         setPadding(pad, pad, pad, pad)
+        lead(this, label)
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
     }
 
@@ -90,7 +104,7 @@ object Ui {
             chip.setTextColor(if (i == chosen) DARK else Color.WHITE)
         }
         labels.forEachIndexed { i, label ->
-            val chip = text(context, label, 14f).apply {
+            val chip = iconText(context, label, 14f).apply {
                 gravity = Gravity.CENTER
                 minHeight = dp(context, 44)
                 setPadding(dp(context, 14), 0, dp(context, 14), 0)
@@ -109,7 +123,7 @@ object Ui {
     /** Deslizador con su nombre arriba. */
     fun slider(context: Context, label: String, from: Float, to: Float, value: Float, change: (Float) -> Unit) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        addView(text(context, label, 14f, MUTED))
+        addView(iconText(context, label, 14f, MUTED))
         addView(SeekBar(context).apply {
             contentDescription = label
             max = 200
@@ -144,7 +158,7 @@ object Ui {
 
     /** Botón ancho con texto. */
     fun wideButton(context: Context, label: String, color: Int, textColor: Int, action: () -> Unit) =
-        text(context, label, 15f, textColor, bold = true).apply {
+        iconText(context, label, 15f, textColor, bold = true).apply {
             gravity = Gravity.CENTER
             minHeight = dp(context, 50)
             background = pressable(color, dp(context, 25).toFloat())
@@ -182,7 +196,7 @@ object Ui {
                     gravity = Gravity.CENTER_HORIZONTAL
                     topMargin = dp(activity, 10)
                 })
-            addView((head ?: text(activity, title, 20f, bold = true)).apply { setPadding(pad, dp(activity, 12), pad, dp(activity, 12)) })
+            addView((head ?: iconText(activity, title, 20f, bold = true)).apply { setPadding(pad, dp(activity, 12), pad, dp(activity, 12)) })
             addView(scroll, LinearLayout.LayoutParams(MATCH, WRAP))
         }
         // El panel llega hasta el borde de abajo y deja libre la barra de navegación. A una ventana como esta Android no le

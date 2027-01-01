@@ -20,7 +20,6 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.concurrent.thread
-import kotlin.math.roundToInt
 
 /** La ficha de jugador: nivel por edad, rango por respeto, estadísticas y lo último que se ganó. */
 class PlayerActivity : Activity() {
@@ -154,24 +153,46 @@ class PlayerActivity : Activity() {
         } else box.addView(Ui.text(this, "Llegaste al rango más alto.", 14f, MiniUi.SUB), MiniUi.below(this, 6))
 
         box.addView(MiniUi.label(this, "Estadísticas"), MiniUi.below(this, 28))
-        player.levels(today, gains).forEach { (stat, level) ->
-            box.addView(MiniUi.row(this).apply {
-                background = Ui.pressable(MiniUi.NAVY, 0f)
-                minimumHeight = dp(48)
-                addView(MiniUi.square(context, stat.glyph, 32, MiniUi.FIELD, stat.color), LinearLayout.LayoutParams(dp(32), dp(32)))
-                addView(Ui.text(context, player.title(stat), 16f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END },
-                    LinearLayout.LayoutParams(dp(124), Ui.WRAP).apply { marginStart = dp(12) })
-                addView(bar(level.value / 100, stat.color), LinearLayout.LayoutParams(0, dp(10), 1f))
-                addView(MiniUi.title(context, "${level.shown}", 24f).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(dp(42), Ui.WRAP))
-                contentDescription = "${player.title(stat)}: ${level.shown} de 100"
-                setOnClickListener { openStat(stat, level) }
-            }, MiniUi.below(this, 6))
-        }
+        player.levels(today, gains).forEach { (stat, level) -> box.addView(card(stat, level, today), MiniUi.below(this, 10)) }
 
         paintNumbers(gains)
         box.addView(MiniUi.label(this, "Lo último que ganaste"), MiniUi.below(this, 28))
         paintGains(gains)
         if (!player.resting) box.addView(MiniUi.item(this, R.drawable.l_home, "Refugio", "Para vacaciones o enfermedad: congela estrellas y estadísticas") { askRest() }, MiniUi.below(this, 28))
+    }
+
+    /** Una estadística, como en el teléfono del juego: nombre, nivel, anillo y cuánto falta para que empiece a bajar. */
+    private fun card(stat: Stat, level: Level, today: LocalDate) = MiniUi.column(this).apply {
+        background = Ui.pressable(CARD, 0f)
+        setPadding(dp(16), dp(14), dp(14), dp(14))
+        addView(MiniUi.row(context).apply {
+            addView(MiniUi.column(context).apply {
+                addView(Ui.text(context, player.title(stat), 18f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                addView(Ui.text(context, "Nivel ${level.number}/${Level.STEPS.size}", 16f))
+                addView(Ui.text(context, level.missing?.let { "Faltan $it puntos para el ${level.number + 1}" } ?: "Nivel máximo", 13f, MiniUi.SUB), MiniUi.below(context, 2))
+            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(LevelRing(context, stat.glyph, level.part, stat.color), LinearLayout.LayoutParams(dp(74), dp(74)))
+        })
+        val falls = level.fallsFrom
+        if (falls != null && level.shown > 0 && !player.resting) {
+            val left = level.window(today)
+            val falling = falls <= today
+            addView(MiniUi.column(context).apply {
+                setBackgroundColor(if (falling) FALLING else if (left < 0.34f) SOON else FINE)
+                setPadding(dp(12), dp(8), dp(12), dp(11))
+                addView(MiniUi.row(context).apply {
+                    addView(Ui.text(context, if (!falling) "Ventana de rutina" else if (level.shown <= level.floor) "Sin rutina" else "Está bajando", 14f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(ImageView(context).apply { setImageResource(R.drawable.l_hourglass); setColorFilter(Color.WHITE) }, LinearLayout.LayoutParams(dp(16), dp(16)))
+                })
+                addView(FrameLayout(context).apply {
+                    setBackgroundColor(0x55000000)
+                    addView(View(context).apply { setBackgroundColor(Color.WHITE); pivotX = 0f; scaleX = left }, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+                }, MiniUi.below(context, 6, dp(6)))
+            }, MiniUi.below(context, 12))
+        }
+        contentDescription = "${player.title(stat)}: nivel ${level.number} de ${Level.STEPS.size}"
+        isFocusable = true
+        setOnClickListener { openStat(stat, level) }
     }
 
     /** Lo hecho hasta ahora, en seis datos. */
@@ -201,6 +222,12 @@ class PlayerActivity : Activity() {
         val job = field("Profesión o carrera", now.job, 40)
         val city = field("Barrio o ciudad", now.city, 30)
         val motto = field("Una frase tuya", now.motto, 80)
+        val weight = Ui.field(this, "Peso en kg (para las calorías)").apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            setRawInputType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+            if (now.kg > 0) setText(Fmt.kg(now.kg))
+            sheet.addView(this, gap(8))
+        }
         val birth = birthField().also { sheet.addView(it, gap(8)) }
         sheet.addView(Ui.text(this, "Lo que te gusta (hasta ${Profile.MAX_LIKES})", 13f, Ui.MUTED), gap(16))
         val likes = now.likes.toMutableList()
@@ -229,9 +256,11 @@ class PlayerActivity : Activity() {
             }, gap(8))
         }
         sheet.addView(Ui.wideButton(this, "Guardar", Ui.PINK, Ui.DARK) {
+            val kg = weight.text.toString().trim().replace(',', '.').let { if (it.isEmpty()) 0f else it.toFloatOrNull() }
+            if (kg == null || (kg != 0f && kg !in Profile.WEIGHT)) { weight.error = "Entre 25 y 300 kg"; weight.requestFocus(); return@wideButton }
             if (!saveBirth(birth)) return@wideButton
             fun value(field: EditText) = field.text.toString().trim()
-            player.profile = Profile(value(name), value(job), value(city), value(motto), likes)
+            player.profile = Profile(value(name), value(job), value(city), value(motto), likes, kg)
             dialog.dismiss()
             paint()
         }, gap(16))
@@ -306,8 +335,8 @@ class PlayerActivity : Activity() {
                 addView(MiniUi.stat(context, Fmt.km(meters.toDouble()), "kilómetros", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                 addView(MiniUi.stat(context, number(year.sumOf { it.respect }), "respeto", 28f))
             }, MiniUi.below(context, 10))
-            val rises = Stat.entries.map { it to (now.getValue(it).value - before.getValue(it).value).roundToInt() }.filter { it.second != 0 }
-            if (rises.isNotEmpty()) addView(Ui.text(context, rises.joinToString(" · ") { (stat, n) -> "${player.title(stat)} ${if (n > 0) "+" else "−"}${kotlin.math.abs(n)}" }, 14f), MiniUi.below(context, 10))
+            val rises = Stat.entries.map { it to now.getValue(it).number - before.getValue(it).number }.filter { it.second > 0 }
+            if (rises.isNotEmpty()) addView(Ui.text(context, rises.joinToString(" · ") { (stat, n) -> "${player.title(stat)} +$n" }, 14f), MiniUi.below(context, 10))
         }, MiniUi.below(this, 16))
     }
 
@@ -350,15 +379,14 @@ class PlayerActivity : Activity() {
     private fun openStat(stat: Stat, level: Level) {
         Ui.sheet(this, player.title(stat), 0.7f, dim = true) { dialog, sheet ->
             sheet.addView(Ui.text(this, "Sube con: ${stat.from}.", 15f, Ui.MUTED))
+            sheet.addView(Ui.text(this, "Tenés ${number(level.shown)} puntos. " + (level.missing?.let { "Con $it más llegás al nivel ${level.number + 1}." } ?: "Es el nivel máximo."), 15f), gap(10))
             val falls = level.fallsFrom
-            if (falls != null && level.shown > 0) {
-                val floor = (level.best * Pay.FLOOR).roundToInt()
-                sheet.addView(Ui.text(this, "Ahora ${level.shown}, mejor marca ${level.best.roundToInt()}. " +
-                    if (level.shown <= floor) "No baja más que eso."
-                    else if (falls <= LocalDate.now()) "Está bajando 1 punto por semana, hasta $floor."
-                    else "Si no hacés nada, empieza a bajar el ${falls.format(DateTimeFormatter.ofPattern("d 'de' MMMM", AR))}, 1 punto por semana.", 15f), gap(10))
-            }
-            sheet.addView(Ui.text(this, "Nombre", 13f, Ui.MUTED), gap(16))
+            if (falls != null && level.shown > 0) sheet.addView(Ui.text(this, when {
+                level.shown <= level.floor -> "No baja más que esto: es la mitad de tu mejor marca, ${number(level.best)}."
+                falls <= LocalDate.now() -> "Está bajando ${level.loss} puntos por semana, hasta ${number(level.floor)}."
+                else -> "La ventana de rutina llega hasta el ${falls.format(DateTimeFormatter.ofPattern("d 'de' MMMM", AR))}: si no hacés nada antes, baja ${level.loss} puntos por semana."
+            }, 15f), gap(10))
+            sheet.addView(Ui.iconText(this, "Nombre", 13f, Ui.MUTED), gap(16))
             val field = Ui.field(this, stat.title).apply { setText(player.title(stat)) }
             sheet.addView(field, gap(8))
             sheet.addView(Ui.wideButton(this, "Guardar nombre", Ui.PINK, Ui.DARK) {
@@ -372,6 +400,11 @@ class PlayerActivity : Activity() {
     private companion object {
         val AR = Locale("es", "AR")
         const val SHORT = 6
+        /** El bordó de las tarjetas del juego y los tres estados de la ventana de rutina. */
+        val CARD = 0xFF38193A.toInt()
+        val FINE = 0xFF2F7F73.toInt()
+        val SOON = 0xFFA66A1F.toInt()
+        val FALLING = 0xFF9C3350.toInt()
         const val REQ_PHOTO = 3
         const val MAX_GAINS = 200
         /** El resumen del año se ve en el cumpleaños y los días que siguen. */

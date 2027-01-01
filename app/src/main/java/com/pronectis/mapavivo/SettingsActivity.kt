@@ -492,6 +492,7 @@ class SettingsActivity : Activity() {
         box.addView(Ui.chips(this, ShopReach.entries.map { it.title }, prefs.shopReach.ordinal) { prefs.shopReach = ShopReach.entries[it]; onLookChanged() })
         box.addView(Switch(this).apply {
             text = "Mostrar los nombres"
+            Ui.lead(this, text)
             textSize = 16f
             setTextColor(Color.WHITE)
             minHeight = dp(54)
@@ -500,6 +501,7 @@ class SettingsActivity : Activity() {
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         box.addView(Switch(this).apply {
             text = "Paradas de colectivo en el fondo"
+            Ui.lead(this, text)
             textSize = 16f
             setTextColor(Color.WHITE)
             minHeight = dp(54)
@@ -510,6 +512,7 @@ class SettingsActivity : Activity() {
         ShopGroup.entries.forEach { group ->
             box.addView(Switch(this).apply {
                 text = Icons.label(context, Icons(context).shop(group.kinds.first(), 28f, prefs.world), group.title)
+                Ui.lead(this, text)
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 minHeight = dp(50)
@@ -602,6 +605,7 @@ class SettingsActivity : Activity() {
             ).chunked(3).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).apply {
                 text = label
+                Ui.lead(this, text)
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 minHeight = dp(54)
@@ -612,7 +616,7 @@ class SettingsActivity : Activity() {
             toggle("Mostrar lugares y misiones", prefs.showPlaces) { prefs.showPlaces = it; refreshOverlay() }
             toggle("Tarjeta con la próxima misión", prefs.showHud) { prefs.showHud = it }
             toggle("Mover el mapa al cambiar de pantalla", prefs.parallax) { prefs.parallax = it }
-            box.addView(Ui.text(this, "Movimiento del fondo al mover el celular", 16f).apply { setPadding(0, dp(12), 0, dp(8)) })
+            box.addView(Ui.iconText(this, "Movimiento del fondo al mover el celular", 16f).apply { setPadding(0, dp(12), 0, dp(8)) })
             box.addView(Ui.chips(this, Motion.entries.map { it.title }, prefs.motion.ordinal) { prefs.motion = Motion.entries[it] })
 
             val status = when {
@@ -621,13 +625,13 @@ class SettingsActivity : Activity() {
                 else -> "Ubicación: permitida todo el tiempo ✓"
             }
             box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
-            box.addView(Ui.text(this, "Mapa sin internet", 15f, Ui.PINK, bold = true).apply {
+            box.addView(Ui.iconText(this, "Mapa sin internet", 15f, Ui.PINK, bold = true).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 minHeight = dp(46)
                 setOnClickListener { dialog.dismiss(); OfflineSheet.show(this@SettingsActivity) }
                 OfflineMap.saved(context) { if (it.bytes > 0) text = "Mapa sin internet · ${OfflineSheet.mb(it.bytes)} guardados" }
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
-            box.addView(Ui.text(this, "Diagnóstico del fondo", 13f, Ui.PINK, bold = true).apply {
+            box.addView(Ui.iconText(this, "Diagnóstico del fondo", 13f, Ui.PINK, bold = true).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 minHeight = dp(44)
                 setOnClickListener { dialog.dismiss(); showReport() }

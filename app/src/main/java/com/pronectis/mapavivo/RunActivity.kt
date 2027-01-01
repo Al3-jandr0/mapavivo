@@ -232,6 +232,8 @@ class RunActivity : Activity() {
 
     private val changed: () -> Unit = { if (shownRun == null) { refresh(); drawRoute(); follow() } }
 
+    private val kg by lazy { Player(this).kg }
+
     private fun refresh() {
         val run = Tracker.live ?: return
         val seconds = run.seconds()
@@ -240,7 +242,7 @@ class RunActivity : Activity() {
         val now = if (run.paused) null else run.paceNow()
         pace.show(now ?: Fmt.pace(seconds.toDouble(), run.meters))
         paceName.show(if (now != null) "min por km, ahora" else "min por km, promedio")
-        far.show("${Fmt.km(run.meters)} km")
+        far.show("${Fmt.km(run.meters)} km   ≈ ${Kcal.run(run.kind, run.meters, seconds, kg)} kcal")
         missing.show(when {
             run.goal == 0 -> ""
             run.meters >= run.goal -> "¡Meta cumplida!"
@@ -276,13 +278,14 @@ class RunActivity : Activity() {
         panel.addView(MiniUi.label(this, run.kind.title + if (run.goal > 0) ", meta ${Fmt.goal(run.goal)}" else ""))
         panel.addView(MiniUi.title(this, if (fresh && (reached || run.goal == 0)) "MISIÓN CUMPLIDA" else if (reached) "META CUMPLIDA" else if (fresh) "SALIDA TERMINADA" else "SALIDA", 38f))
         panel.addView(LinearLayout(this).apply {
-            addView(MiniUi.stat(context, Fmt.km(run.meters.toDouble()), "kilómetros"), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(MiniUi.stat(context, Fmt.time(run.seconds), "tiempo"), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(MiniUi.stat(context, Fmt.pace(run.seconds.toDouble(), run.meters.toDouble()), "min por km"))
+            addView(MiniUi.stat(context, Fmt.km(run.meters.toDouble()), "kilómetros", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(MiniUi.stat(context, Fmt.time(run.seconds), "tiempo", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(MiniUi.stat(context, Fmt.pace(run.seconds.toDouble(), run.meters.toDouble()), "min por km", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(MiniUi.stat(context, "≈ ${Kcal.run(run, Player(context).kg)}", "kcal", 28f))
         }, MiniUi.below(this, 14))
         if (fresh) panel.addView(MiniUi.pay(this, Player(this).ofRun(run.id), "Una salida da respeto desde 1 km."), MiniUi.below(this, 12))
         if (run.splits.isNotEmpty()) panel.addView(splits(run.splits), MiniUi.below(this, 14))
-        if (fresh) panel.addView(MiniUi.week(this, Workouts(this).week()), MiniUi.below(this, 16))
+        if (fresh) panel.addView(TrainCalendar(this, Workouts(this)).week(), MiniUi.below(this, 16))
         panel.addView(LinearLayout(this).apply {
             addView(MiniUi.button(context, "Listo", main = true) { finish() }, LinearLayout.LayoutParams(0, Ui.WRAP, 2f))
             addView(MiniUi.button(context, "Borrar", main = false) { askDelete(run) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(12) })
