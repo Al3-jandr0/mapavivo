@@ -169,6 +169,23 @@ class AppIcons(private val context: Context) {
         prefs.sp.edit().putString(Prefs.KEY_APP_ICONS, json.toString()).apply()
     }
 
+    /** Cambia el color de todos los íconos en la paleta puesta. Los que tenían un color propio en ella también toman el nuevo; su dibujo queda. */
+    fun paintAll(ink: IconTone?, back: IconTone?) {
+        val world = prefs.world.file
+        val json = saved()
+        for (key in json.keys().asSequence().toList()) {
+            val app = json.getJSONObject(key)
+            val colors = app.optJSONObject("colores") ?: continue
+            colors.remove(world)
+            if (colors.length() == 0 && !app.has("dibujo") && !app.optBoolean("original") && !app.optBoolean("silueta")) json.remove(key)
+        }
+        if (prefs.iconStyle == IconStyle.ORIGINAL && (ink != null || back != null)) prefs.iconStyle = IconStyle.MAPA
+        prefs.iconInk = ink
+        prefs.iconBack = back
+        prefs.sp.edit().putString(Prefs.KEY_APP_ICONS, json.toString()).apply()
+        reset()
+    }
+
     private fun saved() = try { JSONObject(prefs.sp.getString(Prefs.KEY_APP_ICONS, null) ?: "{}") } catch (_: JSONException) { JSONObject() }
 
     private fun readChoices(): Map<String, IconChoice> = try {

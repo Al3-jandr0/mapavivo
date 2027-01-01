@@ -81,6 +81,13 @@ elif [ "$MODO" = corte ]; then
  pid=$(adb shell pidof $P); adb shell "run-as $P kill -9 $pid"; sleep 6; echo "pid $pid -> $(adb shell pidof $P)"; vivo cortada; anda 15; vivo sigue
  adb shell input keyevent HOME; sleep 8; shot 03-tarjeta; adb shell input tap 400 2190; sleep 4; shot 04-abre; anda 10; vivo anda; shot 05-anda
  adb shell input keyevent HOME; adb shell input keyevent HOME; sleep 1; pid=$(adb shell pidof $P); adb shell am force-stop $P; sleep 2; adb shell input keyevent HOME; sleep 10; shot 06-forzada; adb shell input tap 400 2190; sleep 4; shot 07-pausada; tap "Seguir"; anda 10; vivo retomada; shot 08-retomada; tap "Terminar"; tap "Descartar, no la guardes"; sleep 2; vivo descartada; frente fin
+elif [ "$MODO" = todos ]; then
+ ic(){ echo "[$1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep icon | tr -d '\n' | sed 's/&quot;//g' | cut -c1-520)"; }
+ ap(){ adb shell input swipe 975 1450 975 1450 1200; sleep 2; }
+ abrir 10; tap "Ajustes"; shot 00-ajustes; tap "Íconos de las apps"; sleep 3; shot 01-panel; tap "Color del ícono 1"; tap "Color del fondo azul noche"; sleep 1; shot 02-elegido; ic ajustes
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 03-inicio
+ ap; tap "Cambiar ícono"; shot 04-app; tap "Solo esta"; tap "Color del ícono blanco"; tap "Color del fondo 1"; sleep 1; shot 05-solo; ic solo; tap "Auto y taxi"; tap "Todas las apps"; shot 06-todas; tap "Color del ícono 2"; sleep 1; shot 07-todas; ic todas; adb shell input keyevent BACK; sleep 1; shot 08-inicio
+ abrir 5; tap "Ajustes"; tap "Íconos de las apps"; sleep 2; tap "Originales"; sleep 1; shot 09-originales; tap "Color del ícono 2"; sleep 1; shot 10-vuelve; ic fin
 elif [ "$MODO" = tinta ]; then
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-inicio
  ap(){ adb shell input swipe 975 1450 975 1450 1200; sleep 2; }

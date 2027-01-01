@@ -114,6 +114,7 @@ No sirve para publicar en Play Store.
 | `Workouts.kt` | Datos de entrenamiento, recorridos y formatos de números |
 | `MiniUi.kt` | Aspecto común de las miniapps |
 | `DayCycle.kt` | Paletas según la hora del día |
+| `IconSheet.kt` | Panel con el estilo y los colores de todos los íconos |
 | `ShopSheet.kt` | Ficha de un negocio en un mapa interactivo |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
 | `Worlds.kt` | Los 32 mundos, con sus colores |
