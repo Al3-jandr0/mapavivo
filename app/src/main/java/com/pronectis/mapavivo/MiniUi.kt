@@ -95,6 +95,34 @@ object MiniUi {
         }
     }
 
+    /** Solapas de una pantalla. */
+    fun tabs(context: Context, names: List<String>, selected: Int, picked: (Int) -> Unit) = LinearLayout(context).apply {
+        names.forEachIndexed { i, name ->
+            val on = i == selected
+            addView(Ui.text(context, name, 14f, if (on) NAVY else Color.WHITE, bold = on).apply {
+                gravity = Gravity.CENTER
+                background = Ui.pressable(if (on) PINK else FIELD, 0f)
+                isSelected = on
+                isFocusable = true
+                setOnClickListener { if (!on) picked(i) }
+            }, LinearLayout.LayoutParams(0, Ui.dp(context, 44), 1f))
+        }
+    }
+
+    /** Dibujo tocable sin fondo. */
+    fun icon(context: Context, glyph: Int, name: String, color: Int = SUB, action: () -> Unit) = ImageView(context).apply {
+        setImageResource(glyph)
+        setColorFilter(color)
+        val pad = Ui.dp(context, 11)
+        setPadding(pad, pad, pad, pad)
+        background = Ui.pressable(NAVY, 0f)
+        contentDescription = name
+        tooltipText = name
+        isFocusable = true
+        layoutParams = LinearLayout.LayoutParams(Ui.dp(context, 46), Ui.dp(context, 46))
+        setOnClickListener { action() }
+    }
+
     fun below(context: Context, top: Int, height: Int = Ui.WRAP) = LinearLayout.LayoutParams(Ui.MATCH, height).apply { topMargin = Ui.dp(context, top) }
 
     /** Pantalla hasta los bordes, con los íconos del teléfono en claro. */

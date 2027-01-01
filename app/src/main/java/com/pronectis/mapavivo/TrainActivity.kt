@@ -25,6 +25,7 @@ class TrainActivity : Activity() {
     private lateinit var store: Workouts
     private lateinit var box: LinearLayout
     private var allHistory = false
+    private var tab = 0
 
     private fun dp(value: Int) = Ui.dp(this, value)
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
@@ -32,6 +33,7 @@ class TrainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = Workouts(this)
+        tab = store.sp.getInt(TAB, 0).coerceIn(0, 2)
         box = MiniUi.column(this)
         val scroll = ScrollView(this).apply { setBackgroundColor(MiniUi.NAVY); addView(box) }
         MiniUi.edges(this, scroll) { top, bottom -> box.setPadding(dp(20), dp(16) + top, dp(20), dp(24) + bottom) }
@@ -43,8 +45,12 @@ class TrainActivity : Activity() {
     private fun paint() {
         box.removeAllViews()
         box.addView(MiniUi.title(this, "ENTRENAR", 40f))
-        box.addView(MiniUi.week(this, store.week()), MiniUi.below(this, 18))
+        box.addView(MiniUi.tabs(this, listOf("Salidas", "Gimnasio", "Historial"), tab) { tab = it; store.sp.edit().putInt(TAB, it).apply(); paint() }, MiniUi.below(this, 14))
+        when (tab) { 0 -> paintOut(); 1 -> paintGym(); else -> paintHistory() }
+    }
 
+    private fun paintOut() {
+        box.addView(MiniUi.week(this, store.week()), MiniUi.below(this, 20))
         box.addView(MiniUi.label(this, "Salir"), MiniUi.below(this, 28))
         val live = Tracker.current(this)
         if (live != null) {
@@ -63,33 +69,73 @@ class TrainActivity : Activity() {
                 start(kind, goal)
             }, MiniUi.below(this, 14))
         }
-
-        box.addView(MiniUi.label(this, "Gimnasio"), MiniUi.below(this, 30))
-        GymNow.load(this)?.let { now ->
-            box.addView(MiniUi.item(this, R.drawable.l_dumbbell, "Seguir con ${now.routine.name}", "${now.done} series hechas", main = true) {
-                startActivity(Intent(this, GymActivity::class.java))
-            }, MiniUi.below(this, 12))
-        }
-        store.routines().forEach { routine ->
-            box.addView(MiniUi.item(this, R.drawable.l_dumbbell, routine.name, count(routine.exercises.size, "ejercicio")) { openRoutine(routine) }, MiniUi.below(this, 10))
-        }
-        val add = LinearLayout(this)
-        add.addView(MiniUi.button(this, "Nueva rutina", main = false) { RoutineSheet.edit(this, null, ::paint) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        if (store.routines().isEmpty()) add.addView(MiniUi.button(this, "Usar un ejemplo", main = false) { store.put(Routine.sample()); paint() },
-            LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(10) })
-        box.addView(add, MiniUi.below(this, 10))
-
-        val done = (store.runs().map { it.id to { runRow(it) } } + store.sessions().map { it.id to { gymRow(it) } }).sortedByDescending { it.first }
-        if (done.isEmpty()) return
-        box.addView(MiniUi.label(this, "Lo que hiciste"), MiniUi.below(this, 30))
-        done.take(if (allHistory) done.size else SHORT).forEach { (_, row) -> box.addView(row(), MiniUi.below(this, 10)) }
-        if (!allHistory && done.size > SHORT) box.addView(MiniUi.button(this, "Ver todo (${done.size})", main = false) { allHistory = true; paint() }, MiniUi.below(this, 10))
     }
 
-    private fun day(id: Long): String {
-        val date = Instant.ofEpochMilli(id).atZone(ZoneId.systemDefault()).toLocalDate()
-        return if (date == LocalDate.now()) "Hoy" else if (date == LocalDate.now().minusDays(1)) "Ayer"
-            else date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("es", "AR")))
+    private fun paintGym() {
+        val now = GymNow.load(this)
+        if (now != null) box.addView(MiniUi.item(this, R.drawable.l_dumbbell, "Seguir con ${now.routine.name}", if (now.done == 1) "1 serie hecha" else "${now.done} series hechas", main = true) {
+            startActivity(Intent(this, GymActivity::class.java))
+        }, MiniUi.below(this, 18))
+        box.addView(LinearLayout(this).apply {
+            addView(MiniUi.button(context, "Sugerirme uno", main = now == null) { GymSheets.suggest(this@TrainActivity, ::paint) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(MiniUi.button(context, "Armar mi semana", main = false) { GymSheets.plans(this@TrainActivity, ::paint) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(10) })
+        }, MiniUi.below(this, 18))
+
+        // Los músculos de esta semana: el dibujo, y al lado lo que más falta.
+        val sets = store.coach().week(Workouts.monday())
+        box.addView(MiniUi.label(this, "Músculos esta semana"), MiniUi.below(this, 28))
+        box.addView(MiniUi.row(this).apply {
+            background = Ui.pressable(MiniUi.NAVY, 0f)
+            isFocusable = true
+            contentDescription = "Ver series por músculo"
+            addView(BodyView(context, sets), LinearLayout.LayoutParams(0, dp(210), 1.25f))
+            addView(MiniUi.column(context).apply {
+                addView(Ui.text(context, if (sets.isEmpty()) "Se pinta con las series que anotes" else "Lo que más falta", 13f, MiniUi.SUB))
+                if (sets.isNotEmpty()) Muscle.entries.sortedWith(compareBy({ sets[it] ?: 0f }, { !it.big })).take(4).forEach { addView(muscleRow(it, sets[it] ?: 0f), MiniUi.below(context, 10)) }
+            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(12) })
+            setOnClickListener { muscles(sets) }
+        }, MiniUi.below(this, 10))
+
+        val routines = store.routines()
+        val sessions = store.sessions()
+        fun last(routine: Routine) = sessions.firstOrNull { it.routine == routine.id || (it.routine == null && it.name == routine.name) }
+        // Con varias rutinas, la que toca es la que hace más que no se hace.
+        val turn = if (routines.size > 1) routines.minByOrNull { last(it)?.id ?: 0 } else null
+        box.addView(MiniUi.label(this, "Mis rutinas"), MiniUi.below(this, 28))
+        routines.forEach { routine ->
+            val detail = (if (routine == turn) "Te toca · " else "") + (last(routine)?.let { day(it.id) } ?: "Sin hacer") + " · " + count(routine.exercises.size, "ejercicio")
+            box.addView(MiniUi.item(this, R.drawable.l_dumbbell, routine.name, detail, main = routine == turn && now == null) { openRoutine(routine) }, MiniUi.below(this, 10))
+        }
+        box.addView(LinearLayout(this).apply {
+            addView(MiniUi.button(context, "Nueva rutina", main = false) { GymSheets.edit(this@TrainActivity, null, ::paint) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(MiniUi.button(context, "Ejercicios", main = false) { GymSheets.pick(this@TrainActivity, null, "Ejercicios", custom = false) { GymSheets.about(this@TrainActivity, it.name, store.coach()) } },
+                LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(10) })
+        }, MiniUi.below(this, 10))
+    }
+
+    private fun muscleRow(muscle: Muscle, sets: Float) = MiniUi.column(this).apply {
+        addView(MiniUi.row(context).apply {
+            addView(Ui.text(context, muscle.title, 14f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(Ui.text(context, Fmt.kg(sets), 14f, if (sets >= Muscle.GOAL) MiniUi.PINK else MiniUi.SUB, bold = true))
+        })
+        addView(android.widget.FrameLayout(context).apply {
+            setBackgroundColor(0xFF3A3F6E.toInt())
+            addView(android.view.View(context).apply { setBackgroundColor(MiniUi.PINK); pivotX = 0f; scaleX = (sets / Muscle.GOAL).coerceIn(0f, 1f) }, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        }, MiniUi.below(context, 4, dp(6)))
+    }
+
+    private fun muscles(sets: Map<Muscle, Float>) = Ui.sheet(this, "Series de esta semana", 0.85f, dim = true) { _, sheet ->
+        sheet.addView(Ui.text(this, "Para ganar músculo se recomiendan unas ${Muscle.GOAL} por grupo. El que solo ayuda suma media.", 14f, Ui.MUTED))
+        Muscle.entries.sortedByDescending { sets[it] ?: 0f }.forEach { sheet.addView(muscleRow(it, sets[it] ?: 0f), MiniUi.below(this, 12)) }
+    }
+
+    private fun paintHistory() {
+        box.addView(MiniUi.week(this, store.week()), MiniUi.below(this, 20))
+        val done = (store.runs().map { it.id to { runRow(it) } } + store.sessions().map { it.id to { gymRow(it) } }).sortedByDescending { it.first }
+        box.addView(MiniUi.label(this, "Lo que hiciste"), MiniUi.below(this, 28))
+        if (done.isEmpty()) box.addView(Ui.text(this, "Acá van a quedar tus salidas y entrenamientos.", 15f, MiniUi.SUB), MiniUi.below(this, 10))
+        done.take(if (allHistory) done.size else SHORT).forEach { (_, row) -> box.addView(row(), MiniUi.below(this, 10)) }
+        if (!allHistory && done.size > SHORT) box.addView(MiniUi.button(this, "Ver todo (${done.size})", main = false) { allHistory = true; paint() }, MiniUi.below(this, 10))
     }
 
     private fun runRow(run: Run) = MiniUi.item(this, run.kind.glyph, "${run.kind.title} ${Fmt.km(run.meters.toDouble())} km",
@@ -99,9 +145,13 @@ class TrainActivity : Activity() {
 
     private fun gymRow(session: GymSession) = MiniUi.item(this, R.drawable.l_dumbbell, session.name,
         listOfNotNull(day(session.id), Fmt.time(session.seconds), "${session.sets} series", if (session.volume > 0) "${session.volume} kg movidos" else null).joinToString(" · ")) {
-        Ui.sheet(this, session.name, 0.5f, dim = true) { dialog, sheet ->
+        Ui.sheet(this, session.name, 0.85f, dim = true) { dialog, sheet ->
+            session.logs.forEach { log ->
+                sheet.addView(Ui.text(this, log.name, 16f, bold = true).apply { setPadding(0, dp(8), 0, 0) })
+                sheet.addView(Ui.text(this, log.label(), 14f, Ui.MUTED).apply { setPadding(0, 0, 0, dp(6)) })
+            }
             Player(this).ofGym(session.id)?.let {
-                sheet.addView(Ui.text(this, "Si la borrás, se descuentan los ${it.respect} de respeto que te dio.", 14f, Ui.MUTED).apply { setPadding(0, 0, 0, dp(14)) })
+                sheet.addView(Ui.text(this, "Si la borrás, se descuentan los ${it.respect} de respeto que te dio.", 14f, Ui.MUTED).apply { setPadding(0, dp(10), 0, dp(14)) })
             }
             sheet.addView(Ui.wideButton(this, "Borrar del historial", Ui.FIELD, Ui.PINK) { store.removeSession(session.id); dialog.dismiss(); paint() })
         }
@@ -155,6 +205,7 @@ class TrainActivity : Activity() {
     // --- Gimnasio ---
 
     private fun openRoutine(routine: Routine) = Ui.sheet(this, routine.name, 0.8f, dim = true) { dialog, sheet ->
+        sheet.addView(Ui.text(this, "Unos ${routine.minutes} minutos · " + routine.muscles.joinToString { it.title }, 14f, Ui.MUTED))
         routine.exercises.forEach { e ->
             sheet.addView(Ui.text(this, e.name, 16f, bold = true).apply { setPadding(0, dp(8), 0, 0) })
             sheet.addView(Ui.text(this, e.summary(), 14f, Ui.MUTED))
@@ -162,10 +213,9 @@ class TrainActivity : Activity() {
         fun option(label: String, color: Int, textColor: Int, action: () -> Unit) = sheet.addView(Ui.wideButton(this, label, color, textColor) { dialog.dismiss(); action() },
             LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
         option("Empezar", Ui.PINK, Ui.DARK) {
-            GymNow(routine).save(this)
-            startActivity(Intent(this, GymActivity::class.java))
+            GymNow.begin(this, routine)
         }
-        option("Editar", Ui.FIELD, Color.WHITE) { RoutineSheet.edit(this, routine, ::paint) }
+        option("Editar", Ui.FIELD, Color.WHITE) { GymSheets.edit(this, routine, ::paint) }
     }
 
     companion object {
@@ -173,97 +223,14 @@ class TrainActivity : Activity() {
         private const val LAST_GOAL = "ultima_meta"
         private const val ASKED_NOTES = "aviso_pedido"
         private const val REQ_START = 11
-        private const val SHORT = 6
+        private const val TAB = "solapa"
+        private const val SHORT = 10
+        fun day(id: Long): String {
+            val date = Instant.ofEpochMilli(id).atZone(ZoneId.systemDefault()).toLocalDate()
+            return if (date == LocalDate.now()) "Hoy" else if (date == LocalDate.now().minusDays(1)) "Ayer"
+                else date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("es", "AR")))
+        }
+
         fun count(n: Int, name: String) = "$n $name" + if (n == 1) "" else "s"
-    }
-}
-
-/** Crear o cambiar una rutina. */
-object RoutineSheet {
-    fun edit(activity: Activity, old: Routine?, done: () -> Unit) {
-        val exercises = old?.exercises.orEmpty().toMutableList()
-        fun dp(value: Int) = Ui.dp(activity, value)
-        fun gap(top: Int) = LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(top) }
-        Ui.sheet(activity, if (old == null) "Nueva rutina" else "Editar rutina", 0.85f, dim = true) { dialog, box ->
-            val name = Ui.field(activity, "Nombre (ej. Piernas)").apply { setText(old?.name.orEmpty()) }
-            box.addView(name)
-            val rows = MiniUi.column(activity)
-            fun paint() {
-                rows.removeAllViews()
-                exercises.forEachIndexed { i, e ->
-                    rows.addView(MiniUi.column(activity).apply {
-                        background = Ui.pressable(Ui.FIELD, dp(14).toFloat())
-                        setPadding(dp(14), dp(10), dp(14), dp(10))
-                        addView(Ui.text(activity, e.name, 16f, bold = true))
-                        addView(Ui.text(activity, e.summary(), 13f, Ui.MUTED))
-                        setOnClickListener {
-                            exercise(activity, e, i, exercises.size) { new, move ->
-                                when {
-                                    new == null -> exercises.removeAt(i)
-                                    move != 0 -> { exercises.removeAt(i); exercises.add(i + move, new) }
-                                    else -> exercises[i] = new
-                                }
-                                paint()
-                            }
-                        }
-                    }, gap(8))
-                }
-            }
-            paint()
-            box.addView(rows, gap(6))
-            box.addView(Ui.wideButton(activity, "Agregar ejercicio", Ui.FIELD, Color.WHITE) {
-                exercise(activity, null, 0, 0) { new, _ -> new?.let { exercises += it }; paint() }
-            }, gap(10))
-            box.addView(Ui.wideButton(activity, "Guardar rutina", Ui.PINK, Ui.DARK) {
-                val text = name.text.toString().trim().take(40)
-                if (text.isEmpty()) { name.error = "Ponele un nombre"; return@wideButton }
-                if (exercises.isEmpty()) { Toast.makeText(activity, "Agregá al menos un ejercicio.", Toast.LENGTH_SHORT).show(); return@wideButton }
-                Workouts(activity).put(Routine(old?.id ?: System.currentTimeMillis(), text, exercises.toList()))
-                dialog.dismiss()
-                done()
-            }, gap(18))
-            if (old != null) box.addView(Ui.wideButton(activity, "Borrar rutina", Ui.FIELD, Ui.PINK) { Workouts(activity).removeRoutine(old.id); dialog.dismiss(); done() }, gap(10))
-        }
-    }
-
-    /** [done] recibe el ejercicio (null si se borró) y cuánto moverlo en la lista. */
-    private fun exercise(activity: Activity, old: Exercise?, at: Int, size: Int, done: (Exercise?, Int) -> Unit) {
-        var now = old ?: Exercise("")
-        fun gap(top: Int) = LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, top) }
-        Ui.sheet(activity, if (old == null) "Nuevo ejercicio" else "Ejercicio", 0.85f, dim = true) { dialog, box ->
-            val name = Ui.field(activity, "Nombre (ej. Sentadillas)").apply { setText(now.name) }
-            box.addView(name)
-            box.addView(stepper(activity, "Series", { "${now.sets}" }) { now = now.copy(sets = (now.sets + it).coerceIn(1, 20)) }, gap(12))
-            box.addView(stepper(activity, "Repeticiones", { "${now.reps}" }) { now = now.copy(reps = (now.reps + it).coerceIn(1, 100)) }, gap(4))
-            box.addView(stepper(activity, "Peso", { if (now.kg > 0) "${Fmt.kg(now.kg)} kg" else "sin peso" }) { now = now.copy(kg = (now.kg + it * 2.5f).coerceIn(0f, 999f)) }, gap(4))
-            box.addView(stepper(activity, "Descanso", { Fmt.time(now.rest) }) { now = now.copy(rest = (now.rest + it * 15).coerceIn(0, 600)) }, gap(4))
-            fun save(move: Int) {
-                val text = name.text.toString().trim().take(40)
-                if (text.isEmpty()) { name.error = "Ponele un nombre"; return }
-                dialog.dismiss()
-                done(now.copy(name = text), move)
-            }
-            box.addView(Ui.wideButton(activity, "Listo", Ui.PINK, Ui.DARK) { save(0) }, gap(16))
-            if (old == null) return@sheet
-            fun option(label: String, color: Int = Color.WHITE, action: () -> Unit) = box.addView(Ui.wideButton(activity, label, Ui.FIELD, color, action), gap(10))
-            if (at > 0) option("Subir") { save(-1) }
-            if (at < size - 1) option("Bajar") { save(1) }
-            option("Quitar de la rutina", Ui.PINK) { dialog.dismiss(); done(null, 0) }
-        }
-    }
-
-    /** Nombre, menos, valor y más. */
-    fun stepper(activity: Activity, name: String, value: () -> String, step: (Int) -> Unit): LinearLayout = MiniUi.row(activity).apply {
-        val shown = MiniUi.title(activity, value(), 24f).apply { gravity = Gravity.CENTER }
-        fun key(sign: String, by: Int) = Ui.text(activity, sign, 24f, bold = true).apply {
-            gravity = Gravity.CENTER
-            contentDescription = (if (by > 0) "Más " else "Menos ") + name.lowercase()
-            background = Ui.pressable(Ui.FIELD, Ui.dp(activity, 24).toFloat())
-            setOnClickListener { step(by); shown.text = value() }
-        }
-        addView(Ui.text(activity, name, 16f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        addView(key("−", -1), LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)))
-        addView(shown, LinearLayout.LayoutParams(Ui.dp(activity, 92), Ui.WRAP))
-        addView(key("+", 1), LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)))
     }
 }

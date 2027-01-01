@@ -30,36 +30,70 @@ data class Run(val id: Long, val kind: RunKind, val seconds: Int, val meters: In
     }
 }
 
-data class Exercise(val name: String, val sets: Int = 3, val reps: Int = 10, val kg: Float = 0f, val rest: Int = 90) {
-    fun toJson(): JSONObject = JSONObject().put("n", name).put("s", sets).put("r", reps).put("kg", kg.toDouble()).put("d", rest)
-    /** "3 × 10 · 40 kg · 1:30 de descanso" */
-    fun summary() = listOfNotNull("$sets × $reps", if (kg > 0) "${Fmt.kg(kg)} kg" else null, "${Fmt.time(rest)} de descanso").joinToString(" · ")
+/** Un ejercicio de una rutina. De [reps] a [top] repeticiones (o segundos); sin [top] es un número fijo. [muscle] va en los que no están en [Moves]. */
+data class Exercise(val name: String, val sets: Int = 3, val reps: Int = 10, val kg: Float = 0f, val rest: Int = 90, val top: Int = 0, val muscle: Muscle? = null) {
+    val move get() = Moves.of(name)
+    val works get() = move?.muscle ?: muscle
+    val timed get() = move?.timed ?: name.contains("(segundos)")
+    /** La meta de cada serie. */
+    val most get() = maxOf(top, reps)
+    val range get() = (if (top > reps) "$reps a $top" else "$reps") + if (timed) " s" else ""
+
+    fun toJson(): JSONObject = JSONObject().put("n", name).put("s", sets).put("r", reps).put("kg", kg.toDouble()).put("d", rest).put("t", top).putOpt("m", muscle?.name)
+    /** "3 × 8 a 12 · 40 kg · 1:30 de descanso" */
+    fun summary() = listOfNotNull("$sets × $range", if (kg > 0) "${Fmt.kg(kg)} kg" else null, "${Fmt.time(rest)} de descanso").joinToString(" · ")
 
     companion object {
-        fun fromJson(o: JSONObject) = Exercise(o.getString("n"), o.optInt("s", 3).coerceIn(1, 20), o.optInt("r", 10).coerceIn(1, 100),
-            o.optDouble("kg", 0.0).toFloat().coerceIn(0f, 999f), o.optInt("d", 90).coerceIn(0, 600))
+        fun fromJson(o: JSONObject) = Exercise(o.getString("n"), o.optInt("s", 3).coerceIn(1, 20), o.optInt("r", 10).coerceIn(1, MAX_REPS),
+            o.optDouble("kg", 0.0).toFloat().coerceIn(0f, 999f), o.optInt("d", 90).coerceIn(0, 600), o.optInt("t").coerceIn(0, MAX_REPS), Muscle.of(o.optString("m")))
+        const val MAX_REPS = 300
     }
 }
 
 data class Routine(val id: Long, val name: String, val exercises: List<Exercise>) {
+    val muscles get() = exercises.mapNotNull { it.works }.distinct()
+    /** Minutos aproximados: cada serie son unos 40 segundos más el descanso. */
+    val minutes get() = exercises.sumOf { it.sets * (40 + it.rest) } / 60
+
     fun toJson(): JSONObject = JSONObject().put("id", id).put("n", name).put("e", JSONArray(exercises.map { it.toJson() }))
 
     companion object {
         fun fromJson(o: JSONObject) = Routine(o.getLong("id"), o.getString("n"),
             o.getJSONArray("e").let { a -> (0 until a.length()).map { Exercise.fromJson(a.getJSONObject(it)) } })
-
-        /** Para probar sin tener que armar una. Sin peso: cada uno pone el suyo. */
-        fun sample() = Routine(System.currentTimeMillis(), "Cuerpo completo", listOf(
-            Exercise("Sentadillas"), Exercise("Flexiones de brazos"), Exercise("Remo"), Exercise("Plancha (segundos)", 3, 30, 0f, 60)))
     }
 }
 
-/** Una rutina hecha. [volume]: kilos por repeticiones, sumados. */
-data class GymSession(val id: Long, val name: String, val seconds: Int, val sets: Int, val volume: Int) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("n", name).put("s", seconds).put("h", sets).put("v", volume)
+/** Una serie hecha. */
+data class SetDone(val reps: Int, val kg: Float) {
+    /** Para comparar series de distinto peso: lo que se podría levantar una sola vez, según la fórmula de Epley. Sin peso cuentan las repeticiones. */
+    val power get() = if (kg > 0) 1000 + kg * (1 + minOf(reps, 15) / 30f) else reps.toFloat()
+    fun label(timed: Boolean) = if (kg > 0) "${Fmt.kg(kg)} × $reps" + (if (timed) " s" else "") else if (timed) "$reps s" else "$reps"
+}
+
+/** Lo que se hizo de un ejercicio en un entrenamiento. */
+data class ExerciseLog(val name: String, val muscle: Muscle?, val sets: List<SetDone>) {
+    val timed get() = Moves.of(name)?.timed ?: name.contains("(segundos)")
+    fun label() = (if (sets.any { it.kg > 0 }) "kg × ${if (timed) "s" else "rep"}:  " else "") + sets.joinToString("   ") { it.label(timed) }
+
+    fun toJson(): JSONObject = JSONObject().put("n", name).putOpt("m", muscle?.name)
+        .put("s", JSONArray(sets.map { JSONArray().put(it.reps).put(it.kg.toDouble()) }))
 
     companion object {
-        fun fromJson(o: JSONObject) = GymSession(o.getLong("id"), o.getString("n"), o.getInt("s"), o.getInt("h"), o.optInt("v"))
+        fun fromJson(o: JSONObject) = ExerciseLog(o.getString("n"), Muscle.of(o.optString("m")), o.getJSONArray("s").let { a ->
+            (0 until a.length()).map { i -> a.getJSONArray(i).let { SetDone(it.getInt(0).coerceIn(1, Exercise.MAX_REPS), it.getDouble(1).toFloat().coerceIn(0f, 999f)) } }
+        })
+    }
+}
+
+/** Una rutina hecha. [volume]: kilos por repeticiones, sumados. Las de antes de la 0.20 no traen [logs]. */
+data class GymSession(val id: Long, val name: String, val seconds: Int, val sets: Int, val volume: Int, val logs: List<ExerciseLog> = emptyList(), val routine: Long? = null) {
+    val day: LocalDate get() = Coach.day(id)
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("n", name).put("s", seconds).put("h", sets).put("v", volume)
+        .put("l", JSONArray(logs.map { it.toJson() })).putOpt("ru", routine)
+
+    companion object {
+        fun fromJson(o: JSONObject) = GymSession(o.getLong("id"), o.getString("n"), o.getInt("s"), o.getInt("h"), o.optInt("v"),
+            o.optJSONArray("l")?.let { a -> (0 until a.length()).map { ExerciseLog.fromJson(a.getJSONObject(it)) } }.orEmpty(), if (o.has("ru")) o.getLong("ru") else null)
     }
 }
 
@@ -104,6 +138,8 @@ class Workouts(private val context: Context) {
         Player(context).count(this)
     }
 
+    fun coach() = Coach(sessions())
+
     fun removeSession(id: Long) {
         save(SESSIONS, sessions().filter { it.id != id }.map { it.toJson() })
         Player(context).undoGym(id)
@@ -111,7 +147,7 @@ class Workouts(private val context: Context) {
 
     /** Los días de esta semana, de lunes a domingo, en los que se entrenó. */
     fun week(): List<Boolean> {
-        val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val monday = monday()
         val days = (runs().map { it.id } + sessions().map { it.id }).map { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }.toSet()
         return (0L..6L).map { monday.plusDays(it) in days }
     }
@@ -137,6 +173,7 @@ class Workouts(private val context: Context) {
         private const val ROUTINES = "rutinas"
         private const val SESSIONS = "gimnasio"
         const val GYM_NOW = "rutina_en_curso"
+        fun monday(): LocalDate = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
         /** Falla si algo no se puede leer, antes de tocar nada. */
         fun check(data: JSONObject) {

@@ -200,6 +200,35 @@ elif [ "$MODO" = botones ]; then
  for s in Resistencia Concentración Carisma Calle; do tap "$s"; shot 02-$s; done; ins calle; adb shell input swipe 540 2000 540 1500 300; sleep 1; shot 03-deslizada; tap "Pagar las cuentas"; shot 04-editor; tap "Repetir: Día 10"; shot 05-repetir; adb shell input keyevent BACK; sleep 1
  tap "Nueva misión"; tap "Qué hay que hacer"; sleep 1; shot 06-teclado; adb shell input keyevent BACK; sleep 1; shot 07-sin-teclado; adb shell input keyevent BACK; sleep 1
  adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 08-inicio; adb shell input swipe 540 1000 540 1000 900; sleep 2; shot 09-menu
+elif [ "$MODO" = gimnasio ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ python3 - <<'Q'
+import html,json,time
+now=int(time.time()*1000); D=86400000
+s=lambda n,*x:{"n":n,"s":[list(a) for a in x]}
+g=[{"id":now-9*D,"n":"Torso","s":2400,"h":9,"v":900,"l":[s("Press de banca",(10,40),(9,40),(8,40)),s("Jalón al pecho",(12,35),(12,35),(12,35)),s("Plancha",(30,0),(35,0))],"ru":5},
+{"id":now-3*D,"n":"Torso","s":2400,"h":9,"v":900,"l":[s("Press de banca",(12,40),(12,40),(12,40)),s("Jalón al pecho",(12,35),(10,37.5),(9,37.5))],"ru":5},{"id":now-20*D,"n":"Cuerpo completo","s":1900,"h":8,"v":300}]
+r=[{"id":5,"n":"Torso","e":[{"n":"Press de banca","s":3,"r":8,"kg":40,"d":90,"t":12},{"n":"Jalón al pecho","s":3,"r":8,"kg":37.5,"d":90,"t":12},{"n":"Plancha","s":2,"r":30,"kg":0,"d":60,"t":60}]},
+{"id":6,"n":"Cuerpo completo","e":[{"n":"Sentadillas","s":3,"r":10,"kg":0,"d":90},{"n":"Remo","s":3,"r":10,"kg":12.5,"d":90},{"n":"Plancha (segundos)","s":3,"r":30,"kg":0,"d":60}]}]
+open('e.xml','w').write('<map><string name="gimnasio">%s</string><string name="rutinas">%s</string></map>'%(html.escape(json.dumps(g)),html.escape(json.dumps(r))))
+Q
+ adb push -q e.xml /data/local/tmp/e.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/entrenar.xml' < /data/local/tmp/e.xml"
+ ga(){ echo "[$1] $(adb shell "run-as $P cat shared_prefs/entrenar.xml" | python3 -c "
+import sys,re,html,json
+t=sys.stdin.read()
+for k in ('gimnasio','rutinas','rutina_en_curso'):
+    m=re.search('name=\"%s\">(.*?)</string>'%k,t,re.S); v=json.loads(html.unescape(m[1])) if m else None
+    if k=='rutina_en_curso': print(k, v and (v['e'],[x['s'] for x in v['l']],[e['n'] for e in v['r']['e']]))
+    elif k=='rutinas': print(k,[(x['n'],[(e['n'],e['s'],e['r'],e.get('t'),e['kg']) for e in x['e']]) for x in v or []])
+    else: print(k,len(v or []),(v or [None])[-1])")"; }
+ adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; shot 00-salidas; tap "Gimnasio"; shot 01-gimnasio; tap "Ver series por músculo"; shot 02-musculos; adb shell input keyevent BACK; sleep 1
+ tap "Sugerirme uno"; shot 03-sugerido; tap "Otro"; tap "Mancuernas"; tap "Piernas"; tap "Fuerza"; shot 04-piernas; tap "Guardar"; ga guardada
+ tap "Armar mi semana"; shot 05-semana; tap "4 días"; ga semana; shot 06-rutinas; baja; shot 07-rutinas
+ tap "Torso"; shot 08-rutina; tap "Empezar"; sleep 2; shot 09-serie; tap "Más peso"; tap "~Peso: "; adb shell input text "43.5"; sleep 1; shot 10-escribir; tap "Listo"; sleep 1; shot 11-peso; tap "Serie hecha"; shot 12-descanso; tap "Seguir"; tap "Menos repeticiones"; tap "Serie hecha"; tap "~Serie 1: "; shot 13-corregir; tap "Más repeticiones"; tap "Listo"; shot 14-corregida; ga series
+ tap "Seguir"; tap "Serie hecha"; sleep 1; shot 15-siguiente; tap "Seguir"; tap "Cambiar ejercicio"; sleep 1; shot 16-cambiado; tap "Historial y cómo se hace"; shot 17-info; adb shell input keyevent BACK; sleep 1; tap "Serie hecha"; adb shell am force-stop $P; adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 4; shot 18-sigue; tap "~Seguir con"; sleep 2; tap "Seguir"; tap "~Ejercicio 3"; shot 19-plancha; tap "Serie hecha"; tap "Terminar"; shot 20-pregunta; tap "Terminar y guardar"; sleep 2; shot 21-cumplida; baja; shot 22-records; tap "Listo"; ga final
+ adb shell input swipe 540 700 540 2100 300; sleep 1; shot 23-despues; tap "Historial"; shot 24-historial; adb shell input tap 400 760; sleep 2; shot 25-detalle; adb shell input keyevent BACK; sleep 1
+ tap "Gimnasio"; baja; tap "Ejercicios"; tap "Bíceps"; shot 26-ejercicios; adb shell input keyevent BACK; sleep 1; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remo"; sleep 2; shot 27-buscar; tap "~Agregar «"; sleep 1; shot 28-propio; tap "Agregar ejercicio"; tap "Press de banca"; sleep 1; tap "Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; adb shell input keyevent BACK; sleep 1; shot 30-rutina; tap "Guardar rutina"; ga propia
+ tap "Salidas"; shot 31-salidas
 elif [ "$MODO" = negocios ]; then
  for r in NORMAL TODO CERCA; do for z in 14.3 15.5; do adb shell am force-stop $P; python3 - $r $z <<'Q'
 import sys,re
