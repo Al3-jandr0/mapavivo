@@ -319,6 +319,8 @@ class RunActivity : Activity() {
     override fun onStart() {
         super.onStart()
         mapView.onStart()
+        // La salida pudo terminar desde otro lado mientras esta pantalla no se veía.
+        if (shownRun == null && Tracker.current(this) == null) finish()
         DayCycle.apply(this)
         if (map != null && shownWorld != prefs.world) paintMap()
         Tracker.watch(changed)

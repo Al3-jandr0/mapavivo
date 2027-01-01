@@ -73,7 +73,7 @@ fi
 if [ "$MODO" = entrenar ]; then
  adb shell input keyevent HOME; sleep 2; shot 03a-tarjeta; anda 5; frente casa; shot 03b-tarjeta; anda 8; shot 03c-tarjeta; adb shell cmd statusbar expand-notifications; sleep 2; shot 04-aviso; adb shell cmd statusbar collapse; sleep 1
  adb shell input keyevent POWER; anda 25; vivo apagada; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 5; adb shell input tap 400 2190; sleep 3; frente tarjeta; shot 05a-vuelve; anda 8; shot 05b-vuelve; anda 8; shot 05c-vuelve; adb logcat -d | grep -iE "salida:|mbgl" | tail -30
- tap "Pausar"; shot 06-pausa; anda 8; vivo pausa; tap "Seguir"; anda 60; vivo final; shot 07-meta; tap "Terminar"; shot 08-pregunta; tap "Terminar y guardar"; sleep 4; shot 09-resumen; tap "Listo"; sleep 2; tap "Todas las apps"; tap "Entrenar"; sleep 1
+ tap "Pausar"; shot 06-pausa; anda 8; vivo pausa; tap "Seguir"; anda 60; vivo final; shot 07-meta; tap "Terminar"; shot 08-pregunta; tap "Terminar y guardar"; sleep 4; shot 09-resumen; tap "Listo"; sleep 2; frente listo
  tap "Usar un ejemplo"; shot 10-rutinas; tap "Cuerpo completo"; shot 11-rutina; tap "Empezar"; sleep 2; shot 12-serie; tap "Más peso"; tap "Más peso"; tap "Serie hecha"; sleep 1; shot 13-descanso; tap "Seguir ahora"; tap "Serie hecha"; tap "Seguir ahora"; tap "Serie hecha"; sleep 1; shot 14-cambia
  tap "Terminar"; tap "Terminar y guardar"; sleep 1; shot 15-cumplida; tap "Listo"; sleep 1; baja; shot 16-historial; tap "~km"; 
  adb shell "run-as $P cat shared_prefs/entrenar.xml; run-as $P ls -l files/salidas" | cut -c1-900

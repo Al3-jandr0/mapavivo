@@ -72,7 +72,7 @@
 
         <!-- Miniapp de entrenamiento. -->
         <activity android:name=".TrainActivity" android:label="Entrenar" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".RunActivity" android:label="Salida" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
+        <activity android:name=".RunActivity" android:label="Salida" android:exported="false" android:launchMode="singleTask" android:screenOrientation="portrait" />
         <activity android:name=".GymActivity" android:label="Rutina" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
         <service android:name=".TrackService" android:exported="false" android:foregroundServiceType="location" />
 
