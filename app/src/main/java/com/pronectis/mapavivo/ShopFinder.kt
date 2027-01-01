@@ -89,10 +89,12 @@ object ShopFinder {
         val app = context.applicationContext
         worker.execute {
             val shops = try {
+                OfflineMap.tile(app, Tile(Z, x, y))?.let { PoiTile.read(it, x, y, n) } ?: run {
                 val http = client ?: OkHttpClient.Builder().cache(Cache(File(app.cacheDir, "teselas"), 20L * 1024 * 1024)).build().also { client = it }
                 val template = JSONObject(String(get(http, TILES))).getJSONArray("tiles").getString(0)
                 val url = template.replace("{z}", "$Z").replace("{x}", "$x").replace("{y}", "$y")
                 PoiTile.read(get(http, url), x, y, n)
+                }
             } catch (e: Exception) {
                 Log.w("MapaVivo", "No se pudieron leer los negocios", e)
                 null
