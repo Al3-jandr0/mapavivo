@@ -95,6 +95,8 @@ elif [ "$MODO" = boton ]; then
  abrir 12; bo 00-solo; adb shell input keyevent BACK; sleep 2; frente atras; adb shell input keyevent BACK; adb shell input keyevent BACK
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; adb shell input tap 540 250; sleep 4; frente inicio; adb shell input keyevent HOME; sleep 3; abrir 8; bo 01-coninicio
  for k in 1 2 3 4 5 6 7 8; do adb shell input keyevent HOME; sleep 3; adb shell input tap 540 250; sleep 3; done; frente vueltas; adb shell input keyevent HOME; sleep 4; frente casa; shot 02-casa
+ tap "Todas las apps"; tap "Entrenar"; sleep 4; frente entrenar; adb shell input keyevent HOME; sleep 2; abrir 6; frente ajustes; adb shell input keyevent HOME; sleep 3; tap "Todas las apps"; tap "Entrenar"; sleep 4; frente entrenar-otra
+ adb shell input keyevent BACK; sleep 2; frente atras-entrenar; tap "Todas las apps"; tap "Reloj"; sleep 4; frente reloj-otra; adb shell input keyevent BACK; sleep 2; frente atras-reloj
 elif [ "$MODO" = alarma ] || [ "$MODO" = tiempo ] || [ "$MODO" = reinicio ]; then
  C=$P/.ClockActivity; cj(){ echo "[$1] $(adb shell "run-as $P cat /data/user_de/0/$P/shared_prefs/reloj.xml" | sed 's/&quot;/"/g' | cut -c1-700)"; }
  son(){ echo "[suena $1] $(adb shell dumpsys activity services $P | grep -E 'RingService|isForeground' | tr -s ' ' | tr '\n' ' ' | cut -c1-260) | $(adb shell dumpsys audio | grep -iE 'USAGE_ALARM' | grep -iE 'state:started' | head -1 | cut -c1-200)"; }

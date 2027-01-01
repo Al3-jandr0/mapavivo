@@ -78,12 +78,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Miniapp de entrenamiento. -->
-        <activity android:name=".TrainActivity" android:label="Entrenar" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".RunActivity" android:label="Salida" android:exported="false" android:launchMode="singleTask" android:screenOrientation="portrait" />
-        <activity android:name=".GymActivity" android:label="Rutina" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
+        <!-- Miniapp de entrenamiento. Cada miniapp va en su propia tarea (taskAffinity): si no, al abrirla podía aparecer Ajustes, que quedaba encima. -->
+        <activity android:name=".TrainActivity" android:taskAffinity=":entrenar" android:label="Entrenar" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RunActivity" android:taskAffinity=":entrenar" android:label="Salida" android:exported="false" android:launchMode="singleTask" android:screenOrientation="portrait" />
+        <activity android:name=".GymActivity" android:taskAffinity=":entrenar" android:label="Rutina" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
         <!-- Miniapp de reloj. Lo que suena funciona también antes de desbloquear el teléfono (directBootAware). -->
-        <activity android:name=".ClockActivity" android:label="Reloj" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ClockActivity" android:taskAffinity=":reloj" android:label="Reloj" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".RingActivity" android:label="Alarma" android:directBootAware="true" android:excludeFromRecents="true" android:exported="false" android:launchMode="singleInstance"
             android:screenOrientation="portrait" android:showWhenLocked="true" android:taskAffinity="" android:turnScreenOn="true" />
         <service android:name=".RingService" android:directBootAware="true" android:exported="false" android:foregroundServiceType="systemExempted" />
