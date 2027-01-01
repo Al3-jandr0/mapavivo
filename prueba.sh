@@ -83,7 +83,7 @@ elif [ "$MODO" = corte ]; then
  adb shell input keyevent HOME; adb shell input keyevent HOME; sleep 1; pid=$(adb shell pidof $P); adb shell am force-stop $P; sleep 2; adb shell input keyevent HOME; sleep 10; shot 06-forzada; adb shell input tap 400 2190; sleep 4; shot 07-pausada; tap "Seguir"; anda 10; vivo retomada; shot 08-retomada; tap "Terminar"; tap "Descartar, no la guardes"; sleep 2; vivo descartada; frente fin
 elif [ "$MODO" = tinta ]; then
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-inicio
- ap(){ adb shell input swipe 975 1420 975 1420 900; sleep 2; }
+ ap(){ adb shell input swipe 975 1450 975 1450 1200; sleep 2; }
  menu(){ adb shell input swipe 540 1150 540 1150 900; sleep 2; }
  ap; shot 01-app; tap "Subir"; shot 02-subida; tap "Bajar"; tap "Cambiar ícono"; shot 03-elegir; tap "Color del ícono 1"; shot 04-tinta; tap "Color del fondo azul noche"; shot 05-fondo; tap "Su silueta"; shot 06-silueta; adb shell input keyevent BACK; sleep 1; shot 07-queda
  menu; shot 08-mapa; tap "Íconos de las apps"; tap "Color del ícono 1"; shot 09-todos; tap "Color del fondo azul noche"; shot 10-todos-azul; tap "Color del ícono azul noche"; shot 11-iguales; tap "Color del ícono 2"; adb shell input keyevent BACK; sleep 1; shot 12-final
