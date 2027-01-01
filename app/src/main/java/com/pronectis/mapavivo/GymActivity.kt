@@ -152,7 +152,7 @@ class GymActivity : Activity() {
         box.addView(MiniUi.title(this, Moves.titled(e.name, e.works), 34f), MiniUi.below(this, 10))
         box.addView(MiniUi.row(this).apply {
             val works = listOfNotNull(e.works?.title) + e.move?.also.orEmpty().map { it.title }
-            addView(Ui.text(context, works.joinToString(" · ").ifEmpty { "Sin grupo muscular" } + "\n≈ ${Kcal.exercise(e, kcalWeight)} kcal con los descansos", 14f, MiniUi.SUB), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(Ui.text(context, works.joinToString(" · ").ifEmpty { "Sin grupo muscular" } + "\n≈\u00a0${Kcal.exercise(e, kcalWeight)}\u00a0kcal con los descansos", 14f, MiniUi.SUB), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(MiniUi.icon(context, R.drawable.l_info, "Historial y cómo se hace") { GymSheets.about(this@GymActivity, e.name, coach) })
             addView(MiniUi.icon(context, R.drawable.l_repeat, "Cambiar ejercicio", action = ::swap).apply { if (sets.isNotEmpty()) visibility = View.GONE })
         })
@@ -305,7 +305,7 @@ class GymActivity : Activity() {
             addView(MiniUi.stat(context, "${session.sets}", "series", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(MiniUi.stat(context, Fmt.time(session.seconds), "tiempo", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             if (session.volume > 0) addView(MiniUi.stat(context, "${session.volume}", "kg movidos", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(MiniUi.stat(context, "≈ ${Kcal.gym(session, kcalWeight)}", "kcal", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(MiniUi.stat(context, "≈\u00a0${Kcal.gym(session, kcalWeight)}", "kcal", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         }, MiniUi.below(this, 18))
         box.addView(MiniUi.pay(this, Player(this).ofGym(session.id), "El gimnasio da respeto desde 15 minutos."), MiniUi.below(this, 16))
         val worked = Coach.sets(listOf(session))

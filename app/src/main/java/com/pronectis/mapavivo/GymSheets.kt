@@ -9,8 +9,8 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -42,7 +42,7 @@ object GymSheets {
         row(activity, FigureView(activity, name, back = Ui.FIELD), Moves.titled(name, muscle), detail, action)
 
     /** El de una rutina, con lo que hay que hacer y las calorías. */
-    fun line(activity: Activity, e: Exercise, kg: Float, action: () -> Unit) = line(activity, e.name, e.works, "${e.summary()} · ≈ ${Kcal.exercise(e, kg)} kcal", action)
+    fun line(activity: Activity, e: Exercise, kg: Float, action: () -> Unit) = line(activity, e.name, e.works, "${e.summary()} · ≈\u00a0${Kcal.exercise(e, kg)}\u00a0kcal", action)
 
     private fun icon(activity: Activity, glyph: Int) = ImageView(activity).apply {
         setImageResource(glyph)
@@ -78,7 +78,7 @@ object GymSheets {
         val list = MiniUi.column(activity)
         fun show() {
             list.removeAllViews()
-            list.addView(note(activity, "Unos ${routine.minutes} minutos, ≈ ${Kcal.routine(routine, kg)} kcal. Tocá un ejercicio para cambiarlo."))
+            list.addView(note(activity, "Unos ${routine.minutes} minutos, ≈\u00a0${Kcal.routine(routine, kg)}\u00a0kcal. Tocá un ejercicio para cambiarlo."))
             routine.exercises.forEachIndexed { i, e ->
                 list.addView(line(activity, e, kg) {
                     coach.swap(e, wish.gear, wish.goal, routine.exercises.map { it.name })?.let { new -> routine = routine.copy(exercises = routine.exercises.toMutableList().also { it[i] = new }); show() }
@@ -287,5 +287,7 @@ object GymSheets {
         box.addView(field)
         box.addView(Ui.wideButton(activity, "Listo", Ui.PINK, Ui.DARK, ::save), gap(activity, 16))
         field.requestFocus()
-    }.also { it.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE) }
+        // El teclado se pide con el panel ya puesto: si salen juntos, a veces el panel queda detrás del teclado.
+        field.postDelayed({ if (dialog.isShowing) activity.getSystemService(InputMethodManager::class.java).showSoftInput(field, 0) }, 300)
+    }
 }
