@@ -32,7 +32,7 @@ object Glyphs {
         R.drawable.l_search to "buscar*",
         R.drawable.l_info to "ver el diagnóstico|diagnóstico*|no lo veo en el inicio",
         // Entrenar
-        R.drawable.l_dumbbell to "gimnasio|mis rutinas|fuerza|ejercicios|elegir ejercicio|con qué|mancuernas|peso|peso en kg|kg movidos|hay una rutina a medias",
+        R.drawable.l_dumbbell to "gimnasio|mis rutinas|fuerza|ejercicios|elegir ejercicio|con qué|mancuernas|peso|peso en kg*|kg movidos|hay una rutina a medias",
         R.drawable.l_run to "correr|salir|salidas|resistencia",
         R.drawable.l_walk to "caminar",
         R.drawable.l_bike to "bici",
@@ -47,7 +47,7 @@ object Glyphs {
         R.drawable.l_activity to "aguante",
         R.drawable.l_flame to "kcal|racha",
         R.drawable.l_trophy to "récords|mayor premio|respeto|la mejor",
-        R.drawable.l_timer to "tiempo|descanso|cronómetro|segundos*|vuelta|vueltas|minutos|+15 s",
+        R.drawable.l_timer to "tiempo|descanso|cronómetro|segundos*|vuelta|vueltas|minutos|+15 seg",
         R.drawable.l_repeat_2 to "repeticiones*",
         R.drawable.l_ruler to "kilómetros",
         R.drawable.l_gauge to "min por km|en números",

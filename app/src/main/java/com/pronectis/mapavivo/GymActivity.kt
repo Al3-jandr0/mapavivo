@@ -225,7 +225,7 @@ class GymActivity : Activity() {
             foot.addView(MiniUi.row(this).apply {
                 clock = MiniUi.title(context, "", 62f)
                 addView(MiniUi.column(context).apply { addView(MiniUi.label(context, "Descanso")); addView(clock) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                addView(MiniUi.button(context, "+15 s", main = false) { gym.restEnd += 15_000; gym.restFull += 15; gym.save(this@GymActivity); refresh() }, LinearLayout.LayoutParams(dp(84), Ui.WRAP))
+                addView(MiniUi.button(context, "+15\u00a0s", main = false) { gym.restEnd += 15_000; gym.restFull += 15; gym.save(this@GymActivity); refresh() }, LinearLayout.LayoutParams(dp(76), Ui.WRAP))
                 addView(MiniUi.button(context, "Seguir", main = true) { gym.restEnd = 0; gym.save(this@GymActivity); paintFoot() }, LinearLayout.LayoutParams(dp(104), Ui.WRAP).apply { marginStart = dp(10) })
             }, MiniUi.below(this, 10))
         } else if (!gym.full(gym.exercise)) {
