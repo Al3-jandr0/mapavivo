@@ -221,7 +221,7 @@ for k in ('gimnasio','rutinas','rutina_en_curso'):
     if k=='rutina_en_curso': print(k, v and (v['e'],[x['s'] for x in v['l']],[e['n'] for e in v['r']['e']]))
     elif k=='rutinas': print(k,[(x['n'],[(e['n'],e['s'],e['r'],e.get('t'),e['kg']) for e in x['e']]) for x in v or []])
     else: print(k,len(v or []),(v or [None])[-1])")"; }
- if [ "$MODO" = gimnasio2 ]; then adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Gimnasio"
+ if [ "$MODO" = gimnasio2 ]; then adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Gimnasio"; for k in 1 2 3; do tap "Sugerirme uno"; shot 02-sugerido$k; adb shell input keyevent BACK; sleep 1; done
  else
  adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; shot 00-salidas; tap "Gimnasio"; shot 01-gimnasio; tap "Ver series por músculo"; shot 02-musculos; adb shell input keyevent BACK; sleep 1
  tap "Sugerirme uno"; shot 03-sugerido; tap "Otro"; tap "Mancuernas"; tap "Piernas"; tap "Fuerza"; shot 04-piernas; tap "Guardar"; ga guardada
