@@ -34,6 +34,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
         player?.let { Player(context).restore(it) }
         Player(context).count(Workouts(context))
         AppIcons.migrate(context)
+        CalendarLink.sync(context)
     }
 
     private enum class Kind { FLAG, NUMBER, TEXT, SET }
@@ -49,7 +50,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             Prefs.KEY_TILT, Prefs.KEY_PARALLAX, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD, Prefs.KEY_SHOP_NAMES,
             Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_WALL_BUS, Prefs.KEY_ICONS_LIST -> Kind.FLAG
             Prefs.KEY_ZOOM, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> Kind.NUMBER
-            Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS, Prefs.KEY_SIDE_APPS,
+            Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS, Prefs.KEY_ROUTINES, Prefs.KEY_SIDE_APPS,
             Prefs.KEY_APP_ICONS, Prefs.KEY_ICON_STYLE, Prefs.KEY_ICON_BACK, Prefs.KEY_ICON_INK, Prefs.KEY_CYCLE, Prefs.KEY_CLOCK_STYLE -> Kind.TEXT
             Prefs.KEY_SHOPS_OFF -> Kind.SET
             else -> if (World.entries.any { key == Prefs.KEY_TWEAKS + it.file || key == Prefs.KEY_ICON_BACK + "_" + it.file || key == Prefs.KEY_ICON_INK + "_" + it.file ||
@@ -81,6 +82,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             fun <T> list(key: String, read: (JSONObject) -> T) =
                 JSONArray(values[key] as String? ?: "[]").let { all -> (0 until all.length()).map { read(all.getJSONObject(it)) } }
             values.filterKeys { it.startsWith(Prefs.KEY_TWEAKS) }.values.forEach { JSONObject(it as String) }
+            list(Prefs.KEY_ROUTINES, Routine::fromJson)
             val training = root.optJSONObject("entrenar")?.also(Workouts::check)
             val clock = root.optJSONObject("reloj")?.also(Clocks::check)
             Backup(values, root.optString("fecha"), list(Prefs.KEY_PLACES, Place::fromJson).size, list(Prefs.KEY_MISSIONS, Mission::fromJson).size, training, clock, root.optJSONObject("ficha")?.also(Player::check))

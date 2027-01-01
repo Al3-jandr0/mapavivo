@@ -46,6 +46,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import java.time.LocalDate
 import kotlin.concurrent.thread
 
 /**
@@ -220,9 +221,13 @@ class HomeActivity : Activity() {
     }
 
     private fun openMissions() =
-        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN, SettingsActivity.OPEN_MISSIONS))
+        startActivity(MiniApp.MISIONES.intent(this))
+
+    /** Al cambiar el día aparecen las rutinas que tocan y lo de ayer queda atrasado. */
+    private var shownDay = LocalDate.now()
 
     private fun refresh() {
+        shownDay = LocalDate.now()
         overlay.pins = Pin.of(this)
         overlay.fix = prefs.lastFix()
         overlay.accent = look().color(Tint.ME)
@@ -558,7 +563,7 @@ class HomeActivity : Activity() {
 
     /** El sistema avisa cada minuto y si se cambia la hora. */
     private val clockTick = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) { DayCycle.apply(context); hud.invalidate() }
+        override fun onReceive(context: Context, intent: Intent) { DayCycle.apply(context); if (LocalDate.now() != shownDay) refresh() else hud.invalidate() }
     }
     private var started = false
     /** Cambió la paleta: mapa, barras, reloj e íconos. También pasa con el inicio a la vista, al cambiar de momento del día. */

@@ -181,7 +181,8 @@ class Prefs(context: Context) {
         const val KEY_TWEAKS_REV = "tweaks_rev"
         const val KEY_PLACES = "places_json"
         const val KEY_MISSIONS = "missions_json"
-        /** Cambia cada vez que se agrega, cumple o borra una misión. */
+        const val KEY_ROUTINES = "routines_json"
+        /** Cambia cada vez que se agrega, cumple o borra una misión o una rutina. */
         const val KEY_MISSIONS_REV = "missions_rev"
         const val KEY_SHOP_NAMES = "shop_names"
         const val KEY_SHOPS_OFF = "shops_off"

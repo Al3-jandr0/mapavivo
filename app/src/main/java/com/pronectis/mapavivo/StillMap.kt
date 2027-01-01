@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.view.SurfaceHolder
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.snapshotter.MapSnapshotter
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -278,9 +279,11 @@ class StillMap(
     private val clockChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             DayCycle.apply(context) // Si cambia, vuelve a dibujar solo por el aviso de los ajustes.
-            if (prefs.clock) draw()
+            val day = LocalDate.now()
+            if (day != shownDay) { shownDay = day; refresh(); handler.post(reload) } else if (prefs.clock) draw()
         }
     }
+    private var shownDay = LocalDate.now()
 
     /** Onda de radar sobre tu posición, cada tantos segundos. */
     private val ping = object : Runnable {

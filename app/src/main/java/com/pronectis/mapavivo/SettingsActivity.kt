@@ -86,7 +86,7 @@ class SettingsActivity : Activity() {
         setContentView(buildScreen())
         goEdgeToEdge()
         mapView.getMapAsync(::onMapReady)
-        if (intent.getStringExtra(EXTRA_OPEN) == OPEN_MISSIONS) window.decorView.post { if (!isFinishing) showMissions() }
+        if (intent.hasExtra(EXTRA_SPOT)) pickMissionSpot(intent.getLongExtra(EXTRA_SPOT, 0))
     }
 
     // --- Armado de la pantalla ---
@@ -187,7 +187,7 @@ class SettingsActivity : Activity() {
             addView(row(10,
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_palette, "Elegir estilo") { showWorlds() },
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_place, "Lugares importantes") { showMyPlaces() },
-                Ui.roundButton(this@SettingsActivity, R.drawable.ic_mission, "Misiones") { showMissions() },
+                Ui.roundButton(this@SettingsActivity, R.drawable.ic_mission, "Misiones") { startActivity(MiniApp.MISIONES.intent(this@SettingsActivity)) },
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_camera, "Guardar imagen") { savePhoto() },
             ), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
             credit = Ui.text(this@SettingsActivity, MapRenderer.ATTRIBUTION, 10f).apply {
@@ -413,7 +413,10 @@ class SettingsActivity : Activity() {
 
     /** Muestra la mira para elegir un punto del mapa. */
     private fun startPlacing(picked: (LatLng) -> Unit) { onPicked = picked; setPlacing(true) }
-    private fun stopPlacing() { onPicked = null; setPlacing(false) }
+    private fun stopPlacing() {
+        onPicked = null
+        if (intent.hasExtra(EXTRA_SPOT)) finish() else setPlacing(false) // Vuelve a las misiones.
+    }
 
     private fun setPlacing(on: Boolean) {
         placing = on
@@ -470,51 +473,13 @@ class SettingsActivity : Activity() {
         }
     }
 
-    // --- Misiones ---
-
-    private fun showMissions() {
-        val places = PlaceStore.all(this)
-        val (done, pending) = MissionStore.all(this).partition { it.done }
-        Ui.sheet(this, "Misiones", 0.65f, dim = true) { dialog, box ->
-            fun reopen() { dialog.dismiss(); refreshOverlay(); showMissions() }
-            box.addView(Ui.wideButton(this, "Nueva misión", Ui.PINK, Ui.DARK) { dialog.dismiss(); editMission(null) })
-            if (pending.isEmpty()) {
-                box.addView(Ui.text(this, "No tenés pendientes. Anotá una tarea o un plan, con fecha y lugar si querés.", 15f, Ui.MUTED)
-                    .apply { setPadding(0, dp(16), 0, dp(8)) })
-            }
-            MissionStore.sorted(pending, places, prefs.lastFix()).forEach { mission ->
-                val where = places.firstOrNull { it.id == mission.placeId }?.name
-                    ?: if (mission.lat != null) "En el mapa" else null
-                val detail = listOfNotNull(mission.due?.let { Mission.dateLabel(it) }, where, "${Mission.hearts(mission.priority)} +${Pay.mission(mission.priority).respect}").joinToString(" · ")
-                box.addView(listRow(mission.title, detail, { dialog.dismiss(); editMission(mission) },
-                    sideAction("Cumplida", "Cumplir ${mission.title}") {
-                        toast("¡Misión cumplida! " + Player.news(this, MissionStore.complete(this, mission)))
-                        reopen()
-                    }))
-            }
-            if (done.isNotEmpty()) {
-                box.addView(Ui.text(this, "Cumplidas", 13f, Ui.MUTED, bold = true).apply { setPadding(0, dp(18), 0, 0) })
-                done.reversed().forEach { mission ->
-                    box.addView(listRow("✓  ${mission.title}", "", {}, sideAction("Reabrir", "Reabrir ${mission.title}") {
-                        MissionStore.reopen(this, mission)
-                        reopen()
-                    }))
-                }
-                box.addView(Ui.wideButton(this, "Borrar las cumplidas", Ui.FIELD, Color.WHITE) {
-                    MissionStore.save(this, pending)
-                    reopen()
-                }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
-            }
-        }
-    }
-
-    private fun editMission(old: Mission?) = MissionSheet.show(this, old) { mission, pickPoint ->
-        refreshOverlay()
-        if (!pickPoint) { showMissions(); return@show }
+    /** Las misiones se abren aparte; acá solo se elige en el mapa el punto de una. */
+    private fun pickMissionSpot(id: Long) {
+        if (MissionStore.byId(this, id) == null && RoutineStore.byId(this, id) == null) { finish(); return }
         startPlacing { target ->
-            MissionStore.put(this, mission.copy(placeId = null, lat = target.latitude, lon = target.longitude))
+            MissionStore.byId(this, id)?.let { MissionStore.put(this, it.copy(placeId = null, lat = target.latitude, lon = target.longitude)) }
+            RoutineStore.byId(this, id)?.let { RoutineStore.put(this, it.copy(placeId = null, lat = target.latitude, lon = target.longitude)) }
             stopPlacing()
-            refreshOverlay()
             toast("Misión marcada en el mapa")
         }
     }
@@ -556,6 +521,9 @@ class SettingsActivity : Activity() {
             .setPositiveButton("Borrar") { _, _ ->
                 // Las misiones de ese lugar siguen: se quedan con el punto.
                 MissionStore.save(this, MissionStore.all(this).map {
+                    if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it
+                })
+                RoutineStore.save(this, RoutineStore.all(this).map {
                     if (it.placeId == place.id) it.copy(placeId = null, lat = place.lat, lon = place.lon) else it
                 })
                 PlaceStore.remove(this, place.id)
@@ -1004,8 +972,8 @@ class SettingsActivity : Activity() {
         const val REQ_WALLPAPER = 3
         private const val REQ_HOME = 6
         /** Qué panel abrir al entrar desde la pantalla de inicio. */
-        const val EXTRA_OPEN = "abrir"
-        const val OPEN_MISSIONS = "misiones"
+        /** Id de la misión o rutina a la que le falta el punto en el mapa. */
+        const val EXTRA_SPOT = "punto"
         private const val REQ_EXPORT = 4
         private const val REQ_IMPORT = 5
         private const val MIN_ZOOM = 12.0

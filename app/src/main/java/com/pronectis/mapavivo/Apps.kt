@@ -44,7 +44,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
     fun intent(context: Context): Intent = when (this) {
         FICHA -> Intent(context, PlayerActivity::class.java)
         ENTRENAR -> Intent(context, TrainActivity::class.java)
-        MISIONES -> Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN, SettingsActivity.OPEN_MISSIONS)
+        MISIONES -> Intent(context, MissionsActivity::class.java)
         RELOJ -> Intent(context, ClockActivity::class.java)
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
