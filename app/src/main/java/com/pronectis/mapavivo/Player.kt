@@ -66,6 +66,37 @@ object Pay {
     const val FLOOR = 0.5f
 }
 
+/** Las estrellas avisan que se acumuló lo atrasado. No quitan nada: bajan al cumplir la misión o pasarla a otro día. */
+object Stars {
+    const val MAX = 5
+    private const val MAX_DAYS = 3
+    private const val POINTS = 3
+
+    /** Cada misión vencida suma sus corazones por día de atraso, hasta [MAX_DAYS]; cada [POINTS] puntos, para arriba, son una estrella. */
+    fun of(open: List<Mission>, rests: List<Rest>, today: LocalDate = LocalDate.now()): Int {
+        if (rests.any { it.end == null }) return 0
+        val points = open.sumOf { m -> if (m.due == null) 0 else m.priority * (ChronoUnit.DAYS.between(m.due, today) - Rest.days(rests, m.due, today)).coerceIn(0, MAX_DAYS.toLong()).toInt() }
+        return ((points + POINTS - 1) / POINTS).coerceAtMost(MAX)
+    }
+
+    /** La marca final pide el dibujo de texto: sin ella podrían salir como emoji. */
+    fun text(count: Int) = "★\uFE0E".repeat(count)
+}
+
+/** Un tiempo en el Refugio, con los dos días incluidos; sin [end] sigue abierto. Esos días no cuentan para las estrellas ni para las estadísticas. */
+data class Rest(val start: LocalDate, val end: LocalDate?) {
+    fun toJson(): JSONObject = JSONObject().put("de", start.toString()).putOpt("a", end?.toString())
+
+    companion object {
+        fun fromJson(o: JSONObject) = Rest(LocalDate.parse(o.getString("de")), if (o.has("a")) LocalDate.parse(o.getString("a")) else null)
+
+        /** Cuántos días de Refugio hubo después de [from] y hasta [until]. Los períodos no se pisan. */
+        fun days(rests: List<Rest>, from: LocalDate, until: LocalDate): Long = rests.sumOf { r ->
+            (ChronoUnit.DAYS.between(maxOf(r.start, from.plusDays(1)), minOf(r.end ?: until, until)) + 1).coerceAtLeast(0)
+        }
+    }
+}
+
 /** Algo que se ganó. [rise] es la parte de lo que falta para 100 que sube la estadística. [id] dice de qué salió, para poder devolverlo. */
 data class Gain(val id: String, val at: Long, val name: String, val respect: Int, val stat: Stat, val rise: Float) {
     val day: LocalDate get() = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -79,10 +110,10 @@ data class Gain(val id: String, val at: Long, val name: String, val respect: Int
 }
 
 /** Cómo está una estadística. */
-class Level(val value: Float, val best: Float, val last: LocalDate?) {
+class Level(val value: Float, val best: Float, val last: LocalDate?, private val rested: Long) {
     val shown get() = value.roundToInt()
     /** Desde cuándo pierde puntos si no se hace nada. */
-    val fallsFrom: LocalDate? get() = if (!Pay.FALLS || last == null) null else last.plusWeeks(Pay.REST_WEEKS + 1L)
+    val fallsFrom: LocalDate? get() = if (!Pay.FALLS || last == null) null else last.plusWeeks(Pay.REST_WEEKS + 1L).plusDays(rested)
 }
 
 /** La ficha: la fecha de nacimiento y el registro de lo ganado. Todo lo demás se calcula de ahí. Queda en el teléfono. */
@@ -93,6 +124,27 @@ class Player(context: Context) {
     var birth: LocalDate?
         get() = try { sp.getString(BIRTH, null)?.let(LocalDate::parse) } catch (_: java.time.DateTimeException) { null }
         set(v) = sp.edit().putString(BIRTH, v?.toString()).apply()
+
+    fun rests(): List<Rest> = try {
+        JSONArray(sp.getString(RESTS, null) ?: "[]").let { a -> (0 until a.length()).map { Rest.fromJson(a.getJSONObject(it)) } }
+    } catch (_: JSONException) { emptyList() } catch (_: java.time.DateTimeException) { emptyList() }
+
+    /** Entrar al Refugio o salir. El día que se entra y el que se sale también descansan. */
+    var resting: Boolean
+        get() = rests().any { it.end == null }
+        set(on) {
+            val today = LocalDate.now()
+            val all = rests()
+            val last = all.lastOrNull()
+            if (on == (last != null && last.end == null)) return
+            val new = when {
+                !on -> all.dropLast(1) + last!!.copy(end = today)
+                // Si se salió hoy mismo, sigue el mismo período: así ningún día cuenta dos veces.
+                last?.end == today -> all.dropLast(1) + last.copy(end = null)
+                else -> all + Rest(today, null)
+            }
+            sp.edit().putString(RESTS, JSONArray(new.map { it.toJson() }).toString()).apply()
+        }
 
     fun title(stat: Stat): String = sp.getString(NAME + stat.name, null) ?: stat.title
     fun rename(stat: Stat, name: String) = sp.edit().putString(NAME + stat.name, name.takeIf { it.isNotEmpty() && it != stat.title }).apply()
@@ -135,14 +187,19 @@ class Player(context: Context) {
     // --- Estadísticas ---
 
     /** Cómo estaban las estadísticas al terminar [day]. */
-    fun levels(day: LocalDate = LocalDate.now(), gains: List<Gain> = gains()): Map<Stat, Level> = Stat.entries.associateWith { stat ->
+    fun levels(day: LocalDate = LocalDate.now(), gains: List<Gain> = gains()): Map<Stat, Level> {
+        val rests = rests()
+        return Stat.entries.associateWith { stat -> level(stat, day, gains, rests) }
+    }
+
+    private fun level(stat: Stat, day: LocalDate, gains: List<Gain>, rests: List<Rest>): Level {
         var value = 0f
         var best = 0f
         var last: LocalDate? = null
         fun rest(until: LocalDate) {
             val from = last ?: return
             if (!Pay.FALLS) return
-            val lost = (ChronoUnit.WEEKS.between(from, until) - Pay.REST_WEEKS).coerceAtLeast(0)
+            val lost = ((ChronoUnit.DAYS.between(from, until) - Rest.days(rests, from, until)) / 7 - Pay.REST_WEEKS).coerceAtLeast(0)
             value = (value - lost).coerceAtLeast(minOf(value, best * Pay.FLOOR))
         }
         for (g in gains) {
@@ -154,18 +211,19 @@ class Player(context: Context) {
             last = on
         }
         rest(day)
-        Level(value, best, last)
+        return Level(value, best, last, last?.let { Rest.days(rests, it, day) } ?: 0)
     }
 
     // --- Copia de seguridad ---
 
-    fun export(): JSONObject = JSONObject().putOpt("nacimiento", birth?.toString()).put("ganado", JSONArray(gains().map { it.toJson() }))
+    fun export(): JSONObject = JSONObject().putOpt("nacimiento", birth?.toString()).put("ganado", JSONArray(gains().map { it.toJson() })).put("refugio", JSONArray(rests().map { it.toJson() }))
         .put("nombres", JSONObject().apply { Stat.entries.forEach { stat -> sp.getString(NAME + stat.name, null)?.let { put(stat.name, it) } } })
 
     /** Reemplaza todo por lo de [data], que ya pasó por [check]. */
     fun restore(data: JSONObject) {
         val edit = sp.edit().clear().putString(GAINS, data.getJSONArray("ganado").toString())
         if (data.has("nacimiento")) edit.putString(BIRTH, data.getString("nacimiento"))
+        data.optJSONArray("refugio")?.let { edit.putString(RESTS, it.toString()) }
         data.optJSONObject("nombres")?.let { names -> Stat.entries.forEach { if (names.has(it.name)) edit.putString(NAME + it.name, names.getString(it.name)) } }
         edit.apply()
     }
@@ -174,10 +232,12 @@ class Player(context: Context) {
         private const val BIRTH = "nacimiento"
         private const val GAINS = "ganado"
         private const val NAME = "nombre_"
+        private const val RESTS = "refugio"
 
         /** Falla si algo no se puede leer, antes de tocar nada. */
         fun check(data: JSONObject) {
             if (data.has("nacimiento")) LocalDate.parse(data.getString("nacimiento"))
+            data.optJSONArray("refugio")?.let { a -> for (i in 0 until a.length()) Rest.fromJson(a.getJSONObject(i)) }
             data.getJSONArray("ganado").let { a -> for (i in 0 until a.length()) Gain.fromJson(a.getJSONObject(i)) }
         }
 

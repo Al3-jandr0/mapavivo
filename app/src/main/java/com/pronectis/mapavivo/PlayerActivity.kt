@@ -79,6 +79,25 @@ class PlayerActivity : Activity() {
         if (birth == null) box.addView(MiniUi.button(this, "Poner mi fecha de nacimiento", main = true, ::askBirth), MiniUi.below(this, 14))
         else if (years != null && years > 0 && ChronoUnit.DAYS.between(birth.plusYears(years.toLong()), today) < BIRTHDAY_DAYS) paintYear(birth.plusYears(years.toLong()), years, gains)
 
+        val open = MissionStore.open(this)
+        val stars = Stars.of(open, player.rests(), today)
+        if (player.resting) {
+            box.addView(MiniUi.item(this, R.drawable.l_home, "Estás en el Refugio", "Las estrellas y las estadísticas no se mueven. Tocá para salir.") { player.resting = false; paint() }, MiniUi.below(this, 16))
+        } else if (stars > 0) {
+            val late = open.count { it.due != null && it.due < today }
+            box.addView(MiniUi.column(this).apply {
+                background = Ui.pressable(MiniUi.FIELD, 0f)
+                setPadding(dp(14), dp(10), dp(14), dp(12))
+                addView(Ui.text(context, android.text.SpannableString(Stars.text(Stars.MAX)).apply {
+                    // Cada estrella ocupa dos caracteres, por la marca que pide el dibujo de texto.
+                    setSpan(android.text.style.ForegroundColorSpan(MiniUi.LILAC), stars * 2, length, 0)
+                }, 28f, MiniUi.ORANGE))
+                addView(Ui.text(context, if (late == 1) "Tenés 1 misión atrasada. Cumplila o pasala a otro día." else "Tenés $late misiones atrasadas. Cumplilas o pasalas a otro día.", 14f, MiniUi.SUB))
+                contentDescription = "$stars de ${Stars.MAX} estrellas"
+                setOnClickListener { startActivity(MiniApp.MISIONES.intent(context)) }
+            }, MiniUi.below(this, 16))
+        }
+
         // Rango: el respeto.
         box.addView(MiniUi.label(this, "Respeto"), MiniUi.below(this, 28))
         box.addView(MiniUi.title(this, number(respect), 46f), MiniUi.below(this, 2))
@@ -104,6 +123,16 @@ class PlayerActivity : Activity() {
         }
 
         box.addView(MiniUi.label(this, "Lo último que ganaste"), MiniUi.below(this, 28))
+        paintGains(gains)
+        if (!player.resting) box.addView(MiniUi.item(this, R.drawable.l_home, "Refugio", "Para vacaciones o enfermedad: congela estrellas y estadísticas") { askRest() }, MiniUi.below(this, 28))
+    }
+
+    private fun askRest() = Ui.sheet(this, "Refugio", 0.5f, dim = true) { dialog, sheet ->
+        sheet.addView(Ui.text(this, "Mientras estés en el Refugio no aparecen estrellas y las estadísticas no bajan. Lo que hagas suma igual. Salís cuando quieras desde la ficha.", 15f, Ui.MUTED))
+        sheet.addView(Ui.wideButton(this, "Entrar al Refugio", Ui.PINK, Ui.DARK) { player.resting = true; dialog.dismiss(); paint() }, gap(16))
+    }
+
+    private fun paintGains(gains: List<Gain>) {
         if (gains.isEmpty()) {
             box.addView(Ui.text(this, "Cumplí una misión o entrená para empezar a sumar. Entrenar suma desde 15 minutos de gimnasio o 1 km de salida.", 15f, MiniUi.SUB), MiniUi.below(this, 8))
             return

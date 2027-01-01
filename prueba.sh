@@ -164,6 +164,38 @@ import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.m
   abrir 4; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
   adb shell am force-stop $P; adb shell "run-as $P rm -f shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
  fi
+elif [ "$MODO" = estrellas ]; then
+ mis(){ adb shell am force-stop $P; python3 - "$@" <<'Q'
+import sys,json,html,datetime as d,re
+T=d.date.today(); ms=[]
+for i,a in enumerate(sys.argv[1:]):
+    p,n=a.split(':'); m={"id":100+i,"t":"Tarea %d"%i,"p":int(p),"done":False}
+    if n!='x': m["due"]=str(T-d.timedelta(days=int(n)))
+    ms.append(m)
+s=open('p.xml').read(); s=s.replace('<map>','<map><string name="missions_json">%s</string>'%html.escape(json.dumps(ms)),1)
+open('m.xml','w').write(s)
+Q
+ seed m.xml; }
+ fich(){ adb shell am force-stop $P; adb shell input keyevent HOME; sleep 12; shot $1-inicio; tap "Todas las apps"; tap "Ficha"; sleep 2; shot $1-ficha; }
+ grep -o 'KEY_MISSIONS = "[a-z_]*"' app/src/main/java/com/pronectis/mapavivo/Prefs.kt 2>/dev/null
+ for m in 20 5; do adb shell am force-stop $P; python3 -c "
+import time,json,html
+s={'r':{'id':5,'n':'Piernas','e':[{'n':'Sentadillas','s':1,'r':10,'kg':20,'d':0}]},'i':int(time.time()*1000)-$m*60000,'e':0,'s':0,'h':5,'v':900.0,'d':0}
+open('e.xml','w').write('<map><string name=\"rutina_en_curso\">%s</string></map>'%html.escape(json.dumps(s)))"
+ adb push -q e.xml /data/local/tmp/e.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/entrenar.xml' < /data/local/tmp/e.xml"; abrir 8; tap "Ajustes"; tap "Entrenar"; tap "Seguir con Piernas"; sleep 1; tap "Serie hecha"; sleep 1; shot 0-gim$m; tap "Listo"; done
+ W=$(python3 -c "
+import datetime as d,time,json,html
+n=int(time.time()*1000);D=86400000
+print(html.escape(json.dumps([{'id':'g%d'%k,'at':n-(50+k)*D,'n':'Pesas','r':30,'st':'FUERZA','u':0.015} for k in range(40)])))")
+ RS=$(python3 -c "
+import datetime as d,json,html
+T=d.date.today(); print(html.escape(json.dumps([{'de':str(T-d.timedelta(days=49)),'a':str(T-d.timedelta(days=22))}])))")
+ fi2(){ echo "<map><string name=\"ganado\">$W</string>$1</map>" > f.xml; adb push -q f.xml /data/local/tmp/f.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/ficha.xml' < /data/local/tmp/f.xml"; }
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3
+ echo "esperado: a=0 b=1 (1 corazon 9 dias) c=3 (3 corazones 3 dias) d=5 e=1"
+ mis 1:0 2:-2 3:x; fi2 ""; fich a; mis 1:9 2:x; fich b; mis 3:3 1:-1; fi2 "<string name=\"refugio\">$RS</string>"; fich c; mis 3:5 3:4 2:9 1:2 1:0; fich d
+ tap "~atrasadas. Cumplilas o pasalas a otro día."; sleep 2; shot d-misiones; adb shell input keyevent HOME; sleep 2; tap "Todas las apps"; tap "Ficha"; sleep 1; for k in 1 2; do adb shell input swipe 500 1900 500 400 250; sleep 1; done; shot e0-abajo; tap "Refugio"; sleep 1; shot e1-panel; tap "Entrar al Refugio"; sleep 1; adb shell input swipe 500 500 500 2000 200; sleep 1; shot e2-refugio; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'refugio.*' | cut -c1-200
+ adb shell input keyevent HOME; sleep 3; shot e3-inicio; tap "Todas las apps"; tap "Ficha"; sleep 1; tap "Estás en el Refugio"; sleep 1; shot e4-sale; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'refugio.*' | cut -c1-200
 elif [ "$MODO" = alarma ] || [ "$MODO" = tiempo ] || [ "$MODO" = reinicio ]; then
  C=$P/.ClockActivity; cj(){ echo "[$1] $(adb shell "run-as $P cat /data/user_de/0/$P/shared_prefs/reloj.xml" | sed 's/&quot;/"/g' | cut -c1-700)"; }
  son(){ echo "[suena $1] $(adb shell dumpsys activity services $P | grep -E 'RingService|isForeground' | tr -s ' ' | tr '\n' ' ' | cut -c1-260) | $(adb shell dumpsys audio | grep -iE 'USAGE_ALARM' | grep -iE 'state:started' | head -1 | cut -c1-200)"; }
