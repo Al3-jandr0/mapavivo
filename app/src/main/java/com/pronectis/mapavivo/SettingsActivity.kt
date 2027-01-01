@@ -285,7 +285,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun camera(target: LatLng) = CameraPosition.Builder()
-        .target(target).zoom(prefs.zoom.toDouble()).tilt(prefs.tilt).bearing(0.0).build()
+        .target(target).zoom(prefs.zoom.toDouble()).tilt(prefs.tilt).bearing(prefs.bearing.toDouble()).build()
 
     private fun setWorld(world: World) {
         DayCycle.picked(this, world)?.let { toast("${world.title}: queda para $it") }
@@ -757,7 +757,7 @@ class SettingsActivity : Activity() {
         toast("Preparando la imagen…")
         photo = MapRenderer.render(
             this, prefs.world, target.latitude, target.longitude, m.cameraPosition.zoom.toFloat(),
-            prefs.tilt, mapView.width, mapView.height, Pin.of(this),
+            prefs.tilt, m.cameraPosition.bearing, mapView.width, mapView.height, Pin.of(this),
         ) { result ->
             photo = null
             if (result == null) { toast("No se pudo cargar el mapa. ¿Hay conexión?"); return@render }

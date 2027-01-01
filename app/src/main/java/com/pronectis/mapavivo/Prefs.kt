@@ -74,6 +74,20 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_TILT, false)
         set(v) = sp.edit().putBoolean(KEY_TILT, v).apply()
 
+    /** Hacia dónde mira la cámara, en grados: 0 deja el norte arriba. */
+    var bearing: Float
+        get() = sp.getFloat(KEY_BEARING, 0f).coerceIn(-180f, 180f)
+        set(v) = sp.edit().putFloat(KEY_BEARING, v).apply()
+
+    /** Cómo se acomodan las apps en la pantalla de inicio, y su tamaño. */
+    var appsLayout: AppsLayout
+        get() = AppsLayout.entries.firstOrNull { it.name == sp.getString(KEY_APPS_LAYOUT, null) } ?: AppsLayout.DERECHA
+        set(v) = sp.edit().putString(KEY_APPS_LAYOUT, v.name).apply()
+
+    var appsSize: Float
+        get() = sp.getFloat(KEY_APPS_SIZE, 1f).coerceIn(MIN_APPS, MAX_APPS)
+        set(v) = sp.edit().putFloat(KEY_APPS_SIZE, v).apply()
+
     /** El mapa se desplaza un poco al pasar entre pantallas de inicio. */
     var parallax: Boolean
         get() = sp.getBoolean(KEY_PARALLAX, true)
@@ -160,6 +174,11 @@ class Prefs(context: Context) {
         const val KEY_WORLD = "world"
         const val KEY_ZOOM = "zoom"
         const val KEY_TILT = "tilt3d"
+        const val KEY_BEARING = "bearing"
+        const val KEY_APPS_LAYOUT = "apps_layout"
+        const val KEY_APPS_SIZE = "apps_size"
+        const val MIN_APPS = 0.7f
+        const val MAX_APPS = 1.4f
         const val KEY_TILT_AMOUNT = "tilt_amount"
         const val MIN_TILT = 15f
         /** Más que esto MapLibre no inclina. */

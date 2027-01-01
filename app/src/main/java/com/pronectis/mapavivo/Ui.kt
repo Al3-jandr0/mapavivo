@@ -27,7 +27,9 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
+import kotlin.math.roundToInt
 
 /** Piezas visuales compartidas: botones flotantes, paneles inferiores y miniaturas. */
 object Ui {
@@ -102,6 +104,22 @@ object Ui {
             isHorizontalScrollBarEnabled = false
             addView(row)
         }
+    }
+
+    /** Deslizador con su nombre arriba. */
+    fun slider(context: Context, label: String, from: Float, to: Float, value: Float, change: (Float) -> Unit) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(text(context, label, 14f, MUTED))
+        addView(SeekBar(context).apply {
+            contentDescription = label
+            max = 200
+            progress = ((value - from) / (to - from) * max).roundToInt()
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, at: Int, byUser: Boolean) { if (byUser) change(from + (to - from) * at / max) }
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            })
+        }, LinearLayout.LayoutParams(MATCH, dp(context, 40)))
     }
 
     class Action(val icon: Int, val label: String, val description: String = label, val color: Int = Color.WHITE, val run: () -> Unit)
