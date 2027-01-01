@@ -90,7 +90,8 @@ class MissionSheet private constructor(private val activity: Activity, private v
         }
         val rule = repeat
         if (rule == null) cell(Part.WHEN, R.drawable.l_cal, "Cuándo", due?.let { Mission.dateLabel(it) } ?: "Sin fecha")
-        cell(Part.REPEAT, R.drawable.l_repeat, "Repetir", when {
+        // Un capítulo se cumple una sola vez.
+        if (old?.story == null) cell(Part.REPEAT, R.drawable.l_repeat, "Repetir", when {
             rule == null -> "Una vez"
             rule.month > 0 -> "Día ${rule.month}"
             rule.days.size == 7 -> "Diaria"
@@ -180,7 +181,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
         val ok: Boolean
         if (rule == null) {
             id = old?.takeIf { it.routine == null }?.id ?: System.currentTimeMillis()
-            ok = MissionStore.put(activity, Mission(id, text, priority, due, placeId, spot?.first, spot?.second, routine == null && old?.done == true, stat))
+            ok = MissionStore.put(activity, Mission(id, text, priority, due, placeId, spot?.first, spot?.second, routine == null && old?.done == true, stat, story = old?.story, chapter = old?.chapter ?: 0))
             if (ok && routine != null) HabitStore.remove(activity, routine.id)
         } else {
             id = routine?.id ?: System.currentTimeMillis()
@@ -202,12 +203,12 @@ class MissionSheet private constructor(private val activity: Activity, private v
         fun show(activity: Activity, old: Mission? = null, template: Template? = null, day: LocalDate? = null, saved: (Long?) -> Unit) =
             MissionSheet(activity, old, template, day, null, saved).show()
 
-        /** Una misión nueva en un punto del mapa, con el nombre [title] ya puesto. */
-        fun at(activity: Activity, title: String, spot: Pair<Double, Double>, saved: (Long?) -> Unit) =
-            MissionSheet(activity, null, null, null, spot, saved).apply { this.title.setText(title) }.show()
+        /** Una misión nueva en un punto del mapa o en un lugar importante, con el nombre [title] ya puesto. */
+        fun at(activity: Activity, title: String, spot: Pair<Double, Double>?, place: Place? = null, saved: (Long?) -> Unit) =
+            MissionSheet(activity, null, null, null, spot, saved).apply { this.title.setText(title); placeId = place?.id }.show()
 
         /** Las cinco estadísticas en una fila, sin tener que deslizar. */
-        private fun stats(activity: Activity, chosen: Stat, picked: (Stat) -> Unit) = LinearLayout(activity).apply {
+        fun stats(activity: Activity, chosen: Stat, picked: (Stat) -> Unit) = LinearLayout(activity).apply {
             val player = Player(activity)
             Stat.entries.forEachIndexed { i, stat ->
                 val on = stat == chosen

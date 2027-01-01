@@ -42,7 +42,7 @@ class PlayerActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        player.count(Workouts(this))
+        Campaign.sync(this).forEach { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
         paint()
     }
 
@@ -155,6 +155,7 @@ class PlayerActivity : Activity() {
         box.addView(MiniUi.label(this, "Estadísticas"), MiniUi.below(this, 28))
         player.levels(today, gains).forEach { (stat, level) -> box.addView(card(stat, level, today), MiniUi.below(this, 10)) }
 
+        Body.paint(this, box, ::paint)
         paintNumbers(gains)
         box.addView(MiniUi.label(this, "Lo último que ganaste"), MiniUi.below(this, 28))
         paintGains(gains)
@@ -198,7 +199,7 @@ class PlayerActivity : Activity() {
     /** Lo hecho hasta ahora, en seis datos. */
     private fun paintNumbers(gains: List<Gain>) {
         val workouts = Workouts(this)
-        val streak = HabitStore.all(this).maxOfOrNull { it.streak() } ?: 0
+        val streak = Campaign.streak(this).count
         val days = gains.firstOrNull()?.let { ChronoUnit.DAYS.between(it.day, LocalDate.now()) + 1 } ?: 0
         box.addView(MiniUi.label(this, "En números"), MiniUi.below(this, 28))
         listOf(
@@ -261,6 +262,7 @@ class PlayerActivity : Activity() {
             if (!saveBirth(birth)) return@wideButton
             fun value(field: EditText) = field.text.toString().trim()
             player.profile = Profile(value(name), value(job), value(city), value(motto), likes, kg)
+            if (kg != 0f && kg != now.kg) Body(this).put(Size.PESO, kg)
             dialog.dismiss()
             paint()
         }, gap(16))

@@ -25,6 +25,9 @@ class MapOverlay(context: Context) : View(context) {
     /** Muestra el reloj como va a quedar en el inicio, mientras se lo ajusta. */
     var clockLook: Look? = null
 
+    /** La marca que está en ese punto del mapa, o null. */
+    fun pinAt(point: LatLng): Pin? = map?.projection?.toScreenLocation(point)?.let { painter.pinAt(it.x + shift, it.y) }
+
     override fun onDraw(canvas: Canvas) {
         val map = map ?: return
         val placed = pins.map { p ->
