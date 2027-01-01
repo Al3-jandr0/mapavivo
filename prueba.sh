@@ -35,6 +35,13 @@ for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
 Q
  }
 H=$P/.HomeActivity
+mundo(){ python3 - $1 ${2:-16.3} ${3:--34.6045} ${4:--58.3815} <<'Q'
+import sys,re,struct
+s=open('p.xml').read(); s=re.sub(r'<float name="zoom"[^>]*/>|<long name="last_l(at|on)"[^>]*/>|<string name="world">[^<]*</string>','',s)
+f=lambda v: struct.unpack('>q',struct.pack('>d',float(v)))[0]
+open('n.xml','w').write(s.replace('<map>','<map><string name="world">%s</string><float name="zoom" value="%s" /><boolean name="tilt3d" value="true" /><long name="last_lat" value="%d" /><long name="last_lon" value="%d" />'%(sys.argv[1],sys.argv[2],f(sys.argv[3]),f(sys.argv[4])),1))
+Q
+ adb emu geo fix ${4:--58.3815} ${3:--34.6045} >/dev/null; seed n.xml; }
 quien(){ echo "[inicio $1] $(adb shell dumpsys role | grep -A4 'role.HOME' | grep -m1 holders) $(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"; }
 if [ "$MODO" = inicio ]; then
  quien antes; abrir 10; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; shot 00-panel; tap "Usarlo como mi inicio"; sleep 5; shot 01-pedido; frente pedido; adb logcat -d | grep -iE "RequestRole|RoleController|PermissionController|ROLE" | tail -25; tap "Mapa Vivo"; tap "Set as default"; sleep 3; quien despues
@@ -271,6 +278,44 @@ elif [ "$MODO" = cajon ]; then
  tap "Redes y chat"; shot 03-cerrado; gr cerrado; tap "Redes y chat, cerrado"; tap "Ordenar las apps"; shot 04-orden; tap "A a la Z"; adb shell input keyevent BACK; sleep 1; shot 05-letras; tap "Calendar"; sleep 3; adb shell input keyevent HOME; sleep 3; tap "Todas las apps"; tap "Ordenar las apps"; tap "Más usadas"; adb shell input keyevent BACK; sleep 1; shot 06-uso
  tap "Ordenar las apps"; tap "Por grupos"; adb shell input keyevent BACK; sleep 1; dd=$(tap "Calendar" | grep -o '[0-9]* [0-9]*$'); sleep 3; adb shell input keyevent HOME; sleep 3; tap "Todas las apps"; echo "calendar $dd"; adb shell input swipe $dd $dd 900; sleep 2; shot 07-menu; tap "Cambiar de grupo"; sleep 1; shot 08-grupo; tap "Crear un grupo"; adb shell input text "Mios"; tap "Crear"; sleep 1; shot 09-movida; gr movida
  tap "Buscar app"; adb shell input text "ca"; sleep 2; shot 10-busca
+elif [ "${MODO#mundos}" != "$MODO" ]; then
+ k=${MODO#mundos}; i=0
+ for w in leonida_misiones leonida_noche vice_sunset vice_neon leonida los_santos old_west night_city pixel green_terminal san_andreas heat rivia vice_coast liberty ctos hyrule skyrim lands_between horizon assassin far_cry ghost bridges horizon_wilds spider hogwarts starfield kingdom saints just_cause mafia; do i=$((i+1)); [ $(((i-1)/8+1)) = $k ] || continue
+  adb shell am force-stop $P; mundo $w; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 1; adb shell input keyevent HOME; sleep 13; shot $(printf %02d $i)-$w; done
+elif [ "$MODO" = paleta ] || [ "$MODO" = paleta2 ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell am force-stop $P; [ "$MODO" = paleta ] && mundo green_terminal || mundo old_west
+ python3 - <<'Q'
+import html,json,time
+now=int(time.time()*1000); D=86400000
+s=lambda n,*x:{"n":n,"s":[list(a) for a in x]}
+g=[{"id":now-k*D-3600000,"n":"Torso","s":2700,"h":9,"v":900,"l":[s("Press de banca",(10,40),(9,40)),s("Jalón al pecho",(12,35),(12,35))]} for k in (0,2,5)]
+w=lambda k,o:html.escape(json.dumps(o))
+open('e.xml','w').write('<map><string name="gimnasio">%s</string></map>'%w(0,g))
+G=[{"id":"v%d"%i,"at":now-d*D,"n":n,"r":p,"st":t} for i,(d,n,p,t) in enumerate([(40+k,"Pesas",30,"FUERZA") for k in range(50)]+[(18,"Estudiar",50,"CONCENTRACION")]+[(35+k,"Mandado",50,"CALLE") for k in range(6)])]
+open('f.xml','w').write('<map><string name="ganado">%s</string></map>'%w(0,sorted(G,key=lambda x:x["at"])))
+Q
+ for f in e:entrenar f:ficha; do adb push -q ${f%%:*}.xml /data/local/tmp/x.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/${f#*:}.xml' < /data/local/tmp/x.xml"; done
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 2; adb shell input keyevent HOME; sleep 14; shot 00-inicio
+ tap "Todas las apps"; shot 01-cajon; adb shell input swipe 400 1500 400 1500 900; sleep 2; shot 02-menuapp; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
+ ir(){ adb shell am start -n $P/.$1 >/dev/null 2>&1; sleep 4; }
+ ir TrainActivity; shot 03-entrenar; tap "Gimnasio"; shot 04-gimnasio; baja; shot 04b-gimnasio; tap "Salidas"; shot 05-salidas
+ ir MissionsActivity; shot 06-misiones; tap "Nueva misión"; shot 07-nueva; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
+ ir PlayerActivity; shot 08-ficha; baja; shot 09-ficha; ir ClockActivity; shot 10-reloj; tap "Nueva alarma"; shot 11-alarma; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
+ ir SettingsActivity; sleep 4; shot 12-mapa; tap "Ajustes"; shot 13-ajustes; adb shell input keyevent BACK; sleep 1
+ echo "antes: $(adb shell pidof $P)"; ir TrainActivity; ir SettingsActivity; tap "Elegir estilo"; shot 14-estilos; tap "VICE: NEÓN"; sleep 3; shot 15-neon; tap "Cambiar según la hora"; shot 16-hora; adb shell input keyevent BACK; sleep 1; shot 17-mapaneon
+ ir TrainActivity; shot 18-entrenarneon; adb shell input keyevent HOME; sleep 6; shot 19-inicioneon; tap "Todas las apps"; shot 20-cajonneon; adb shell input keyevent BACK; sleep 1
+ menu(){ adb shell input swipe 540 1150 540 1150 900; sleep 2; }; menu; shot 21-menu; tap "Íconos de las apps"; tap "Colores"; shot 22-colores; adb shell input keyevent BACK; sleep 1
+ # Con el cajón abierto, el cambio llega igual.
+ tap "Todas las apps"; adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep 4; tap "Elegir estilo"; baja; tap "GREEN TERMINAL"; tap "SPIDER"; adb shell input keyevent HOME; sleep 6; shot 23-vuelta; tap "Todas las apps"; shot 24-cajon
+elif [ "$MODO" = tienda ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell am force-stop $P; mundo green_terminal 17 -34.6045 -58.3815; adb emu geo fix -58.3815 -34.6045 >/dev/null; abrir 14; shot 00-mapa; n=0
+ titulo(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml >/dev/null; python3 -c "
+import re;print('  | '.join(t for t in re.findall(r'text=\"([^\"]+)\"',open('u.xml').read())))"; }
+ for y in 700 900 1100 1300 1500; do for x in 200 420 640 860; do adb shell input tap $x $y; sleep 1; adb shell dumpsys window | grep -m1 mCurrentFocus | grep -q "SettingsActivity" ; sleep 3; t=$(titulo); case "$t" in *OpenStreetMap,*) n=$((n+1)); echo "[$x $y] $t"; [ $n -le 9 ] && shot 1$n-tienda; adb shell input keyevent BACK; sleep 1;; esac; done; done
+ adb shell "run-as $P cat shared_prefs/negocios.xml" | sed 's/&quot;/"/g' | cut -c1-900
+ adb shell cmd connectivity airplane-mode enable; sleep 2; adb shell "run-as $P rm shared_prefs/negocios.xml"; adb shell am force-stop $P; abrir 10
+ for y in 700 900 1100 1300; do for x in 200 420 640 860; do adb shell input tap $x $y; sleep 3; t=$(titulo); case "$t" in *OpenStreetMap,*) echo "[sin red] $t"; shot 30-sinred; adb shell cmd connectivity airplane-mode disable; sleep 8; tap "~No se pudieron buscar más datos"; sleep 5; shot 31-reintento; echo "[con red] $(titulo)"; tap "Nueva misión acá"; shot 32-mision; tap "Guardar"; sleep 2; shot 33-guardada; break 2;; esac; done; done
+ adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -o 'missions_json.*' | cut -c1-300
 elif [ "$MODO" = negocios ]; then
  for r in NORMAL TODO CERCA; do for z in 14.3 15.5; do adb shell am force-stop $P; python3 - $r $z <<'Q'
 import sys,re
