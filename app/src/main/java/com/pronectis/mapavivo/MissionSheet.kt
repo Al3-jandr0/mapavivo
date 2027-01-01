@@ -200,7 +200,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
 
         /** [saved] recibe el número de lo guardado si falta marcar su punto en el mapa, o null. */
         fun show(activity: Activity, old: Mission? = null, template: Template? = null, day: LocalDate? = null, saved: (Long?) -> Unit) =
-            MissionSheet(activity, old, template, day, saved).show()
+            MissionSheet(activity, old, template, day, null, saved).show()
 
         /** Una misión nueva en un punto del mapa, con el nombre [title] ya puesto. */
         fun at(activity: Activity, title: String, spot: Pair<Double, Double>, saved: (Long?) -> Unit) =
