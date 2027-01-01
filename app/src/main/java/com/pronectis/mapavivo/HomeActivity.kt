@@ -209,7 +209,7 @@ class HomeActivity : Activity() {
         box.addView(Ui.actions(this, listOf(
             action(R.drawable.l_pin, "Guardar", "Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } },
             action(R.drawable.l_flag, "Misiones", "Misiones", ::openMissions),
-            action(R.drawable.l_palette, "Íconos", "Íconos de las apps") { iconSettings() },
+            action(R.drawable.l_palette, "Íconos", "Íconos de las apps") { IconSheet.show(this) },
             action(R.drawable.l_clock, "Reloj", "Reloj") { clockSettings() },
             action(R.drawable.l_settings, "Ajustes", "Estilos y ajustes") { startActivity(Intent(this, SettingsActivity::class.java)) },
         )))
@@ -279,66 +279,6 @@ class HomeActivity : Activity() {
         grid.notifyDataSetChanged()
     }
 
-    /** Fila de colores con "Auto" adelante. [scroll] guarda por dónde iba, para que no salte al repintar. */
-    private fun tones(name: String, now: IconTone?, scroll: IntArray, picked: (IconTone?) -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(Ui.text(context, name, 13f, Ui.MUTED, bold = true))
-        val row = LinearLayout(context)
-        fun ring(on: Boolean) = if (on) Color.WHITE else 0xFF50535E.toInt()
-        row.addView(Ui.text(context, "Auto", 13f, bold = true).apply {
-            gravity = Gravity.CENTER
-            contentDescription = "$name automático"
-            background = Ui.rounded(Ui.FIELD, dp(18).toFloat()).apply { setStroke(dp(if (now == null) 3 else 1), ring(now == null)) }
-            setOnClickListener { picked(null) }
-        }, LinearLayout.LayoutParams(dp(60), dp(36)).apply { marginEnd = dp(10) })
-        IconTone.entries.forEach { tone ->
-            row.addView(View(context).apply {
-                background = Ui.rounded(tone.color(prefs.world), dp(18).toFloat()).apply { setStroke(dp(if (now == tone) 3 else 1), ring(now == tone)) }
-                contentDescription = "$name ${tone.title}"
-                setOnClickListener { picked(tone) }
-            }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) })
-        }
-        addView(HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(row)
-            setOnScrollChangeListener { _, x, _, _, _ -> scroll[0] = x }
-            val x = scroll[0]
-            post { scrollTo(x, 0) }
-        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
-    }
-
-    /** Los cambios se ven al costado mientras el panel está abierto. */
-    private fun iconSettings() = Ui.sheet(this, "Íconos de las apps", 0.5f, dim = false) { _, box ->
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val inkScroll = IntArray(1)
-        val backScroll = IntArray(1)
-        fun paint() {
-            content.removeAllViews()
-            // Un fondo elegido a mano le gana al del estilo, así que ninguno queda marcado.
-            content.addView(Ui.chips(this, IconStyle.entries.map { it.title }, if (prefs.iconBack == null) prefs.iconStyle.ordinal else -1) {
-                prefs.iconBack = null
-                prefs.iconStyle = IconStyle.entries[it]
-                paint()
-            })
-            fun styled() { if (prefs.iconStyle == IconStyle.ORIGINAL) prefs.iconStyle = IconStyle.MAPA }
-            content.addView(tones("Color del ícono", prefs.iconInk, inkScroll) { prefs.iconInk = it; if (it != null) styled(); paint() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
-            content.addView(tones("Color del fondo", prefs.iconBack, backScroll) { prefs.iconBack = it; if (it != null) styled(); paint() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
-        }
-        paint()
-        box.addView(content, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        box.addView(Switch(this).apply {
-            text = "También en la lista de todas las apps"
-            textSize = 16f
-            setTextColor(Color.WHITE)
-            minHeight = dp(56)
-            isChecked = prefs.iconsInList
-            setOnCheckedChangeListener { _, on -> prefs.iconsInList = on }
-        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
-        box.addView(Ui.text(this, "Los colores son solo para la paleta ${prefs.world.title}. Para cambiar un ícono solo, mantené apretada la app y tocá \"Ícono\".", 13f, Ui.MUTED))
-    }
-
     /** Colores y dibujo para una app. Cada toque se aplica en el momento. */
     private fun iconPicker(app: App) {
         Ui.sheet(this, "Ícono de ${app.label}", 0.62f, dim = false) { _, box ->
@@ -346,10 +286,21 @@ class HomeActivity : Activity() {
             box.addView(content, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
             val inkScroll = IntArray(1)
             val backScroll = IntArray(1)
+            var everyone = true // Los colores se cambian para todas juntas, salvo que se pida lo contrario.
             fun paint() {
                 content.removeAllViews()
                 val now = icons.choice(app) ?: IconChoice()
                 fun set(choice: IconChoice?) { icons.choose(app, choice); icons.reset(); paint() }
+                fun color(ink: IconTone?, back: IconTone?) {
+                    if (!everyone) { set(now.copy(ink = ink, tone = back, original = false)); return }
+                    if (now.original) icons.choose(app, now.copy(original = false))
+                    icons.reset()
+                    icons.paintAll(ink, back)
+                    icons.reset()
+                    paint()
+                }
+                val ink = if (everyone) prefs.iconInk else now.ink
+                val back = if (everyone) prefs.iconBack else now.tone
                 val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
                 top.addView(ImageView(this).apply { setImageDrawable(icons.draw(app, icons.choice(app))) }, LinearLayout.LayoutParams(dp(52), dp(52)))
                 fun action(label: String, run: () -> Unit) = top.addView(Ui.text(this, label, 13f, bold = true).apply {
@@ -362,9 +313,11 @@ class HomeActivity : Activity() {
                 action("Su silueta") { set(now.copy(kind = null, own = true, original = false)) }
                 action("Original") { set(IconChoice(original = true)) }
                 content.addView(top)
-                content.addView(tones("Color del ícono", now.ink, inkScroll) { set(now.copy(ink = it, original = false)) },
+                content.addView(Ui.text(this, "Cambiar el color de", 13f, Ui.MUTED, bold = true), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16); bottomMargin = dp(8) })
+                content.addView(Ui.chips(this, listOf("Todas las apps", "Solo esta"), if (everyone) 0 else 1) { everyone = it == 0; paint() })
+                content.addView(IconSheet.tones(this, "Color del ícono", ink, inkScroll) { color(it, back) },
                     LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
-                content.addView(tones("Color del fondo", now.tone, backScroll) { set(now.copy(tone = it, original = false)) },
+                content.addView(IconSheet.tones(this, "Color del fondo", back, backScroll) { color(ink, it) },
                     LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
                 content.addView(Ui.text(this, "Dibujo", 13f, Ui.MUTED, bold = true), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
                 AppKind.entries.chunked(PER_ROW).forEach { kinds ->

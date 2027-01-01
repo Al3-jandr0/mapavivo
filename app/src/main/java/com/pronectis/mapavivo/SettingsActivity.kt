@@ -624,9 +624,9 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_clock, "Reloj", "Reloj del inicio", ::showClock),
                 action(R.drawable.l_cloud_sun, "Según la hora", "Paletas según la hora") { DayCycleSheet.show(this, ::showWorld) },
                 action(R.drawable.l_palette, "Estilo", "Personalizar el estilo") { StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show() },
+                action(R.drawable.l_grid, "Íconos", "Íconos de las apps") { IconSheet.show(this) },
                 action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
-                action(R.drawable.l_wrench, "Diagnóstico", "Diagnóstico del fondo", ::showReport),
             ).chunked(4).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).apply {
                 text = label
@@ -649,6 +649,11 @@ class SettingsActivity : Activity() {
                 else -> "Ubicación: permitida todo el tiempo ✓"
             }
             box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
+            box.addView(Ui.text(this, "Diagnóstico del fondo", 13f, Ui.PINK, bold = true).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(44)
+                setOnClickListener { dialog.dismiss(); showReport() }
+            })
             box.addView(Ui.text(this,
                 "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0) y Lucide (ISC). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
