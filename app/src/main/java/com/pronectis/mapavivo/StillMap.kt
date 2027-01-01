@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.view.SurfaceHolder
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.snapshotter.MapSnapshotter
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -162,7 +163,8 @@ class StillMap(
         val turn = ++taps
         ShopFinder.near(context, spot.latitude, spot.longitude) { shops ->
             if (turn != taps || this.sheet !== sheet || shops == null) return@near
-            val close = shops.filter { it.subclass in types() }.map { it to sheet.render.pixel(it.lat, it.lon) }
+            val near = Near.of(context, sheet.lat, sheet.lon, sheet.zoom)
+            val close = shops.filter { it.subclass in types() && near?.has(it) != false }.map { it to sheet.render.pixel(it.lat, it.lon) }
                 .filter { (_, p) -> hypot(p.x - at[0], p.y - at[1]) < TAP_DP * density }
             // Si dos se pisan, se ve el más importante: gana salvo que el toque esté claramente sobre el otro.
             pick(close.minByOrNull { (shop, p) -> hypot(p.x - at[0], p.y - at[1]) / density + shop.rank * RANK_DP }?.first)
@@ -278,9 +280,11 @@ class StillMap(
     private val clockChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             DayCycle.apply(context) // Si cambia, vuelve a dibujar solo por el aviso de los ajustes.
-            if (prefs.clock) draw()
+            val day = LocalDate.now()
+            if (day != shownDay) { shownDay = day; refresh(); handler.post(reload) } else if (prefs.clock) draw()
         }
     }
+    private var shownDay = LocalDate.now()
 
     /** Onda de radar sobre tu posición, cada tantos segundos. */
     private val ping = object : Runnable {

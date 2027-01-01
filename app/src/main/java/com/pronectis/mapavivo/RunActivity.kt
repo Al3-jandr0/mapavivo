@@ -37,6 +37,7 @@ class RunActivity : Activity() {
     private lateinit var top: LinearLayout
     private lateinit var panel: LinearLayout
     private lateinit var recenter: View
+    private var shops: ShopView? = null
     private var map: MapLibreMap? = null
     private var route: GeoJsonSource? = null
     private var following = true
@@ -130,7 +131,7 @@ class RunActivity : Activity() {
     private fun paintMap() {
         val m = map ?: return
         shownWorld = prefs.world
-        m.setStyle(MapRenderer.styleFor(this, prefs.world)) { style ->
+        m.setStyle((shops ?: ShopView(this, m).also { shops = it }).style(prefs.world)) { style ->
             val source = GeoJsonSource(ROUTE)
             style.addSource(source)
             fun line(id: String, color: Int, width: Float) = LineLayer(id, ROUTE).withProperties(

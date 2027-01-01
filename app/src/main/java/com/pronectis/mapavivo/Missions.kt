@@ -1,11 +1,7 @@
 package com.pronectis.mapavivo
 
-import android.app.Activity
-import android.app.DatePickerDialog
 import android.content.Context
 import android.location.Location
-import android.widget.LinearLayout
-import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -27,6 +23,8 @@ data class Mission(
     val done: Boolean = false,
     /** Lo que mejora en la ficha al cumplirla. */
     val stat: Stat = Stat.DEFAULT,
+    /** La rutina de la que sale; esas no se guardan en [MissionStore]. */
+    val routine: Long? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("t", title).put("p", priority).put("done", done).put("st", stat.name)
         .putOpt("due", due?.toString()).putOpt("place", placeId).putOpt("la", lat).putOpt("lo", lon)
@@ -68,18 +66,21 @@ object MissionStore : JsonStore<Mission>(Prefs.KEY_MISSIONS, Prefs.KEY_MISSIONS_
     /** Para una misión nueva con la lista llena se va la cumplida más vieja: lo que pagó sigue en la ficha. */
     override fun makeRoom(list: List<Mission>) = list.firstOrNull { it.done }?.let { list - it }
 
+    fun byId(context: Context, id: Long) = all(context).firstOrNull { it.id == id }
+
     fun complete(context: Context, mission: Mission): Gain {
-        put(context, mission.copy(done = true))
+        if (mission.routine != null) HabitStore.mark(context, mission, done = true) else put(context, mission.copy(done = true))
         return Player(context).earn(mission)
     }
 
     /** Vuelve a quedar pendiente y devuelve lo que pagó. */
     fun reopen(context: Context, mission: Mission) {
-        put(context, mission.copy(done = false))
+        if (mission.routine != null) HabitStore.mark(context, mission, done = false) else put(context, mission.copy(done = false))
         Player(context).undoMission(mission.id)
     }
 
-    fun open(context: Context) = all(context).filter { !it.done }
+    /** Lo pendiente, con lo que toca de cada rutina. */
+    fun open(context: Context) = all(context).filter { !it.done } + HabitStore.open(context)
 
     /** Las que vencen hoy o están atrasadas primero; después las más cercanas y las de mayor prioridad. */
     fun sorted(missions: List<Mission>, places: List<Place>, here: Pair<Double, Double>?): List<Mission> {
@@ -133,90 +134,5 @@ object MissionStore : JsonStore<Mission>(Prefs.KEY_MISSIONS, Prefs.KEY_MISSIONS_
         val arr = JSONArray()
         missions.forEach { arr.put(it.toJson()) }
         sp.edit().putString(Prefs.KEY_PLACES, keep.toString()).putString(Prefs.KEY_MISSIONS, arr.toString()).apply()
-    }
-}
-
-/** Panel para crear o editar una misión. */
-object MissionSheet {
-    /** [saved] recibe la misión ya guardada y si falta marcar su punto en el mapa. */
-    fun show(activity: Activity, old: Mission?, saved: (Mission, Boolean) -> Unit) {
-        val places = PlaceStore.all(activity)
-        var due = old?.due
-        var priority = old?.priority ?: 1
-        var stat = old?.stat ?: Stat.DEFAULT
-        val hadPoint = old?.placeId == null && old?.lat != null
-
-        // Opciones de lugar: ninguno, un punto del mapa, y cada lugar importante.
-        val where = listOf<CharSequence>("Sin lugar", if (hadPoint) "Marcar otro punto" else "Marcar en el mapa") +
-            (if (hadPoint) listOf("Punto marcado") else emptyList()) + places.map { Icons.label(activity, it) }
-        val firstPlace = if (hadPoint) 3 else 2
-        val placeAt = places.indexOfFirst { it.id == old?.placeId }
-        var spot = if (placeAt >= 0) firstPlace + placeAt else if (hadPoint) 2 else 0
-
-        Ui.sheet(activity, if (old == null) "Nueva misión" else "Editar misión", 0.75f, dim = true) { dialog, box ->
-            fun gap(top: Int) = LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, top) }
-            val title = Ui.field(activity, "Qué hay que hacer (ej. Comprar café)")
-            old?.let { title.setText(it.title) }
-            box.addView(title, gap(0))
-
-            box.addView(Ui.text(activity, "Cuándo", 13f, Ui.MUTED), gap(16))
-            val today = LocalDate.now()
-            val dates = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-            fun paintDates() {
-                val known = listOf(null, today, today.plusDays(1))
-                val other = due !in known
-                dates.removeAllViews()
-                dates.addView(Ui.chips(activity, listOf("Sin fecha", "Hoy", "Mañana", if (other) Mission.dateLabel(due!!) else "Otro día…"),
-                    if (other) 3 else known.indexOf(due)) { i ->
-                    if (i < 3) {
-                        due = known[i]
-                    } else {
-                        val start = due ?: today
-                        DatePickerDialog(activity, { _, y, m, d -> due = LocalDate.of(y, m + 1, d); paintDates() },
-                            start.year, start.monthValue - 1, start.dayOfMonth).apply {
-                            setOnCancelListener { paintDates() }
-                        }.show()
-                    }
-                })
-            }
-            paintDates()
-            box.addView(dates, gap(8))
-
-            box.addView(Ui.text(activity, "Dónde", 13f, Ui.MUTED), gap(16))
-            box.addView(Ui.chips(activity, where, spot) { spot = it }, gap(8))
-
-            box.addView(Ui.text(activity, "Prioridad", 13f, Ui.MUTED), gap(16))
-            box.addView(Ui.chips(activity, (1..3).map { "${Mission.hearts(it)}  +${Pay.mission(it).respect}" }, priority - 1) { priority = it + 1 }, gap(8))
-
-            box.addView(Ui.text(activity, "Qué mejora en tu ficha", 13f, Ui.MUTED), gap(16))
-            val player = Player(activity)
-            box.addView(Ui.chips(activity, Stat.entries.map { player.title(it) }, stat.ordinal) { stat = Stat.entries[it] }, gap(8))
-
-            box.addView(Ui.wideButton(activity, "Guardar misión", Ui.PINK, Ui.DARK) {
-                val text = title.text.toString().trim().take(60)
-                if (text.isEmpty()) {
-                    title.error = "Escribí qué hay que hacer"
-                    return@wideButton
-                }
-                val keepPoint = hadPoint && spot == 2
-                val mission = Mission(
-                    old?.id ?: System.currentTimeMillis(), text, priority, due,
-                    placeId = places.getOrNull(spot - firstPlace)?.id,
-                    lat = if (keepPoint) old?.lat else null, lon = if (keepPoint) old?.lon else null,
-                    done = old?.done ?: false, stat = stat,
-                )
-                if (MissionStore.put(activity, mission)) {
-                    dialog.dismiss()
-                    saved(mission, spot == 1)
-                } else {
-                    Toast.makeText(activity, "Llegaste al máximo de misiones.", Toast.LENGTH_LONG).show()
-                }
-            }, gap(20))
-            if (old != null) box.addView(Ui.wideButton(activity, "Borrar misión", Ui.FIELD, Ui.PINK) {
-                MissionStore.remove(activity, old.id)
-                dialog.dismiss()
-                saved(old, false)
-            }, gap(10))
-        }
     }
 }

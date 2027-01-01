@@ -164,6 +164,42 @@ import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.m
   abrir 4; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
   adb shell am force-stop $P; adb shell "run-as $P rm -f shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
  fi
+elif [ "$MODO" = misiones ]; then
+ python3 - <<'Q'
+import json,html,datetime as d
+T=d.date.today(); D=lambda n:str(T+d.timedelta(days=n))
+ms=[{"id":1,"t":"Comprar cafe","p":1,"done":False},{"id":2,"t":"Entregar el trabajo practico de la facultad","p":3,"done":False,"due":D(0),"st":"CONCENTRACION"},{"id":3,"t":"Renovar el carnet","p":2,"done":False,"due":D(-2)},{"id":4,"t":"Cena con amigos","p":2,"done":False,"due":D(1),"st":"CARISMA"},{"id":5,"t":"Lavar el auto","p":1,"done":True,"due":D(-1)}]
+al=[1,2,3,4,5,6,7]
+hs=[{"id":1000000000001,"t":"Leer 20 minutos","p":1,"st":"CONCENTRACION","de":D(-10),"dias":al,"mes":0,"h":[D(-1),D(-2),D(-3)],"s":[]},
+{"id":1000000000002,"t":"Ir al gimnasio","p":2,"st":"FUERZA","de":D(-10),"dias":[(T-d.timedelta(days=1)).isoweekday()],"mes":0,"h":[],"s":[]}]
+s=open('p.xml').read(); s=s.replace('<map>','<map><string name="missions_json">%s</string><string name="routines_json">%s</string>'%(html.escape(json.dumps(ms)),html.escape(json.dumps(hs))),1)
+open('m.xml','w').write(s)
+Q
+ adb shell am force-stop $P; seed m.xml; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3
+ ve(){ adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | python3 -c "
+import sys,re,html,json
+t=sys.stdin.read()
+for k in ('missions_json','routines_json'):
+    m=re.search('name=\"%s\">(.*?)</string>'%k,t,re.S); print('[$1]',k,[(x['t'],x.get('due'),x.get('done'),x.get('dias'),x.get('mes'),x.get('h'),x.get('s')) for x in json.loads(html.unescape(m[1]))] if m else None)"; }
+ mm(){ adb shell am start -n $P/.MissionsActivity >/dev/null 2>&1; sleep 4; }
+ adb shell input keyevent HOME; sleep 12; shot 00-inicio; mm; shot 01-semana; tap "Cumplir Leer 20 minutos"; ve cumple; tap "Cumplir Entregar el trabajo practico de la facultad"; shot 02-cumplidas
+ tap "Ir al gimnasio"; shot 03-editar; tap "Saltear"; ve saltea; shot 04-salteada
+ tap "Mes"; shot 05-mes; tap "Siguiente"; shot 06-mes2; tap "Rutinas"; shot 07-rutinas; tap "Todas"; shot 08-todas
+ tap "Semana"; tap "Sugeridas"; shot 09-sugeridas; tap "Calle"; tap "Pagar las cuentas"; shot 10-mensual; tap "Repetir: Día 10"; shot 11-repetir; tap "Por semana"; shot 12-semanal; tap "lun, elegido"; tap "Guardar"; ve creada; shot 13-creada
+ tap "Nueva misión"; tap "Qué hay que hacer"; adb shell input text "Prueba"; adb shell input keyevent BACK; sleep 1; shot 14-nueva; tap "Cuándo: Sin fecha"; tap "Mañana"; tap "Dónde: Sin lugar"; tap "Marcar en el mapa"; shot 15-donde; tap "Guardar"; sleep 8; shot 16-mapa; tap "Cancelar"; sleep 2; shot 17-vuelta; ve punto
+ adb shell input keyevent HOME; sleep 4; shot 18-inicio
+elif [ "$MODO" = negocios ]; then
+ for r in NORMAL TODO CERCA; do for z in 14.3 15.5; do adb shell am force-stop $P; python3 - $r $z <<'Q'
+import sys,re
+s=open('p.xml').read(); s=re.sub(r'<float name="zoom"[^>]*/>|<(long) name="last_l(at|on)"[^>]*/>','',s)
+import struct
+f=lambda v: struct.unpack('>q',struct.pack('>d',v))[0]
+s=s.replace('<map>','<map><string name="shop_reach">%s</string><float name="zoom" value="%s" /><boolean name="tilt3d" value="true" /><long name="last_lat" value="%d" /><long name="last_lon" value="%d" />'%(sys.argv[1],sys.argv[2],f(-34.6045),f(-58.3815)),1)
+open('n.xml','w').write(s)
+Q
+ adb emu geo fix -58.3815 -34.6045 >/dev/null; seed n.xml; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 2; adb shell input keyevent HOME; sleep 16; shot $r-$z-a
+ c0=$(adb shell "cat /proc/\$(pidof $P)/stat" | awk '{print $14+$15}'); for k in 1 2 3 4; do adb shell input swipe 300 1500 300 800 500; adb shell input swipe 300 800 700 1200 500; done; sleep 4; c1=$(adb shell "cat /proc/\$(pidof $P)/stat" | awk '{print $14+$15}'); echo "[$r $z] cpu de mover: $((c1-c0)) centesimas"; shot $r-$z-b; done; done
+ adb logcat -d | grep -iE "MapaVivo|Mbgl" | grep -iE "filter|expres|error" | head -5
 elif [ "$MODO" = estrellas ]; then
  mis(){ adb shell am force-stop $P; python3 - "$@" <<'Q'
 import sys,json,html,datetime as d,re
