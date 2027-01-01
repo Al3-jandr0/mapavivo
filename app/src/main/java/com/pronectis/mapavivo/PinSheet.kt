@@ -25,7 +25,7 @@ object PinSheet {
 
     private fun place(activity: Activity, place: Place, changed: () -> Unit) {
         val head = ShopSheet.head(activity, Icons(activity).mine(place.kind.glyph, place.kind.color, 46f), place.name, place.kind.title.takeIf { it != place.name }, place.lat to place.lon)
-        Ui.sheet(activity, place.name, 0.62f, dim = false, head = head) { dialog, box ->
+        Ui.sheet(activity, place.name, 0.62f, dim = false, beside = true, head = head) { dialog, box ->
             fun act(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
             box.addView(Ui.actions(activity, listOf(
                 act(R.drawable.l_navigation, "Ir", "Cómo llegar") { ShopSheet.route(activity, place.lat, place.lon) },
@@ -63,7 +63,7 @@ object PinSheet {
     private fun mission(activity: Activity, mission: Mission, pin: Pin, changed: () -> Unit) {
         val type = listOfNotNull(mission.due?.let { Mission.dateLabel(it) }, Mission.hearts(mission.priority)).joinToString(" · ")
         val head = ShopSheet.head(activity, Icons(activity).mine(pin.glyph, pin.color, 46f), mission.title, type, pin.lat to pin.lon)
-        Ui.sheet(activity, mission.title, 0.5f, dim = false, head = head) { dialog, box ->
+        Ui.sheet(activity, mission.title, 0.5f, dim = false, beside = true, head = head) { dialog, box ->
             fun act(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
             box.addView(Ui.actions(activity, listOf(
                 act(R.drawable.l_circle_check, "Cumplir", "Cumplir misión") { complete(activity, mission); changed() },

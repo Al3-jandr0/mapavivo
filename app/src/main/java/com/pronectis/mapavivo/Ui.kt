@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -16,6 +17,7 @@ import android.os.Build
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -30,6 +32,9 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import kotlin.math.roundToInt
+
+/** La pantalla de inicio: [room] es lo que hay que dejar libre en cada borde para no tapar las apps. */
+interface Home { val room: Rect }
 
 /** Piezas visuales compartidas: botones flotantes, paneles inferiores y miniaturas. */
 object Ui {
@@ -175,11 +180,16 @@ object Ui {
 
     /**
      * Panel que sube desde abajo. Con [dim] en false, el mapa se sigue viendo sin oscurecer
-     * (sirve para elegir el estilo y ver el cambio en el momento). [head] reemplaza al título.
+     * (sirve para elegir el estilo y ver el cambio en el momento). [head] reemplaza al título. Con [beside], en la pantalla
+     * de inicio queda al lado de las apps, que se pueden seguir tocando; en las demás no cambia nada.
      */
-    fun sheet(activity: Activity, title: String, maxHeight: Float, dim: Boolean, head: View? = null, fill: (Dialog, LinearLayout) -> Unit): Dialog {
-        val pad = dp(activity, 20)
-        val dialog = Dialog(activity)
+    fun sheet(activity: Activity, title: String, maxHeight: Float, dim: Boolean, head: View? = null, beside: Boolean = false, fill: (Dialog, LinearLayout) -> Unit): Dialog {
+        val room = if (beside) (activity as? Home)?.room else null
+        val pad = dp(activity, if (room == null) 20 else 16)
+        val dialog = object : Dialog(activity) {
+            // Lo que se toca afuera responde igual: una app se abre, otro negocio muestra su ficha.
+            override fun onTouchEvent(event: MotionEvent) = if (event.action == MotionEvent.ACTION_OUTSIDE) { dismiss(); true } else super.onTouchEvent(event)
+        }
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val content = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -197,7 +207,7 @@ object Ui {
             Skin.bind(this) {
                 it.background = GradientDrawable().apply {
                     setColor(SHEET)
-                    cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+                    if (room == null) cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f) else cornerRadius = radius
                 }
             }
             addView(Skin.bind(View(activity)) { it.background = rounded(Skin.now.edge, radius) },
@@ -210,7 +220,7 @@ object Ui {
         }
         // El panel llega hasta el borde de abajo y deja libre la barra de navegación. A una ventana como esta Android no le
         // avisa cuánto ocupa la barra, así que se mide: con el teclado abierto el panel queda más arriba y no hace falta nada.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (room == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val metrics = activity.windowManager.currentWindowMetrics
             val free = metrics.bounds.bottom - metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
             root.setPadding(0, 0, 0, metrics.bounds.bottom - free)
@@ -238,6 +248,13 @@ object Ui {
             setLayout(MATCH, WRAP)
             setWindowAnimations(android.R.style.Animation_InputMethod)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            if (room != null) {
+                val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) activity.windowManager.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom else 0
+                setGravity(Gravity.BOTTOM or Gravity.LEFT)
+                setLayout(activity.window.decorView.width - room.left - room.right, WRAP)
+                attributes = attributes.apply { x = room.left; y = bar + room.bottom }
+                addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
+            }
             if (dim) setDimAmount(0.45f) else clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
         dialog.show()
