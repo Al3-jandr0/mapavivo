@@ -153,7 +153,7 @@ object OfflineMap {
     @Synchronized private fun store(context: Context) = store ?: TileStore(context.applicationContext).also { store = it }
 
     private fun online(context: Context) = context.getSystemService(ConnectivityManager::class.java).activeNetwork != null
-    fun metered(context: Context) = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+    fun metered(context: Context) = online(context) && context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
     // --- Responder pedidos ---
 

@@ -127,6 +127,14 @@ elif [ "$MODO" = corteavion ]; then
  tap "Todas las apps"; tap "Entrenar"; sleep 2; tap "Bici"; tap "2 km"; tap "Empezar"; tap "Allow"; sleep 8; shot 07-entrenar; adb shell input keyevent HOME
  adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -v 'name="world"' | sed 's#<map>#<map><string name="world">SKYRIM</string>#' > p2.xml; adb push -q p2.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; abrir 14; shot 08-relieve
  adb logcat -d | grep -E "W MapaVivo" -A3 | tail -12
+elif [ "$MODO" = correred ] || [ "$MODO" = correavion ]; then
+ if [ "$MODO" = correavion ]; then abrir 12; tap "Ajustes"; tap "Mapa sin internet"; tap "5 km"; tap "Descargar"; sleep 25; shot 00-listo
+ adb shell am force-stop $P; adb shell "run-as $P rm -rf files/mbgl-offline.db files/mbgl-offline.db-wal files/mbgl-offline.db-shm"; adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 5; echo "[red] $(adb shell dumpsys connectivity | grep -m1 'Active default network')"; fi
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 10
+ tap "Todas las apps"; tap "Entrenar"; sleep 2; tap "Bici"; tap "2 km"; tap "Empezar"; tap "Allow"; sleep 8; shot 01-a8; sleep 12; shot 02-a20
+ for k in $(seq 1 15); do adb emu geo fix $(python3 -c "print('%.6f -34.6085'%(-58.3645-$k*0.0002))") >/dev/null; sleep 1; done; shot 03-moviendo; sleep 10; shot 04-despues
+ adb logcat -d | grep -iE "mbgl|W MapaVivo" | grep -viE "shader|successful" | cut -c1-230 | tail -40
+ adb shell input keyevent HOME; sleep 1; adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | sed 's#leonida_noche#skyrim#' > p2.xml; adb push -q p2.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; abrir 14; shot 05-relieve
 elif [ "$MODO" = alarma ] || [ "$MODO" = tiempo ] || [ "$MODO" = reinicio ]; then
  C=$P/.ClockActivity; cj(){ echo "[$1] $(adb shell "run-as $P cat /data/user_de/0/$P/shared_prefs/reloj.xml" | sed 's/&quot;/"/g' | cut -c1-700)"; }
  son(){ echo "[suena $1] $(adb shell dumpsys activity services $P | grep -E 'RingService|isForeground' | tr -s ' ' | tr '\n' ' ' | cut -c1-260) | $(adb shell dumpsys audio | grep -iE 'USAGE_ALARM' | grep -iE 'state:started' | head -1 | cut -c1-200)"; }
