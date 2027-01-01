@@ -221,8 +221,7 @@ for k in ('gimnasio','rutinas','rutina_en_curso'):
     if k=='rutina_en_curso': print(k, v and (v['e'],[x['s'] for x in v['l']],[e['n'] for e in v['r']['e']]))
     elif k=='rutinas': print(k,[(x['n'],[(e['n'],e['s'],e['r'],e.get('t'),e['kg']) for e in x['e']]) for x in v or []])
     else: print(k,len(v or []),(v or [None])[-1])")"; }
- if [ "$MODO" = gimnasio2 ]; then
- adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Gimnasio"; tap "Torso"; tap "Empezar"; sleep 1; tap "^Peso: "; sleep 1; shot 10-escribir; adb shell input text "43.5"; adb shell input keyevent 66; sleep 1; shot 11-peso; tap "Ejercicio 3: Plancha"; shot 12-plancha; adb shell input keyevent BACK; sleep 1
+ if [ "$MODO" = gimnasio2 ]; then adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Gimnasio"
  else
  adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; shot 00-salidas; tap "Gimnasio"; shot 01-gimnasio; tap "Ver series por músculo"; shot 02-musculos; adb shell input keyevent BACK; sleep 1
  tap "Sugerirme uno"; shot 03-sugerido; tap "Otro"; tap "Mancuernas"; tap "Piernas"; tap "Fuerza"; shot 04-piernas; tap "Guardar"; ga guardada
@@ -231,7 +230,7 @@ for k in ('gimnasio','rutinas','rutina_en_curso'):
  tap "Serie hecha"; sleep 1; shot 15-siguiente; sg; tap "Cambiar ejercicio"; sleep 1; shot 16-cambiado; tap "Historial y cómo se hace"; shot 17-info; adb shell input keyevent BACK; sleep 1; tap "Serie hecha"; adb shell am force-stop $P; adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 4; shot 18-sigue; tap "^Seguir con"; sleep 2; shot 18b-retoma; sg; tap "^Ejercicio 3"; shot 19-plancha; tap "Serie hecha"; sg; tap "Terminar"; shot 20-pregunta; tap "Terminar y guardar"; sleep 2; shot 21-cumplida; baja; shot 22-records; tap "Listo"; ga final
  fi
  adb shell input swipe 540 700 540 2100 300; sleep 1; shot 23-despues; tap "Historial"; shot 24-historial; tap "Torso"; shot 25-detalle; adb shell input keyevent BACK; sleep 1
- tap "Gimnasio"; baja; tap "Ejercicios"; tap "Bíceps"; shot 26-ejercicios; adb shell input keyevent BACK; sleep 1; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remo"; sleep 2; shot 27-buscar; tap "^Agregar «"; sleep 1; shot 28-propio; tap "Agregar ejercicio"; tap "Press de banca"; sleep 1; tap "Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; adb shell input keyevent BACK; sleep 1; shot 30-rutina; tap "Guardar rutina"; ga propia
+ tap "Gimnasio"; baja; tap "Ejercicios"; tap "Bíceps"; shot 26-ejercicios; adb shell input keyevent BACK; sleep 1; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remoraro"; sleep 2; shot 27-buscar; tap "^Agregar «"; sleep 1; adb shell input keyevent 111; sleep 1; shot 28-propio; tap "Agregar ejercicio"; sleep 1; sleep 1; tap "Press de banca"; sleep 1; shot 28b-dos; tap "Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; adb shell input keyevent BACK; sleep 1; shot 30-rutina; tap "Guardar rutina"; ga propia
  tap "Salidas"; shot 31-salidas
 elif [ "$MODO" = negocios ]; then
  for r in NORMAL TODO CERCA; do for z in 14.3 15.5; do adb shell am force-stop $P; python3 - $r $z <<'Q'
