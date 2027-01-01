@@ -9,6 +9,7 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -249,7 +250,7 @@ object GymSheets {
 
     private fun refresh(stepper: LinearLayout) = (stepper.tag as Runnable).run()
 
-    fun number(activity: Activity, title: String, value: Float, range: ClosedFloatingPointRange<Float>, decimals: Boolean, done: (Float) -> Unit) = Ui.sheet(activity, title, 0.6f, dim = true) { dialog, box ->
+    fun number(activity: Activity, title: String, value: Float, range: ClosedFloatingPointRange<Float>, decimals: Boolean, done: (Float) -> Unit): Dialog = Ui.sheet(activity, title, 0.6f, dim = true) { dialog, box ->
         val field = Ui.field(activity, title).apply {
             inputType = InputType.TYPE_CLASS_TEXT
             setRawInputType(InputType.TYPE_CLASS_NUMBER or if (decimals) InputType.TYPE_NUMBER_FLAG_DECIMAL else 0)
@@ -266,5 +267,6 @@ object GymSheets {
         field.setOnEditorActionListener { _, _, _ -> save(); true }
         box.addView(field)
         box.addView(Ui.wideButton(activity, "Listo", Ui.PINK, Ui.DARK, ::save), gap(activity, 16))
-    }
+        field.requestFocus()
+    }.also { it.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE) }
 }

@@ -199,7 +199,7 @@ elif [ "$MODO" = botones ]; then
  for s in Resistencia Concentración Carisma Calle; do tap "$s"; shot 02-$s; done; ins calle; adb shell input swipe 540 2000 540 1500 300; sleep 1; shot 03-deslizada; tap "Pagar las cuentas"; shot 04-editor; tap "Repetir: Día 10"; shot 05-repetir; adb shell input keyevent BACK; sleep 1
  tap "Nueva misión"; tap "Qué hay que hacer"; sleep 1; shot 06-teclado; adb shell input keyevent BACK; sleep 1; shot 07-sin-teclado; adb shell input keyevent BACK; sleep 1
  adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 08-inicio; adb shell input swipe 540 1000 540 1000 900; sleep 2; shot 09-menu
-elif [ "$MODO" = gimnasio ]; then
+elif [ "$MODO" = gimnasio ] || [ "$MODO" = gimnasio2 ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
  python3 - <<'Q'
 import html,json,time
@@ -221,12 +221,16 @@ for k in ('gimnasio','rutinas','rutina_en_curso'):
     if k=='rutina_en_curso': print(k, v and (v['e'],[x['s'] for x in v['l']],[e['n'] for e in v['r']['e']]))
     elif k=='rutinas': print(k,[(x['n'],[(e['n'],e['s'],e['r'],e.get('t'),e['kg']) for e in x['e']]) for x in v or []])
     else: print(k,len(v or []),(v or [None])[-1])")"; }
+ if [ "$MODO" = gimnasio2 ]; then
+ adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Gimnasio"; tap "Torso"; tap "Empezar"; sleep 1; tap "^Peso: "; sleep 1; shot 10-escribir; adb shell input text "43.5"; adb shell input keyevent 66; sleep 1; shot 11-peso; tap "Ejercicio 3: Plancha"; shot 12-plancha; adb shell input keyevent BACK; sleep 1
+ else
  adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; shot 00-salidas; tap "Gimnasio"; shot 01-gimnasio; tap "Ver series por músculo"; shot 02-musculos; adb shell input keyevent BACK; sleep 1
  tap "Sugerirme uno"; shot 03-sugerido; tap "Otro"; tap "Mancuernas"; tap "Piernas"; tap "Fuerza"; shot 04-piernas; tap "Guardar"; ga guardada
  tap "Armar mi semana"; shot 05-semana; tap "4 días"; ga semana; shot 06-rutinas; baja; shot 07-rutinas
  tap "Torso"; shot 08-rutina; tap "Empezar"; sleep 2; shot 09-serie; tap "Más peso"; tap "^Peso: "; adb shell input text "43.5"; sleep 1; shot 10-escribir; for k in 1 2; do :; done; tap "Listo"; sleep 1; shot 11-peso; tap "Serie hecha"; shot 12-descanso; sg; tap "Menos repeticiones"; tap "Serie hecha"; sg; tap "^Serie 1: "; shot 13-corregir; tap "Más repeticiones"; tap "Listo"; shot 14-corregida; ga series
  tap "Serie hecha"; sleep 1; shot 15-siguiente; sg; tap "Cambiar ejercicio"; sleep 1; shot 16-cambiado; tap "Historial y cómo se hace"; shot 17-info; adb shell input keyevent BACK; sleep 1; tap "Serie hecha"; adb shell am force-stop $P; adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 4; shot 18-sigue; tap "^Seguir con"; sleep 2; shot 18b-retoma; sg; tap "^Ejercicio 3"; shot 19-plancha; tap "Serie hecha"; sg; tap "Terminar"; shot 20-pregunta; tap "Terminar y guardar"; sleep 2; shot 21-cumplida; baja; shot 22-records; tap "Listo"; ga final
- adb shell input swipe 540 700 540 2100 300; sleep 1; shot 23-despues; tap "Historial"; shot 24-historial; adb shell input tap 400 760; sleep 2; shot 25-detalle; adb shell input keyevent BACK; sleep 1
+ fi
+ adb shell input swipe 540 700 540 2100 300; sleep 1; shot 23-despues; tap "Historial"; shot 24-historial; tap "Torso"; shot 25-detalle; adb shell input keyevent BACK; sleep 1
  tap "Gimnasio"; baja; tap "Ejercicios"; tap "Bíceps"; shot 26-ejercicios; adb shell input keyevent BACK; sleep 1; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remo"; sleep 2; shot 27-buscar; tap "^Agregar «"; sleep 1; shot 28-propio; tap "Agregar ejercicio"; tap "Press de banca"; sleep 1; tap "Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; adb shell input keyevent BACK; sleep 1; shot 30-rutina; tap "Guardar rutina"; ga propia
  tap "Salidas"; shot 31-salidas
 elif [ "$MODO" = negocios ]; then

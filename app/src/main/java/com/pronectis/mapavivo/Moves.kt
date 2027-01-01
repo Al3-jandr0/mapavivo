@@ -159,7 +159,7 @@ class Coach(private val sessions: List<GymSession>) {
         val top = e.most
         val full = last.size >= e.sets && worked.size == last.size && low >= top
         val unit = if (e.timed) "segundos" else "repeticiones"
-        if (!full) return Tip(kg, (low + 1).coerceIn(minOf(e.reps, top), top), if (low < top) "Buscá llegar a $top $unit en las ${e.sets} series" else null)
+        if (!full) return Tip(kg, (low + if (e.timed) 5 else 1).coerceIn(minOf(e.reps, top), top), if (low < top) "Buscá llegar a $top $unit en las ${e.sets} series" else null)
         if (kg <= 0f) return Tip(0f, top, if (e.timed) "Ya llegás a $top segundos: probá una variante más difícil" else "Ya llegás a $top: sumá peso o probá una variante más difícil")
         val more = kg + step(kg)
         return Tip(more, e.reps, "Subí a ${Fmt.kg(more)} kg: la última vez llegaste a $top en todas")
