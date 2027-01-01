@@ -51,6 +51,16 @@ elif [ "$MODO" = hora ]; then
  adb shell input tap 540 200; sleep 8; frente reloj; shot 00-alarmas; adb logcat -d | grep SHOW_ALARMS | tail -2; adb shell input keyevent HOME; sleep 10; frente casa
  for n in 1 2; do adb shell am crash $P; sleep 5; done; tap "Mapa Vivo"; tap "Always"; tap "ALWAYS"; sleep 5; shot 01-seguro; frente seguro
  tap "Probar con el mapa"; sleep 10; shot 02-mapa; adb shell input keyevent HOME; sleep 2; quien final
+elif [ "$MODO" = iconos ] || [ "$MODO" = iconosdia ]; then
+ [ "$MODO" = iconosdia ] && { adb shell am force-stop $P; sed 's/leonida_noche/leonida_misiones/' p.xml > q.xml; seed q.xml; }
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-inicio
+ menu(){ adb shell input swipe 540 1150 540 1150 900; sleep 2; }
+ menu; shot 01-menu; tap "Íconos de las apps"; shot 02-panel; tap "Color de la paleta"; shot 03-acento; tap "De colores"; shot 04-colores; tap "También en la lista de todas las apps"; adb shell input keyevent BACK; sleep 1
+ tap "Todas las apps"; sleep 2; shot 05-lista; adb shell input keyevent BACK; sleep 1; menu; tap "Íconos de las apps"; tap "Blanco y azul"; adb shell input keyevent BACK; sleep 1
+ adb shell input swipe 975 1420 975 1420 900; sleep 2; tap "Cambiar ícono"; shot 06-elegir; tap "Color 1"; tap "Estrella"; shot 07-elegido; tap "Su silueta"; shot 08-silueta; adb shell input keyevent BACK; sleep 1; shot 09-queda
+ adb shell input swipe 540 200 540 200 900; sleep 2; shot 10-reloj; tap "Con la fecha"; sleep 1; shot 11-fecha; tap "Chico al costado"; sleep 1; shot 12-costado; adb shell input swipe 700 1560 200 1560 300; sleep 1; tap "Gigante"; sleep 1; adb shell input keyevent BACK; sleep 1; shot 13-gigante
+ adb shell input tap 200 350; sleep 6; frente alarmas; adb shell input keyevent HOME; sleep 3; adb shell am force-stop $P; adb shell input keyevent HOME; sleep 12; shot 14-reinicio; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E "icon|clock_"
+ abrir 4; tap "Ajustes"; baja; tap "Reloj del inicio"; sleep 1; shot 15-ajustes
 elif [ "$MODO" = guardia ]; then
  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
  abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia

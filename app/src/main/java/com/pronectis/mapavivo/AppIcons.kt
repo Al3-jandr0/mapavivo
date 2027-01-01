@@ -1,0 +1,233 @@
+package com.pronectis.mapavivo
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
+import org.json.JSONException
+import org.json.JSONObject
+import kotlin.math.roundToInt
+
+/**
+ * Dibujos de línea para las apps, uno por función. [tone] es su color en el estilo de colores.
+ * [pattern] se busca en el nombre interno de la app; gana el primero que coincide.
+ */
+enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, pattern: String) {
+    TELEFONO("Teléfono", R.drawable.l_phone, ShopGroup.ALMACENES, """dialer|incallui|\.phone$"""),
+    CHAT("Chat", R.drawable.l_messages_square, ShopGroup.PLATA, """whatsapp|telegram|signal|discord|messenger|orca|\.talk|slack|viber|tencent\.mm$|teams"""),
+    MENSAJES("Mensajes", R.drawable.l_chat, ShopGroup.DEPORTE, """messaging|\.mms|\.sms"""),
+    WEB("Navegador", R.drawable.l_web, ShopGroup.HOTELES, """chrome(?!cast)|browser|firefox|opera|brave|emmx|duckduckgo"""),
+    CAMARA("Cámara", R.drawable.l_cam, ShopGroup.SERVICIOS, """camera|gcam"""),
+    FOTOS("Fotos", R.drawable.l_img, ShopGroup.BELLEZA, """gallery|photos|\.photo|snapseed|lightroom|album"""),
+    MAPAS("Mapas", R.drawable.l_map, ShopGroup.PASEOS, """apps\.maps|waze|\.maps|moovit|navigation|osmand"""),
+    AJUSTES("Ajustes", R.drawable.l_settings, ShopGroup.AUTOS, """\.settings$"""),
+    MUSICA("Música", R.drawable.l_music, ShopGroup.BELLEZA, """spotify|music(?!ally)|deezer|soundcloud|tidal|shazam|\.audio"""),
+    RADIO("Radio y podcasts", R.drawable.l_radio, ShopGroup.CAFES, """radio|podcast|tunein|\.fm"""),
+    VIDEO("Videos", R.drawable.l_play, ShopGroup.SALUD, """youtube|video|vlc|twitch|player|kick\."""),
+    PELIS("Series y películas", R.drawable.l_clapperboard, ShopGroup.SALUD, """netflix|disney|avod|\.hbo|wbd\.|paramount|crunchyroll|stremio|\.flow|starplus|mubi"""),
+    CORREO("Correo", R.drawable.l_mail, ShopGroup.SALUD, """\.gm$|mail|outlook|\.email"""),
+    CALENDARIO("Calendario", R.drawable.l_cal, ShopGroup.COMIDA, """calendar|agenda"""),
+    RELOJ("Reloj", R.drawable.l_clock, ShopGroup.KIOSCOS, """deskclock|\.clock|alarm"""),
+    CALCULADORA("Calculadora", R.drawable.l_calculator, ShopGroup.AUTOS, """calculator|calc$"""),
+    ARCHIVOS("Archivos", R.drawable.l_folder, ShopGroup.KIOSCOS, """files|filemanager|documentsui|fileexplorer|\.explorer"""),
+    CONTACTOS("Contactos", R.drawable.l_user, ShopGroup.CAFES, """contacts"""),
+    NUBE("Nube", R.drawable.l_cloud, ShopGroup.DEPORTE, """apps\.docs$|drive|dropbox|skydrive|mega\.|cloud"""),
+    NOTAS("Notas", R.drawable.l_note, ShopGroup.KIOSCOS, """keep$|notes|notepad|evernote|notion|onenote|todo|tasks"""),
+    TIENDA("Tienda de apps", R.drawable.l_store, ShopGroup.PLATA, """vending|fdroid|appstore|\.store$|aurora|uptodown|apkpure"""),
+    COMPRAS("Compras", R.drawable.l_cart, ShopGroup.TIENDAS, """mercadolibre|amazon|ebay|aliexpress|shopping|shein|temu|einnovation|\.shop|olx|tiendamia"""),
+    BANCO("Banco y pagos", R.drawable.l_wallet, ShopGroup.PLATA, """mercadopago|bank|banco|walletnfcrel|wallet|uala|paypal|naranja|\.modo|binance|lemoncash|galicia|santander|bbva|personalpay|cuentadni|ripio"""),
+    COMIDA("Comida", R.drawable.l_utensils, ShopGroup.COMIDA, """pedidosya|rappi|ubercab\.eats|food|mcdonald|burger|mostaza|recipe|cookpad"""),
+    JUEGOS("Juegos", R.drawable.l_gamepad_2, ShopGroup.CAFES, """\.game|games|rockstar|minecraft|mojang|roblox|supercell|playstation|scee|xbox|steam|epicgames|activision|riotgames|nintendo|\.ea\.|gameloft"""),
+    REDES("Redes", R.drawable.l_users, ShopGroup.TIENDAS, """instagram|facebook|twitter|barcelona|musically|tiktok|snapchat|reddit|pinterest|linkedin|mastodon|bsky|bereal|tumblr"""),
+    ENTRENAR("Entrenamiento", R.drawable.l_run, ShopGroup.ALMACENES, """fitness|gym|workout|strava|hevy|nike|runtastic|trainer|strong"""),
+    PESAS("Gimnasio", R.drawable.l_dumbbell, ShopGroup.ALMACENES, """"""),
+    SALUD("Salud", R.drawable.l_heart_pulse, ShopGroup.SALUD, """health|salud|medic|doctor|osde|farmacity|meditation|headspace|calm\."""),
+    VIAJES("Viajes", R.drawable.l_plane, ShopGroup.HOTELES, """airbnb|booking|despegar|airline|aerolineas|flybondi|jetsmart|latam|tripadvisor|flight"""),
+    AUTO("Auto y taxi", R.drawable.l_car, ShopGroup.SERVICIOS, """ubercab|cabify|didi|indriver|taxi|gearhead"""),
+    COLECTIVO("Colectivo y tren", R.drawable.l_bus, ShopGroup.TRANSPORTE, """\.sube|cuandosubo|transit|subte|trenes|bondi"""),
+    CLIMA("Clima", R.drawable.l_cloud_sun, ShopGroup.HOTELES, """weather|clima|windy"""),
+    TELE("Tele", R.drawable.l_tv, ShopGroup.TIENDAS, """\.tv|remote|chromecast|smartthings"""),
+    ASISTENTE("Asistente", R.drawable.l_bot, ShopGroup.COMIDA, """openai|anthropic|claude|\.bard|gemini|copilot|perplexity|deepseek|assistant|\.grok"""),
+    TRABAJO("Trabajo", R.drawable.l_briefcase, ShopGroup.ESTUDIO, """office|zoom|\.meet|tachyon|trello|jira|asana|\.sheets|\.slides|github"""),
+    ESTUDIO("Estudio", R.drawable.l_graduation_cap, ShopGroup.ESTUDIO, """duolingo|classroom|moodle|coursera|udemy|school|anki"""),
+    LIBROS("Libros y noticias", R.drawable.l_book_open, ShopGroup.ESTUDIO, """kindle|books|reader|news|infobae|clarin|lanacion|magazines|wattpad|wikipedia"""),
+    SEGURIDAD("Seguridad", R.drawable.l_shield, ShopGroup.DEPORTE, """authenticator|vpn|security|password|bitwarden|safety|antivirus|miargentina"""),
+    GRABADORA("Grabadora", R.drawable.l_mic, ShopGroup.SALUD, """recorder|voicesearch"""),
+    BUSCAR("Buscar", R.drawable.l_search, ShopGroup.DEPORTE, """googlequicksearchbox|search|\.lens"""),
+    LINTERNA("Linterna", R.drawable.l_flashlight, ShopGroup.KIOSCOS, """flashlight|torch|linterna"""),
+    TRADUCTOR("Traductor", R.drawable.l_languages, ShopGroup.DEPORTE, """translate|deepl"""),
+    DESCARGAS("Descargas", R.drawable.l_download, ShopGroup.ALMACENES, """download|torrent"""),
+    DIBUJO("Dibujo y diseño", R.drawable.l_palette, ShopGroup.CAFES, """canva|figma|paint|sketch|draw|lvoverseas|inshot|picsart|adobe"""),
+    WIDGETS("Widgets", R.drawable.l_grid, ShopGroup.CAFES, """kustom|widget"""),
+    CHIP("Chip", R.drawable.l_card_sim, ShopGroup.AUTOS, """\.stk|simtoolkit"""),
+    HERRAMIENTAS("Herramientas", R.drawable.l_wrench, ShopGroup.AUTOS, """tool|cleaner|support|diagnos"""),
+    MASCOTAS("Mascotas", R.drawable.l_paw_print, ShopGroup.PASEOS, """\.pets|mascota"""),
+    MISIONES("Misiones", R.drawable.l_flag, ShopGroup.BELLEZA, """"""),
+    MAPA_VIVO("Mapa Vivo", R.drawable.l_pin, ShopGroup.BELLEZA, """"""),
+    CASA("Casa", R.drawable.l_home, ShopGroup.PASEOS, """"""),
+    CORAZON("Corazón", R.drawable.l_heart, ShopGroup.BELLEZA, """"""),
+    ESTRELLA("Estrella", R.drawable.l_star, ShopGroup.KIOSCOS, """"""),
+    ;
+
+    private val regex = pattern.takeIf { it.isNotEmpty() }?.let { Regex(it) }
+
+    companion object {
+        fun of(packageName: String): AppKind? = packageName.lowercase().let { name ->
+            if (name.endsWith("pronectis.mapavivo")) MAPA_VIVO else entries.firstOrNull { it.regex?.containsMatchIn(name) == true }
+        }
+    }
+}
+
+enum class IconStyle(val title: String) { MAPA("Blanco y azul"), ACENTO("Color de la paleta"), COLORES("De colores"), ORIGINAL("Originales") }
+
+/** Lo que se eligió a mano para una app; null es automático. */
+data class IconChoice(val kind: AppKind? = null, val tone: ShopGroup? = null, val original: Boolean = false, val own: Boolean = false)
+
+/** Íconos de las apps con el estilo del mapa. */
+class AppIcons(private val context: Context) {
+    private val prefs = Prefs(context)
+    private val icons = Icons(context)
+    private val size = (SIZE_DP * context.resources.displayMetrics.density).roundToInt()
+    private val cache = HashMap<String, Drawable>()
+    private val letter = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.createFromAsset(context.assets, "fonts/BarlowCondensed-Bold.ttf")
+    }
+    private var choices = readChoices()
+
+    /** Cambió la paleta, el estilo de íconos o una elección. */
+    fun reset() {
+        cache.clear()
+        choices = readChoices()
+    }
+
+    /** [among]: las apps que se ven juntas. Si dos tienen la misma función, la segunda lleva su propia silueta para distinguirlas. */
+    fun of(app: App, among: List<App>): Drawable = cache.getOrPut(app.key) {
+        val choice = choices[app.key]
+        val kind = AppKind.of(app.component.packageName)
+        val twin = choice == null && kind != null &&
+            among.firstOrNull { AppKind.of(it.component.packageName) == kind && choices[it.key]?.kind == null }?.key != app.key
+        draw(app, choice, twin)
+    }
+
+    fun choice(app: App): IconChoice? = choices[app.key]
+
+    fun choose(app: App, choice: IconChoice?) {
+        val all = choices.toMutableMap()
+        if (choice == null || choice == IconChoice()) all.remove(app.key) else all[app.key] = choice
+        val json = JSONObject()
+        all.forEach { (key, c) ->
+            json.put(key, JSONObject().put("dibujo", c.kind?.name).put("color", c.tone?.name).put("original", c.original).put("silueta", c.own))
+        }
+        prefs.sp.edit().putString(Prefs.KEY_APP_ICONS, json.toString()).apply()
+    }
+
+    private fun readChoices(): Map<String, IconChoice> = try {
+        val json = JSONObject(prefs.sp.getString(Prefs.KEY_APP_ICONS, null) ?: "{}")
+        json.keys().asSequence().associateWith { key ->
+            val saved = json.getJSONObject(key)
+            IconChoice(
+                AppKind.entries.firstOrNull { it.name == saved.optString("dibujo") },
+                ShopGroup.entries.firstOrNull { it.name == saved.optString("color") },
+                saved.optBoolean("original"),
+                saved.optBoolean("silueta"),
+            )
+        }
+    } catch (_: JSONException) { emptyMap() }
+
+    /** Cómo quedaría [app] con [choice], sin guardarlo. */
+    fun draw(app: App, choice: IconChoice?, twin: Boolean = false): Drawable {
+        if (choice?.original == true || (prefs.iconStyle == IconStyle.ORIGINAL && (choice == null || choice == IconChoice()))) return app.icon
+        val kind = choice?.kind ?: AppKind.of(app.component.packageName)
+        // Sin función conocida, cada app tiene siempre el mismo color.
+        val tone = kind?.tone ?: SPARE[Math.floorMod(app.component.packageName.hashCode(), SPARE.size)]
+        val own = if (kind == null || twin || choice?.own == true) silhouette(app.icon) else null
+        return disc(choice?.tone, tone) { canvas, front, full ->
+            when {
+                own != null -> own.let {
+                    val scale = full * 0.54f / maxOf(it.width, it.height)
+                    val w = it.width * scale / 2f
+                    val h = it.height * scale / 2f
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                    paint.colorFilter = PorterDuffColorFilter(front, PorterDuff.Mode.SRC_IN)
+                    canvas.drawBitmap(it, null, RectF(full / 2f - w, full / 2f - h, full / 2f + w, full / 2f + h), paint)
+                }
+                kind != null -> icons.glyph(canvas, kind.glyph, front, full / 2f, full / 2f, full * 0.56f)
+                else -> {
+                    letter.color = front
+                    letter.textSize = full * 0.6f
+                    val text = app.label.trim().take(1).uppercase()
+                    canvas.drawText(text, full / 2f, full / 2f - (letter.ascent() + letter.descent()) / 2f, letter)
+                }
+            }
+        }
+    }
+
+    /** El dibujo de un rubro, para elegirlo de la lista. */
+    fun sample(kind: AppKind, tone: ShopGroup?): Drawable =
+        disc(tone, kind.tone) { canvas, front, full -> icons.glyph(canvas, kind.glyph, front, full / 2f, full / 2f, full * 0.56f) }
+
+    fun swatch(tone: ShopGroup): Int = if (prefs.world == World.LEONIDA_NOCHE) tone.nightColor else tone.color
+
+    /** Círculo liso, como en los bocetos: azul con dibujo blanco si el mapa es claro, y al revés si es oscuro. */
+    private fun disc(chosen: ShopGroup?, usual: ShopGroup, draw: (Canvas, Int, Float) -> Unit): Drawable {
+        val look = Look.of(context, prefs.world)
+        val dark = Color.luminance(look.color(Tint.GROUND)) < 0.2f
+        val back = when {
+            chosen != null -> swatch(chosen)
+            prefs.iconStyle == IconStyle.COLORES -> swatch(usual)
+            prefs.iconStyle == IconStyle.ACENTO -> look.color(Tint.ME)
+            else -> if (dark) Color.WHITE else NAVY
+        }
+        val front = if (Color.luminance(back) > 0.2f) NAVY else Color.WHITE
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val full = size.toFloat()
+        canvas.drawCircle(full / 2f, full / 2f, full / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = back })
+        draw(canvas, front, full)
+        return BitmapDrawable(context.resources, bitmap)
+    }
+
+    /** La silueta que la app trae para los íconos temáticos de Android, recortada; null si no trae una que sirva. */
+    private fun silhouette(icon: Drawable): Bitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        val art = (icon as? AdaptiveIconDrawable)?.monochrome?.constantState?.newDrawable(context.resources)?.mutate() ?: return null
+        val side = size * 2
+        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        art.setBounds(0, 0, side, side)
+        art.setTint(Color.BLACK)
+        art.draw(Canvas(bitmap))
+        val pixels = IntArray(side * side)
+        bitmap.getPixels(pixels, 0, side, 0, 0, side, side)
+        val box = Rect(side, side, -1, -1)
+        var solid = 0
+        for (i in pixels.indices) if (pixels[i] ushr 24 > 40) {
+            val x = i % side
+            val y = i / side
+            box.set(minOf(box.left, x), minOf(box.top, y), maxOf(box.right, x), maxOf(box.bottom, y))
+            solid++
+        }
+        // Vacía, o un bloque liso que no dibuja nada.
+        if (solid < side || solid > side * side * 0.8f) return null
+        return Bitmap.createBitmap(bitmap, box.left, box.top, box.width() + 1, box.height() + 1)
+    }
+
+    companion object {
+        private const val SIZE_DP = 48f
+        private val NAVY = 0xFF1B1E3C.toInt()
+        private val SPARE = listOf(ShopGroup.DEPORTE, ShopGroup.BELLEZA, ShopGroup.COMIDA, ShopGroup.HOTELES, ShopGroup.CAFES, ShopGroup.KIOSCOS, ShopGroup.PLATA)
+        /** Colores para elegir a mano. */
+        val TONES = listOf(ShopGroup.BELLEZA, ShopGroup.CAFES, ShopGroup.TIENDAS, ShopGroup.DEPORTE, ShopGroup.HOTELES, ShopGroup.PLATA,
+            ShopGroup.ALMACENES, ShopGroup.KIOSCOS, ShopGroup.COMIDA, ShopGroup.SALUD, ShopGroup.SERVICIOS, ShopGroup.AUTOS)
+    }
+}
