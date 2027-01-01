@@ -18,6 +18,7 @@ import android.os.UserHandle
 import android.text.Editable
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.view.GestureDetector
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -30,9 +31,11 @@ import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.GridView
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import org.maplibre.android.camera.CameraPosition
@@ -49,6 +52,7 @@ import kotlin.concurrent.thread
 class HomeActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var apps: Apps
+    private lateinit var icons: AppIcons
     private lateinit var overlay: MapOverlay
     private lateinit var hud: Hud
     private lateinit var side: LinearLayout
@@ -79,6 +83,7 @@ class HomeActivity : Activity() {
         val safe = HomeGuard.starting(this)
         prefs = Prefs(this)
         apps = Apps(this)
+        icons = AppIcons(this)
         MissionStore.migrate(this)
         overlay = MapOverlay(this)
         if (!safe) {
@@ -198,6 +203,8 @@ class HomeActivity : Activity() {
             LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
         option("Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } }
         option("Misiones", ::openMissions)
+        option("Íconos de las apps") { iconSettings() }
+        option("Reloj") { clockSettings() }
         option("Estilos y ajustes") { startActivity(Intent(this, SettingsActivity::class.java)) }
     }
 
@@ -216,6 +223,7 @@ class HomeActivity : Activity() {
     private val settingsChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) styleChanged = true
         if (key == Prefs.KEY_SIDE_APPS) showSide()
+        if (key == Prefs.KEY_APP_ICONS || key == Prefs.KEY_ICON_STYLE || key == Prefs.KEY_ICONS_LIST) showIcons()
     }
 
     // --- Apps ---
@@ -234,6 +242,7 @@ class HomeActivity : Activity() {
             handler.post {
                 if (isDestroyed) return@post
                 all = found
+                icons.reset()
                 showSide()
                 grid.filter(search.text.toString())
             }
@@ -248,12 +257,80 @@ class HomeActivity : Activity() {
         side.removeAllViews()
         apps.side(all).forEach { app ->
             side.addView(ImageView(this).apply {
-                setImageDrawable(app.icon.constantState?.newDrawable(resources) ?: app.icon)
+                setImageDrawable(icons.of(app, apps.side(all)).let { it.constantState?.newDrawable(resources) ?: it })
                 contentDescription = app.label
-                setPadding(dp(5), dp(5), dp(5), dp(5))
+                setPadding(dp(5), dp(3), dp(5), dp(3))
                 setOnClickListener { open(app) }
                 setOnLongClickListener { appMenu(app); true }
-            }, LinearLayout.LayoutParams(dp(58), dp(58)))
+            }, LinearLayout.LayoutParams(dp(58), dp(54)))
+        }
+    }
+
+    private fun showIcons() {
+        icons.reset()
+        showSide()
+        grid.notifyDataSetChanged()
+    }
+
+    /** Los cambios se ven al costado mientras el panel está abierto. */
+    private fun iconSettings() = Ui.sheet(this, "Íconos de las apps", 0.5f, dim = false) { _, box ->
+        box.addView(Ui.chips(this, IconStyle.entries.map { it.title }, prefs.iconStyle.ordinal) { prefs.iconStyle = IconStyle.entries[it] })
+        box.addView(Switch(this).apply {
+            text = "También en la lista de todas las apps"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            minHeight = dp(56)
+            isChecked = prefs.iconsInList
+            setOnCheckedChangeListener { _, on -> prefs.iconsInList = on }
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
+        box.addView(Ui.text(this, "Los colores siguen la paleta del mapa. Para cambiar uno solo, mantené apretada la app y tocá \"Cambiar ícono\".", 13f, Ui.MUTED))
+    }
+
+    /** Color y dibujo para una app. Cada toque se aplica en el momento. */
+    private fun iconPicker(app: App) {
+        Ui.sheet(this, "Ícono de ${app.label}", 0.62f, dim = false) { dialog, box ->
+            val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            box.addView(content, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            fun paint() {
+                content.removeAllViews()
+                val now = icons.choice(app) ?: IconChoice()
+                fun set(choice: IconChoice?) { icons.choose(app, choice); icons.reset(); paint() }
+                val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+                top.addView(ImageView(this).apply { setImageDrawable(icons.draw(app, icons.choice(app))) }, LinearLayout.LayoutParams(dp(64), dp(64)))
+                fun action(label: String, run: () -> Unit) = top.addView(Ui.wideButton(this, label, Ui.FIELD, Color.WHITE) { run() },
+                    LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(8) })
+                action("Automático") { set(null) }
+                action("Su silueta") { set(now.copy(kind = null, own = true, original = false)) }
+                action("Original") { set(IconChoice(original = true)) }
+                content.addView(top)
+                val tones = LinearLayout(this)
+                AppIcons.TONES.forEach { tone ->
+                    tones.addView(View(this).apply {
+                        background = Ui.pressable(icons.swatch(tone), dp(18).toFloat())
+                        alpha = if (now.tone == null || now.tone == tone) 1f else 0.45f
+                        contentDescription = "Color ${AppIcons.TONES.indexOf(tone) + 1}"
+                        setOnClickListener { set(now.copy(tone = tone, original = false)) }
+                    }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) })
+                }
+                content.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tones) },
+                    LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
+                AppKind.entries.chunked(PER_ROW).forEach { kinds ->
+                    val row = LinearLayout(this)
+                    kinds.forEach { kind ->
+                        row.addView(ImageView(this).apply {
+                            setImageDrawable(icons.sample(kind, now.tone))
+                            contentDescription = kind.title
+                            alpha = if (now.kind == null || now.kind == kind) 1f else 0.55f
+                            setOnClickListener { set(now.copy(kind = kind, original = false, own = false)) }
+                        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                    }
+                    repeat(PER_ROW - kinds.size) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
+                    content.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+                }
+            }
+            paint()
+            box.addView(Ui.wideButton(this, "Listo", Ui.PINK, Ui.DARK) { dialog.dismiss() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(18) })
         }
     }
 
@@ -275,6 +352,7 @@ class HomeActivity : Activity() {
             if (at < now.size - 1) option("Bajar") { move(at + 1) }
             option("Sacar del inicio") { apps.saveSide(now - now[at]) }
         }
+        option("Cambiar ícono") { iconPicker(app) }
         option("Información de la app") { apps.showInfo(app) }
         if (!app.isSystem) option("Desinstalar") { apps.uninstall(app) }
     }
@@ -348,7 +426,7 @@ class HomeActivity : Activity() {
                     LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(6) })
             }
             val app = shown[at]
-            (cell.getChildAt(0) as ImageView).setImageDrawable(app.icon)
+            (cell.getChildAt(0) as ImageView).setImageDrawable(if (prefs.iconsInList) icons.of(app, all) else app.icon)
             (cell.getChildAt(1) as TextView).text = app.label
             cell.contentDescription = app.label
             return cell
@@ -385,19 +463,27 @@ class HomeActivity : Activity() {
             cardArea = RectF(dp(16).toFloat(), top, right - dp(16).toFloat(), top + dp(88))
         }
 
-        private fun target(event: MotionEvent): (() -> Unit)? = when {
-            cardArea?.contains(event.x, event.y) == true -> ::openMissions
-            clockArea.contains(event.x, event.y) -> { -> if (!ClockPainter.openAlarms(this@HomeActivity)) toast("No encontré la app de alarmas.") }
-            else -> null
-        }
+        private fun onCard(event: MotionEvent) = cardArea?.contains(event.x, event.y) == true
+        private fun onClock(event: MotionEvent) = clockArea.contains(event.x, event.y)
 
-        override fun onTouchEvent(event: MotionEvent): Boolean {
-            val target = target(event)
-            if (event.action == MotionEvent.ACTION_DOWN) return target != null
-            if (event.action == MotionEvent.ACTION_UP) target?.invoke()
-            return true
-        }
+        private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(event: MotionEvent) = onCard(event) || onClock(event)
+            override fun onSingleTapUp(event: MotionEvent): Boolean {
+                if (onCard(event)) openMissions()
+                else if (onClock(event) && !ClockPainter.openAlarms(this@HomeActivity)) toast("No encontré la app de alarmas.")
+                return true
+            }
+            override fun onLongPress(event: MotionEvent) {
+                if (!onClock(event)) return
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                clockSettings()
+            }
+        })
+
+        override fun onTouchEvent(event: MotionEvent): Boolean = gestures.onTouchEvent(event) || event.action != MotionEvent.ACTION_DOWN
     }
+
+    private fun clockSettings() = ClockSheet.show(this, switch = false) { hud.invalidate() }
 
     // --- Ciclo de vida ---
 
@@ -429,6 +515,7 @@ class HomeActivity : Activity() {
             map?.setStyle(MapRenderer.styleFor(this, prefs.world))
             root.setBackgroundColor(look().color(Tint.GROUND))
             paintBars()
+            showIcons()
         }
         refresh()
         if (following) map?.moveCamera(CameraUpdateFactory.newCameraPosition(camera()))
@@ -459,6 +546,8 @@ class HomeActivity : Activity() {
         mapView?.onStop()
         super.onStop()
     }
+
+    private companion object { const val PER_ROW = 6 }
 
     override fun onLowMemory() { super.onLowMemory(); mapView?.onLowMemory() }
 

@@ -1,5 +1,6 @@
 package com.pronectis.mapavivo
 
+import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -12,12 +13,18 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.provider.AlarmClock
 import android.text.format.DateFormat
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** Reloj del inicio: la hora grande y la semana con el día de hoy marcado, con los colores del mapa. */
+/** Los cuatro relojes de los bocetos. */
+enum class ClockStyle(val title: String) { SEMANA("Con la semana"), FECHA("Con la fecha"), COSTADO("Chico al costado"), GIGANTE("Gigante") }
+
+/** Reloj del inicio, con los colores del mapa. */
 class ClockPainter(private val context: Context) {
     private val density = context.resources.displayMetrics.density
     private val face: Typeface = try {
@@ -30,8 +37,16 @@ class ClockPainter(private val context: Context) {
     /** Dónde va el reloj con los ajustes de ahora. Sirve también para que la tarjeta de misión no se le encime. */
     fun area(prefs: Prefs, viewW: Int, viewH: Int): RectF {
         val unit = density * prefs.clockSize
-        val height = (if (prefs.clockWeek) TIME_DP + WEEK_DP else TIME_DP) * unit
+        val height = when (prefs.clockStyle) {
+            ClockStyle.SEMANA -> if (prefs.clockWeek) TIME_DP + WEEK_DP else TIME_DP
+            ClockStyle.FECHA -> if (prefs.clockWeek) 132f else 104f
+            ClockStyle.COSTADO -> 56f
+            ClockStyle.GIGANTE -> 258f
+        } * unit
         val top = TOP_DP * density + (viewH - (TOP_DP + BOTTOM_DP) * density - height).coerceAtLeast(0f) * prefs.clockPlace
+        // El gigante ocupa media pantalla: lo que queda a su derecha sigue siendo mapa.
+        if (prefs.clockStyle == ClockStyle.GIGANTE) return RectF(EDGE_DP * density, top, EDGE_DP * density + 150f * unit, top + height)
+        if (prefs.clockStyle == ClockStyle.COSTADO) return RectF(EDGE_DP * density, top, viewW - EDGE_DP * density, top + height)
         val half = (WIDTH_DP * unit).coerceAtMost(viewW.toFloat()) / 2f
         return RectF(viewW / 2f - half, top, viewW / 2f + half, top + height)
     }
@@ -41,23 +56,84 @@ class ClockPainter(private val context: Context) {
         val unit = density * prefs.clockSize
         val color = look.color(Tint.TEXT)
         val accent = look.color(Tint.ME)
-        // Un velo del color del suelo, para que los íconos del mapa no se mezclen con los números.
+        veil(canvas, look, area, viewW, if (prefs.clockStyle == ClockStyle.GIGANTE) 0x70 else 0xB8)
+        text.textAlign = Paint.Align.CENTER
+        shade(color)
+        text.color = color
+
+        val time = LocalTime.now()
+        val hour = if (DateFormat.is24HourFormat(context)) "%02d".format(Locale.ROOT, time.hour) else "${(time.hour + 11) % 12 + 1}"
+        val minute = "%02d".format(Locale.ROOT, time.minute)
+        val today = LocalDate.now()
+        when (prefs.clockStyle) {
+            ClockStyle.SEMANA -> {
+                text.textSize = 92f * unit
+                canvas.drawText("$hour:$minute", area.centerX(), area.top + 72f * unit, text)
+                if (prefs.clockWeek) week(canvas, area, unit, color, accent, today)
+            }
+            ClockStyle.FECHA -> {
+                text.textSize = 132f * unit
+                canvas.drawText("$hour:$minute", area.centerX(), area.top + 98f * unit, text)
+                text.textSize = 21f * unit
+                if (prefs.clockWeek) canvas.drawText(today.format(LONG_DATE), area.centerX(), area.top + 126f * unit, text)
+            }
+            ClockStyle.COSTADO -> {
+                text.textAlign = Paint.Align.LEFT
+                text.textSize = 66f * unit
+                canvas.drawText("$hour:$minute", area.left, area.top + 51f * unit, text)
+                if (prefs.clockWeek) sideText(canvas, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), alarm() ?: today.format(MONTH)))
+            }
+            ClockStyle.GIGANTE -> {
+                text.textAlign = Paint.Align.LEFT
+                text.textSize = 172f * unit
+                canvas.drawText(hour.padStart(2, '0'), area.left, area.top + 124f * unit, text)
+                text.color = if (Color.luminance(color) > 0.4f) accent else deep(accent)
+                canvas.drawText(minute, area.left, area.top + 254f * unit, text)
+                if (prefs.clockWeek) sideText(canvas, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), today.format(MONTH), alarm()))
+            }
+        }
+    }
+
+    /** Un velo del color del suelo, para que los íconos del mapa no se mezclen con los números. */
+    private fun veil(canvas: Canvas, look: Look, area: RectF, viewW: Int, strength: Int) {
         val ground = look.color(Tint.GROUND) and 0xFFFFFF
         val from = area.top - 40f * density
         val to = area.bottom + 24f * density
-        veil.shader = LinearGradient(0f, from, 0f, to, intArrayOf(ground, ground or (0xB8 shl 24), ground or (0xB8 shl 24), ground),
+        veil.shader = LinearGradient(0f, from, 0f, to, intArrayOf(ground, ground or (strength shl 24), ground or (strength shl 24), ground),
             floatArrayOf(0f, 0.3f, 0.8f, 1f), Shader.TileMode.CLAMP)
         canvas.drawRect(0f, from, viewW.toFloat(), to, veil)
-        // La sombra separa la hora del mapa, sea claro u oscuro.
-        text.setShadowLayer(7f * density, 0f, 1.5f * density, if (Color.luminance(color) > 0.4f) Color.argb(190, 0, 0, 0) else Color.argb(210, 255, 255, 255))
-        text.color = color
-        text.textSize = 92f * unit
-        val time = LocalTime.now()
-        val hour = if (DateFormat.is24HourFormat(context)) "%02d".format(Locale.ROOT, time.hour) else "${(time.hour + 11) % 12 + 1}"
-        canvas.drawText("$hour:%02d".format(Locale.ROOT, time.minute), area.centerX(), area.top + 72f * unit, text)
-        if (!prefs.clockWeek) return
+    }
 
-        val today = LocalDate.now()
+    /** La sombra separa la hora del mapa, sea claro u oscuro. */
+    private fun shade(color: Int) =
+        text.setShadowLayer(7f * density, 0f, 1.5f * density, if (Color.luminance(color) > 0.4f) Color.argb(190, 0, 0, 0) else Color.argb(210, 255, 255, 255))
+
+    /** El color de la paleta, más oscuro para leerse sobre un mapa claro. */
+    private fun deep(color: Int): Int {
+        val hsv = FloatArray(3)
+        Color.colorToHSV(color, hsv)
+        hsv[1] = (hsv[1] * 1.9f).coerceAtMost(0.85f)
+        hsv[2] *= 0.82f
+        return Color.HSVToColor(hsv)
+    }
+
+    /** Renglones contra el borde derecho: la fecha y la próxima alarma. */
+    private fun sideText(canvas: Canvas, viewW: Int, top: Float, unit: Float, color: Int, lines: List<String>) {
+        text.textAlign = Paint.Align.RIGHT
+        text.textSize = 20f * unit
+        text.color = color
+        lines.forEachIndexed { i, line -> canvas.drawText(line, viewW - EDGE_DP * density, top + i * 24f * unit, text) }
+    }
+
+    private fun alarm(): String? = try {
+        context.getSystemService(AlarmManager::class.java).nextAlarmClock?.let {
+            val at = Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault())
+            // Más allá de un día, la hora sola confunde.
+            if (it.triggerTime - System.currentTimeMillis() > DAY_MS) null else "Alarma " + DateFormat.getTimeFormat(context).format(java.util.Date.from(at.toInstant()))
+        }
+    } catch (_: RuntimeException) { null }
+
+    private fun week(canvas: Canvas, area: RectF, unit: Float, color: Int, accent: Int, today: LocalDate) {
         val monday = today.minusDays(today.dayOfWeek.value - 1L)
         val step = 44f * unit
         for (i in 0 until 7) {
@@ -66,7 +142,7 @@ class ClockPainter(private val context: Context) {
             val y = area.top + (TIME_DP + 14f) * unit
             text.textSize = 16f * unit
             text.color = color
-            canvas.drawText(day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("es")).trimEnd('.'), x, y, text)
+            canvas.drawText(day.dayOfWeek.getDisplayName(TextStyle.SHORT, ES).trimEnd('.'), x, y, text)
             if (day == today) {
                 dot.color = accent
                 canvas.drawCircle(x, y + 20f * unit, 13f * unit, dot)
@@ -75,11 +151,17 @@ class ClockPainter(private val context: Context) {
             }
             text.textSize = 17f * unit
             canvas.drawText("${day.dayOfMonth}", x, y + 26f * unit, text)
-            if (day == today) text.setShadowLayer(7f * density, 0f, 1.5f * density, if (Color.luminance(color) > 0.4f) Color.argb(190, 0, 0, 0) else Color.argb(210, 255, 255, 255))
+            if (day == today) shade(color)
         }
     }
 
     companion object {
+        private val ES = Locale("es")
+        private val LONG_DATE = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", ES)
+        private val SHORT_DATE = DateTimeFormatter.ofPattern("EEEE d", ES)
+        private val MONTH = DateTimeFormatter.ofPattern("'de' MMMM", ES)
+        private const val DAY_MS = 24 * 60 * 60 * 1000L
+        private const val EDGE_DP = 22f
         private const val TOP_DP = 40f
         private const val BOTTOM_DP = 150f
         private const val TIME_DP = 80f

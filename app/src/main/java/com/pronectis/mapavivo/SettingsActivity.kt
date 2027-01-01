@@ -675,41 +675,10 @@ class SettingsActivity : Activity() {
         controls.visibility = View.GONE
         overlay.clockLook = look()
         overlay.invalidate()
-        Ui.sheet(this, "Reloj del inicio", 0.5f, dim = false) { dialog, box ->
-            fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).apply {
-                text = label
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                minHeight = dp(50)
-                isChecked = value
-                setOnCheckedChangeListener { _, on -> change(on); this@SettingsActivity.overlay.invalidate() }
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-            fun slider(label: String, from: Float, to: Float, value: Float, change: (Float) -> Unit) {
-                box.addView(Ui.text(this, label, 16f).apply { setPadding(0, dp(8), 0, 0) })
-                box.addView(SeekBar(this).apply {
-                    contentDescription = label
-                    max = 100
-                    progress = ((value - from) / (to - from) * 100).roundToInt()
-                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                        override fun onProgressChanged(bar: SeekBar, at: Int, byUser: Boolean) {
-                            if (byUser) { change(from + (to - from) * at / 100f); this@SettingsActivity.overlay.invalidate() }
-                        }
-                        override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                        override fun onStopTrackingTouch(bar: SeekBar) = Unit
-                    })
-                }, LinearLayout.LayoutParams(Ui.MATCH, dp(44)))
-            }
-            toggle("Mostrar el reloj", prefs.clock) { prefs.clock = it }
-            toggle("Días de la semana", prefs.clockWeek) { prefs.clockWeek = it }
-            slider("Tamaño", 0.6f, 1.25f, prefs.clockSize) { prefs.clockSize = it }
-            slider("Altura en la pantalla", 0f, 1f, prefs.clockPlace) { prefs.clockPlace = it }
-            box.addView(Ui.text(this, "Si ya tenés un reloj en un widget, sacalo para que no se encimen. En la pantalla de bloqueo no aparece. Al tocarlo se abren tus alarmas.", 13f, Ui.MUTED)
-                .apply { setPadding(0, dp(8), 0, 0) })
-            dialog.setOnDismissListener {
-                overlay.clockLook = null
-                overlay.invalidate()
-                controls.visibility = View.VISIBLE
-            }
+        ClockSheet.show(this, switch = true) { overlay.invalidate() }.setOnDismissListener {
+            overlay.clockLook = null
+            overlay.invalidate()
+            controls.visibility = View.VISIBLE
         }
     }
 

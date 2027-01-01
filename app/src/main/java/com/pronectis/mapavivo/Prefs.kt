@@ -123,6 +123,20 @@ class Prefs(context: Context) {
             .apply()
     }
 
+    var clockStyle: ClockStyle
+        get() = ClockStyle.entries.firstOrNull { it.name == sp.getString(KEY_CLOCK_STYLE, null) } ?: ClockStyle.SEMANA
+        set(v) = sp.edit().putString(KEY_CLOCK_STYLE, v.name).apply()
+
+    /** Cómo se ven las apps en la pantalla de inicio. */
+    var iconStyle: IconStyle
+        get() = IconStyle.entries.firstOrNull { it.name == sp.getString(KEY_ICON_STYLE, null) } ?: IconStyle.MAPA
+        set(v) = sp.edit().putString(KEY_ICON_STYLE, v.name).apply()
+
+    /** Los mismos íconos también en la lista de todas las apps. */
+    var iconsInList: Boolean
+        get() = sp.getBoolean(KEY_ICONS_LIST, false)
+        set(v) = sp.edit().putBoolean(KEY_ICONS_LIST, v).apply()
+
     companion object {
         const val KEY_WORLD = "world"
         const val KEY_ZOOM = "zoom"
@@ -135,7 +149,11 @@ class Prefs(context: Context) {
         const val KEY_PARALLAX = "parallax"
         const val KEY_MOTION = "motion"
         const val KEY_CLOCK = "clock"
+        const val KEY_CLOCK_STYLE = "clock_style"
         const val KEY_SIDE_APPS = "side_apps"
+        const val KEY_APP_ICONS = "app_icons"
+        const val KEY_ICON_STYLE = "icon_style"
+        const val KEY_ICONS_LIST = "icons_list"
         const val KEY_CLOCK_WEEK = "clock_week"
         const val KEY_CLOCK_SIZE = "clock_size"
         const val KEY_CLOCK_PLACE = "clock_place"

@@ -105,6 +105,8 @@ No sirve para publicar en Play Store.
 | `HomeActivity.kt` | Pantalla de inicio: mapa, reloj, misión, apps al costado y lista de apps |
 | `HomeSetup.kt` | Prender y apagar el inicio, y el modo seguro |
 | `Apps.kt` | Apps instaladas y las elegidas para el costado |
+| `AppIcons.kt` | Íconos de las apps con el estilo del mapa: un dibujo de línea por función, su silueta propia o su inicial |
+| `ClockSheet.kt` | Panel para elegir y acomodar el reloj |
 | `ShopSheet.kt` | Ficha de un negocio en un mapa interactivo |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
 | `Worlds.kt` | Los 32 mundos, con sus colores |
