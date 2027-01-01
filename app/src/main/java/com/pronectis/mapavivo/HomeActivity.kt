@@ -34,6 +34,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.GridView
 import android.widget.HorizontalScrollView
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -61,6 +62,7 @@ class HomeActivity : Activity() {
     private lateinit var recenter: View
     private lateinit var drawer: LinearLayout
     private lateinit var search: EditText
+    private lateinit var drawerButton: ImageButton
     private lateinit var minis: LinearLayout
     private lateinit var root: FrameLayout
     private val grid = AppGrid()
@@ -118,9 +120,11 @@ class HomeActivity : Activity() {
         side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         controls.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(side) },
             FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.BOTTOM).apply { bottomMargin = dp(86); topMargin = dp(150) })
-        controls.addView(Ui.roundButton(this, R.drawable.ic_apps, "Todas las apps") { openDrawer() }.apply {
-            background = Ui.pressable(Ui.PINK, dp(32).toFloat())
-        }, FrameLayout.LayoutParams(dp(62), dp(62), Gravity.END or Gravity.BOTTOM).apply { bottomMargin = dp(12) })
+        drawerButton = Ui.roundButton(this, R.drawable.ic_apps, "Todas las apps") { openDrawer() }.apply {
+            setOnLongClickListener { IconSheet.show(this@HomeActivity, onlyDrawer = true); true }
+        }
+        paintDrawerButton()
+        controls.addView(drawerButton, FrameLayout.LayoutParams(dp(62), dp(62), Gravity.END or Gravity.BOTTOM).apply { bottomMargin = dp(12) })
         recenter = Ui.roundButton(this, R.drawable.ic_locate, "Volver a mi ubicación") { follow() }.apply { visibility = View.GONE }
         controls.addView(recenter, FrameLayout.LayoutParams(dp(50), dp(50), Gravity.START or Gravity.BOTTOM).apply { bottomMargin = dp(112) })
         if (safe) controls.addView(safeNotice(), FrameLayout.LayoutParams(dp(270), Ui.WRAP, Gravity.CENTER_VERTICAL or Gravity.START))
@@ -158,9 +162,9 @@ class HomeActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun paintBars() {
         val light = Color.luminance(look().color(Tint.GROUND)) > 0.35f && drawer.visibility != View.VISIBLE
-        // Con letras claras, el reloj de arriba lleva un velo oscuro que pasa por debajo de la barra de estado.
-        val veiled = prefs.clockPlace < 0.1f && Color.luminance(look().color(Tint.TEXT)) > 0.4f
-        val icons = (if (light && !veiled) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0) or
+        // El reloj de arriba lleva un velo que pasa por debajo de la barra de estado: oscuro con letras claras, y al revés.
+        val dark = if (prefs.clockPlace < 0.1f && drawer.visibility != View.VISIBLE) !ClockPainter.lightText(prefs, look()) else light
+        val icons = (if (dark) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0) or
             (if (light) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or icons
@@ -273,8 +277,15 @@ class HomeActivity : Activity() {
         }
     }
 
+    private fun paintDrawerButton() {
+        val (back, front) = icons.drawerColors()
+        drawerButton.background = Ui.pressable(back, dp(32).toFloat())
+        drawerButton.setColorFilter(front)
+    }
+
     private fun showIcons() {
         icons.reset()
+        paintDrawerButton()
         showSide()
         grid.notifyDataSetChanged()
     }
@@ -586,6 +597,7 @@ class HomeActivity : Activity() {
         started = true
         DayCycle.apply(this)
         restyle.run()
+        paintBars()
         refresh()
         if (following) map?.moveCamera(CameraUpdateFactory.newCameraPosition(camera()))
         registerReceiver(clockTick, IntentFilter(Intent.ACTION_TIME_TICK).apply {

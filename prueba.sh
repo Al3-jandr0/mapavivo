@@ -88,6 +88,14 @@ elif [ "$MODO" = todos ]; then
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 03-inicio
  ap; tap "Cambiar ícono"; shot 04-app; tap "Solo esta"; tap "Color del ícono blanco"; tap "Color del fondo 1"; sleep 1; shot 05-solo; ic solo; tap "Auto y taxi"; tap "Todas las apps"; shot 06-todas; tap "Color del ícono 2"; sleep 1; shot 07-todas; ic todas; adb shell input keyevent BACK; sleep 1; shot 08-inicio
  abrir 5; tap "Ajustes"; tap "Íconos de las apps"; sleep 2; tap "Originales"; sleep 1; shot 09-originales; tap "Color del ícono 2"; sleep 1; shot 10-vuelve; ic fin
+elif [ "$MODO" = relojes ]; then
+ R="Color del reloj (paleta LEONIDA: NOCHE)"; cl(){ adb shell input swipe 540 250 540 250 900; sleep 2; }
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15
+ adb shell input swipe 960 2225 960 2225 900; sleep 3; shot 00-cajon; tap "Color del fondo azul noche"; tap "Color del ícono 1"; sleep 1; shot 01-cajon; adb shell input keyevent BACK; sleep 1; shot 02-inicio
+ cl; shot 03-reloj; tap "$R 1"; sleep 1; shot 04-rosa; tap "$R negro"; sleep 1; shot 05-negro; tap "Gigante"; tap "$R 2"; sleep 1; adb shell input keyevent BACK; sleep 1; shot 06-gigante; adb shell input keyevent HOME
+ abrir 6; tap "Elegir estilo"; tap "LEONIDA: DÍA"; sleep 2; adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 10; shot 07-dia; cl; tap "Semana"; tap "Color del reloj (paleta LEONIDA: DÍA) azul noche"; sleep 1; adb shell input keyevent BACK; sleep 1; shot 08-dia-azul
+ abrir 5; tap "Elegir estilo"; tap "LEONIDA: NOCHE"; sleep 1; adb shell input keyevent BACK; fijar 09 "Home screen and lock screen"; adb shell input keyevent HOME; sleep 8; shot 10-noche
+ adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E "icon|clock_" | cut -c1-300
 elif [ "$MODO" = tinta ]; then
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-inicio
  ap(){ adb shell input swipe 975 1450 975 1450 1200; sleep 2; }

@@ -348,6 +348,7 @@ class StillMap(
     }
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
+        if (key?.startsWith(Prefs.KEY_CLOCK_INK) == true) { draw(); return }
         when (key) {
             Prefs.KEY_MOTION -> {
                 sway.reset()

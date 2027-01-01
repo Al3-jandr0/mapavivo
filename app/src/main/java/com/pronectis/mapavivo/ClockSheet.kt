@@ -38,6 +38,15 @@ object ClockSheet {
         }
         if (switch) toggle("Mostrar el reloj", prefs.clock) { prefs.clock = it }
         box.addView(Ui.chips(activity, ClockStyle.entries.map { it.title }, prefs.clockStyle.ordinal) { prefs.clockStyle = ClockStyle.entries[it]; changed() })
+        val color = LinearLayout(activity)
+        val scroll = IntArray(1)
+        fun paint() {
+            color.removeAllViews()
+            color.addView(IconSheet.tones(activity, "Color del reloj (paleta ${prefs.world.title})", prefs.clockInk, scroll) { prefs.clockInk = it; changed(); paint() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+        }
+        paint()
+        box.addView(color, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 14) })
         toggle("Mostrar la fecha", prefs.clockWeek) { prefs.clockWeek = it }
         slider("Tamaño", 0.6f, 1.25f, prefs.clockSize) { prefs.clockSize = it }
         slider("Altura en la pantalla", 0f, 1f, prefs.clockPlace) { prefs.clockPlace = it }
