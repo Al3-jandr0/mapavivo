@@ -125,6 +125,10 @@ class Player(context: Context) {
         get() = try { sp.getString(BIRTH, null)?.let(LocalDate::parse) } catch (_: java.time.DateTimeException) { null }
         set(v) = sp.edit().putString(BIRTH, v?.toString()).apply()
 
+    var profile: Profile
+        get() = try { sp.getString(PROFILE, null)?.let { Profile.fromJson(JSONObject(it)) } } catch (_: JSONException) { null } ?: Profile()
+        set(v) = sp.edit().putString(PROFILE, v.toJson().toString()).apply()
+
     fun rests(): List<Rest> = try {
         JSONArray(sp.getString(RESTS, null) ?: "[]").let { a -> (0 until a.length()).map { Rest.fromJson(a.getJSONObject(it)) } }
     } catch (_: JSONException) { emptyList() } catch (_: java.time.DateTimeException) { emptyList() }
@@ -216,7 +220,7 @@ class Player(context: Context) {
 
     // --- Copia de seguridad ---
 
-    fun export(): JSONObject = JSONObject().putOpt("nacimiento", birth?.toString()).put("ganado", JSONArray(gains().map { it.toJson() })).put("refugio", JSONArray(rests().map { it.toJson() }))
+    fun export(): JSONObject = JSONObject().putOpt("nacimiento", birth?.toString()).put("perfil", profile.toJson()).putOpt("foto", Photo.export(app)).put("ganado", JSONArray(gains().map { it.toJson() })).put("refugio", JSONArray(rests().map { it.toJson() }))
         .put("nombres", JSONObject().apply { Stat.entries.forEach { stat -> sp.getString(NAME + stat.name, null)?.let { put(stat.name, it) } } })
 
     /** Reemplaza todo por lo de [data], que ya pasó por [check]. */
@@ -225,7 +229,9 @@ class Player(context: Context) {
         if (data.has("nacimiento")) edit.putString(BIRTH, data.getString("nacimiento"))
         data.optJSONArray("refugio")?.let { edit.putString(RESTS, it.toString()) }
         data.optJSONObject("nombres")?.let { names -> Stat.entries.forEach { if (names.has(it.name)) edit.putString(NAME + it.name, names.getString(it.name)) } }
+        data.optJSONObject("perfil")?.let { edit.putString(PROFILE, it.toString()) }
         edit.apply()
+        Photo.restore(app, if (data.has("foto")) data.getString("foto") else null)
     }
 
     companion object {
@@ -233,11 +239,14 @@ class Player(context: Context) {
         private const val GAINS = "ganado"
         private const val NAME = "nombre_"
         private const val RESTS = "refugio"
+        private const val PROFILE = "perfil"
 
         /** Falla si algo no se puede leer, antes de tocar nada. */
         fun check(data: JSONObject) {
             if (data.has("nacimiento")) LocalDate.parse(data.getString("nacimiento"))
             data.optJSONArray("refugio")?.let { a -> for (i in 0 until a.length()) Rest.fromJson(a.getJSONObject(i)) }
+            data.optJSONObject("perfil")?.let(Profile::fromJson)
+            if (data.has("foto")) Photo.check(data.getString("foto"))
             data.getJSONArray("ganado").let { a -> for (i in 0 until a.length()) Gain.fromJson(a.getJSONObject(i)) }
         }
 

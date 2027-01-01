@@ -1,18 +1,25 @@
 package com.pronectis.mapavivo
 
 import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Toast
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 /** La ficha de jugador: nivel por edad, rango por respeto, estadísticas y lo último que se ganó. */
@@ -20,12 +27,14 @@ class PlayerActivity : Activity() {
     private lateinit var player: Player
     private lateinit var box: LinearLayout
     private var allGains = false
+    private var photo: Bitmap? = null
 
     private fun dp(value: Int) = Ui.dp(this, value)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         player = Player(this)
+        photo = Photo.load(this)
         box = MiniUi.column(this)
         val scroll = ScrollView(this).apply { setBackgroundColor(MiniUi.NAVY); addView(box) }
         MiniUi.edges(this, scroll) { top, bottom -> box.setPadding(dp(20), dp(16) + top, dp(20), dp(24) + bottom) }
@@ -51,31 +60,68 @@ class PlayerActivity : Activity() {
         val respect = gains.sumOf { it.respect }
         val rank = Rank.of(respect)
         box.removeAllViews()
-        box.addView(MiniUi.title(this, "FICHA", 40f))
+        box.addView(MiniUi.row(this).apply {
+            addView(MiniUi.title(context, "FICHA", 40f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.l_pencil)
+                setColorFilter(MiniUi.SUB)
+                setPadding(dp(11), dp(11), dp(11), dp(11))
+                background = Ui.pressable(MiniUi.NAVY, 0f)
+                contentDescription = "Editar mis datos"
+                isFocusable = true
+                setOnClickListener { editProfile() }
+            }, LinearLayout.LayoutParams(dp(46), dp(46)))
+        })
 
-        // Nivel: la edad.
+        // La credencial: foto, nombre y nivel, que es la edad.
+        val profile = player.profile
         val birth = player.birth
         val years = birth?.let { ChronoUnit.YEARS.between(it, today).toInt() }
         box.addView(MiniUi.row(this).apply {
-            addView(MiniUi.title(context, years?.toString() ?: "?", 44f).apply {
-                gravity = Gravity.CENTER
+            gravity = Gravity.TOP
+            addView(FrameLayout(context).apply {
                 background = GradientDrawable().apply { setColor(MiniUi.FIELD); setStroke(dp(4), rank.color) }
-            }, LinearLayout.LayoutParams(dp(84), dp(84)))
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                addView(ImageView(context).apply {
+                    val photo = photo
+                    if (photo != null) { setImageBitmap(photo); scaleType = ImageView.ScaleType.CENTER_CROP }
+                    else { setImageResource(R.drawable.l_cam); setColorFilter(MiniUi.SUB); setPadding(dp(34), dp(34), dp(34), dp(34)) }
+                }, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+                if (years != null) addView(MiniUi.title(context, "$years", 26f, MiniUi.NAVY).apply { gravity = Gravity.CENTER; setBackgroundColor(rank.color) },
+                    FrameLayout.LayoutParams(dp(42), dp(38), Gravity.END or Gravity.BOTTOM))
+                contentDescription = if (photo == null) "Poner mi foto" else "Cambiar mi foto"
+                setOnClickListener { if (photo == null) pickPhoto() else photoOptions() }
+            }, LinearLayout.LayoutParams(dp(124), dp(124)))
             addView(MiniUi.column(context).apply {
                 addView(MiniUi.label(context, rank.title, rank.color))
-                if (birth == null || years == null) {
-                    addView(MiniUi.title(context, "TU NIVEL ES TU EDAD", 26f))
-                } else {
-                    val before = birth.plusYears(years.toLong())
-                    val next = birth.plusYears(years + 1L)
-                    val left = ChronoUnit.DAYS.between(today, next)
-                    addView(MiniUi.title(context, "NIVEL $years", 32f))
-                    addView(bar(ChronoUnit.DAYS.between(before, today).toFloat() / ChronoUnit.DAYS.between(before, next), MiniUi.PINK), MiniUi.below(context, 6, dp(8)))
-                    addView(Ui.text(context, if (left == 1L) "Falta 1 día para el nivel ${years + 1}" else "Faltan $left días para el nivel ${years + 1}", 13f, MiniUi.SUB), MiniUi.below(context, 5))
-                }
+                addView(MiniUi.title(context, profile.name.ifEmpty { "Tu nombre" }.uppercase(), 30f, if (profile.name.isEmpty()) MiniUi.SUB else Color.WHITE).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, MiniUi.below(context, 2))
+                addView(Ui.text(context, profile.job.ifEmpty { "Profesión o carrera" }, 15f, if (profile.job.isEmpty()) MiniUi.SUB else Color.WHITE).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, MiniUi.below(context, 4))
+                if (profile.city.isNotEmpty()) addView(Ui.text(context, profile.city, 14f, MiniUi.SUB).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, MiniUi.below(context, 2))
+                contentDescription = "Editar mis datos"
+                setOnClickListener { editProfile() }
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(16) })
-            if (birth != null) { contentDescription = "Cambiar la fecha de nacimiento"; setOnClickListener { askBirth() } }
-        }, MiniUi.below(this, 18))
+        }, MiniUi.below(this, 16))
+        if (profile.motto.isNotEmpty()) box.addView(Ui.text(this, "“${profile.motto}”", 16f).apply { setTypeface(typeface, android.graphics.Typeface.ITALIC) }, MiniUi.below(this, 14))
+        profile.likes.chunked(3).forEach { three ->
+            box.addView(LinearLayout(this).apply {
+                three.forEachIndexed { i, like ->
+                    addView(MiniUi.row(context).apply {
+                        gravity = Gravity.CENTER
+                        setBackgroundColor(MiniUi.FIELD)
+                        addView(ImageView(context).apply { setImageResource(like.glyph); setColorFilter(MiniUi.SOFT_PINK) }, LinearLayout.LayoutParams(dp(16), dp(16)))
+                        addView(Ui.text(context, like.title, 12f).apply { maxLines = 1; setPadding(dp(6), 0, 0, 0) })
+                    }, LinearLayout.LayoutParams(0, dp(34), 1f).apply { if (i > 0) marginStart = dp(6) })
+                }
+                repeat(3 - three.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(6) }) }
+            }, MiniUi.below(this, 8))
+        }
+        if (birth != null && years != null) {
+            val before = birth.plusYears(years.toLong())
+            val next = birth.plusYears(years + 1L)
+            val left = ChronoUnit.DAYS.between(today, next)
+            box.addView(bar(ChronoUnit.DAYS.between(before, today).toFloat() / ChronoUnit.DAYS.between(before, next), MiniUi.PINK), MiniUi.below(this, 16, dp(8)))
+            box.addView(Ui.text(this, "Nivel $years. " + if (left == 1L) "Falta 1 día para el ${years + 1}" else "Faltan $left días para el ${years + 1}", 13f, MiniUi.SUB), MiniUi.below(this, 5))
+        }
         if (birth == null) box.addView(MiniUi.button(this, "Poner mi fecha de nacimiento", main = true, ::askBirth), MiniUi.below(this, 14))
         else if (years != null && years > 0 && ChronoUnit.DAYS.between(birth.plusYears(years.toLong()), today) < BIRTHDAY_DAYS) paintYear(birth.plusYears(years.toLong()), years, gains)
 
@@ -122,9 +168,103 @@ class PlayerActivity : Activity() {
             }, MiniUi.below(this, 6))
         }
 
+        paintNumbers(gains)
         box.addView(MiniUi.label(this, "Lo último que ganaste"), MiniUi.below(this, 28))
         paintGains(gains)
         if (!player.resting) box.addView(MiniUi.item(this, R.drawable.l_home, "Refugio", "Para vacaciones o enfermedad: congela estrellas y estadísticas") { askRest() }, MiniUi.below(this, 28))
+    }
+
+    /** Lo hecho hasta ahora, en seis datos. */
+    private fun paintNumbers(gains: List<Gain>) {
+        val workouts = Workouts(this)
+        val streak = HabitStore.all(this).maxOfOrNull { it.streak() } ?: 0
+        val days = gains.firstOrNull()?.let { ChronoUnit.DAYS.between(it.day, LocalDate.now()) + 1 } ?: 0
+        box.addView(MiniUi.label(this, "En números"), MiniUi.below(this, 28))
+        listOf(
+            "${gains.count { it.id.startsWith("m") }}" to "misiones", Fmt.km(workouts.runs().sumOf { it.meters }.toDouble()) to "kilómetros", "${workouts.sessions().size}" to "gimnasio",
+            "$streak" to "mejor racha actual", "${gains.maxOfOrNull { it.respect } ?: 0}" to "mayor premio", number(days.toInt()) to if (days == 1L) "día jugado" else "días jugados",
+        ).chunked(3).forEach { three ->
+            box.addView(LinearLayout(this).apply { three.forEach { (value, name) -> addView(MiniUi.stat(context, value, name, 30f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f)) } }, MiniUi.below(this, 10))
+        }
+    }
+
+    // --- Datos propios ---
+
+    private fun editProfile() = Ui.sheet(this, "Mis datos", 0.85f, dim = true) { dialog, sheet ->
+        val now = player.profile
+        fun field(label: String, value: String, max: Int) = Ui.field(this, label).apply {
+            filters = arrayOf(android.text.InputFilter.LengthFilter(max))
+            setText(value)
+            sheet.addView(this, gap(if (sheet.childCount == 0) 0 else 8))
+        }
+        val name = field("Nombre o apodo", now.name, 24)
+        val job = field("Profesión o carrera", now.job, 40)
+        val city = field("Barrio o ciudad", now.city, 30)
+        val motto = field("Una frase tuya", now.motto, 80)
+        val birth = birthField().also { sheet.addView(it, gap(8)) }
+        sheet.addView(Ui.text(this, "Lo que te gusta (hasta ${Profile.MAX_LIKES})", 13f, Ui.MUTED), gap(16))
+        val likes = now.likes.toMutableList()
+        Like.entries.chunked(4).forEach { four ->
+            sheet.addView(LinearLayout(this).apply {
+                four.forEachIndexed { i, like ->
+                    addView(MiniUi.column(context).apply {
+                        gravity = Gravity.CENTER
+                        val icon = ImageView(context).apply { setImageResource(like.glyph) }
+                        val text = Ui.text(context, like.title, 11f).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, dp(4), 0, 0) }
+                        fun paint() {
+                            val on = like in likes
+                            background = Ui.pressable(if (on) Ui.LIGHT else Ui.FIELD, dp(14).toFloat())
+                            icon.setColorFilter(if (on) Ui.DARK else Color.WHITE)
+                            text.setTextColor(if (on) Ui.DARK else Color.WHITE)
+                            isSelected = on
+                        }
+                        addView(icon, LinearLayout.LayoutParams(dp(20), dp(20)))
+                        addView(text)
+                        paint()
+                        contentDescription = like.title
+                        isFocusable = true
+                        setOnClickListener { if (like in likes) likes -= like else if (likes.size < Profile.MAX_LIKES) likes += like; paint() }
+                    }, LinearLayout.LayoutParams(0, dp(58), 1f).apply { if (i > 0) marginStart = dp(6) })
+                }
+            }, gap(8))
+        }
+        sheet.addView(Ui.wideButton(this, "Guardar", Ui.PINK, Ui.DARK) {
+            if (!saveBirth(birth)) return@wideButton
+            fun value(field: EditText) = field.text.toString().trim()
+            player.profile = Profile(value(name), value(job), value(city), value(motto), likes)
+            dialog.dismiss()
+            paint()
+        }, gap(16))
+        sheet.addView(Ui.text(this, "Queda en este teléfono y en tu copia de seguridad.", 12f, Ui.MUTED), gap(10))
+    }
+
+    private fun photoOptions() = Ui.sheet(this, "Tu foto", 0.4f, dim = true) { dialog, sheet ->
+        sheet.addView(Ui.actions(this, listOf(
+            Ui.Action(R.drawable.l_img, "Cambiar", "Elegir otra foto") { dialog.dismiss(); pickPhoto() },
+            Ui.Action(R.drawable.l_trash, "Sacar", "Sacar la foto", Ui.PINK) { dialog.dismiss(); Photo.remove(this); photo = null; paint() },
+        )))
+    }
+
+    private fun pickPhoto() {
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), REQ_PHOTO)
+        } catch (_: android.content.ActivityNotFoundException) { Toast.makeText(this, "No hay una app para elegir fotos.", Toast.LENGTH_LONG).show() }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data ?: return
+        if (requestCode != REQ_PHOTO || resultCode != RESULT_OK) return
+        thread {
+            val found = Photo.read(this, uri)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (found == null) Toast.makeText(this, "No se pudo leer esa imagen.", Toast.LENGTH_LONG).show()
+                else Photo.frame(this, found) { photo = Photo.load(this); paint() }
+            }
+        }
     }
 
     private fun askRest() = Ui.sheet(this, "Refugio", 0.5f, dim = true) { dialog, sheet ->
@@ -179,18 +319,28 @@ class PlayerActivity : Activity() {
 
     private fun gap(top: Int) = LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(top) }
 
+    private fun birthField() = Ui.field(this, "Nacimiento: día/mes/año").apply {
+        inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_DATE
+        player.birth?.let { setText(it.format(DateTimeFormatter.ofPattern("d/M/yyyy"))) }
+    }
+
+    /** Vacía, la borra. Devuelve false si lo escrito no es una fecha. */
+    private fun saveBirth(field: EditText): Boolean {
+        val text = field.text.toString()
+        val date = Player.parseBirth(text)
+        if (date == null && text.isNotBlank()) { field.error = "Escribila así: 24/10/1990"; field.requestFocus(); return false }
+        player.birth = date
+        return true
+    }
+
     private fun askBirth() {
         Ui.sheet(this, "Fecha de nacimiento", 0.6f, dim = true) { dialog, sheet ->
             sheet.addView(Ui.text(this, "Tu nivel es tu edad y sube en cada cumpleaños. La fecha queda en este teléfono y en tu copia de seguridad.", 15f, Ui.MUTED))
-            val field = Ui.field(this, "Día/mes/año").apply {
-                inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_DATE
-                player.birth?.let { setText(it.format(DateTimeFormatter.ofPattern("d/M/yyyy"))) }
-            }
+            val field = birthField()
             sheet.addView(field, gap(14))
             sheet.addView(Ui.wideButton(this, "Guardar", Ui.PINK, Ui.DARK) {
-                val date = Player.parseBirth(field.text.toString())
-                if (date == null) { field.error = "Escribila así: 24/10/1990"; return@wideButton }
-                player.birth = date
+                if (field.text.isBlank()) { field.error = "Escribila así: 24/10/1990"; return@wideButton }
+                if (!saveBirth(field)) return@wideButton
                 dialog.dismiss()
                 paint()
             }, gap(16))
@@ -222,6 +372,7 @@ class PlayerActivity : Activity() {
     private companion object {
         val AR = Locale("es", "AR")
         const val SHORT = 6
+        const val REQ_PHOTO = 3
         const val MAX_GAINS = 200
         /** El resumen del año se ve en el cumpleaños y los días que siguen. */
         const val BIRTHDAY_DAYS = 7
