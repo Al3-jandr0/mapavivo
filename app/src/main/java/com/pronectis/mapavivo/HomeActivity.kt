@@ -539,7 +539,7 @@ class HomeActivity : Activity() {
             override fun onDown(event: MotionEvent) = onCard(event) || onClock(event)
             override fun onSingleTapUp(event: MotionEvent): Boolean {
                 if (onCard(event)) { if (Tracker.live != null) startActivity(Intent(context, RunActivity::class.java)) else openMissions() }
-                else if (onClock(event) && !ClockPainter.openAlarms(this@HomeActivity)) toast("No encontré la app de alarmas.")
+                else if (onClock(event)) ClockActivity.start(this@HomeActivity)
                 return true
             }
             override fun onLongPress(event: MotionEvent) {

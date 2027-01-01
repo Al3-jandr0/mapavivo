@@ -106,6 +106,9 @@ No sirve para publicar en Play Store.
 | `HomeSetup.kt` | Prender y apagar el inicio, y el modo seguro |
 | `Apps.kt` | Apps instaladas y las elegidas para el costado |
 | `AppIcons.kt` | Íconos de las apps con el estilo del mapa: un dibujo de línea por función, su silueta propia o su inicial |
+| `Clocks.kt` | Miniapp de reloj: alarmas, temporizadores y cronómetro guardados, y cómo se programan en Android |
+| `RingService.kt` | Hace sonar las alarmas y muestra la pantalla para apagarlas |
+| `ClockActivity.kt` | Pantallas de la miniapp de reloj |
 | `ClockSheet.kt` | Panel para elegir y acomodar el reloj |
 | `TrainActivity.kt` | Miniapp de entrenamiento: empezar una salida, rutinas e historial |
 | `RunActivity.kt` | Salida en vivo sobre el mapa y su resumen |

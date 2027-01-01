@@ -35,6 +35,7 @@ class App(val component: ComponentName, val label: String, val icon: Drawable, v
 enum class MiniApp(val title: String, val glyph: Int, private val screen: String) {
     ENTRENAR("Entrenar", R.drawable.l_run, "TrainActivity"),
     MISIONES("Misiones", R.drawable.l_flag, "Misiones"),
+    RELOJ("Reloj", R.drawable.l_clock, "ClockActivity"),
     ;
 
     fun component(context: Context) = ComponentName(context.packageName, "com.pronectis.mapavivo.$screen")
@@ -42,6 +43,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
     fun intent(context: Context): Intent = when (this) {
         ENTRENAR -> Intent(context, TrainActivity::class.java)
         MISIONES -> Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN, SettingsActivity.OPEN_MISSIONS)
+        RELOJ -> Intent(context, ClockActivity::class.java)
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     companion object {
