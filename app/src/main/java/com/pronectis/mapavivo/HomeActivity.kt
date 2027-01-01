@@ -125,7 +125,7 @@ class HomeActivity : Activity() {
         root.addView(hud, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
         controls = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
-        side = FrameLayout(this).apply { clipChildren = false }
+        side = FrameLayout(this)
         controls.addView(side, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         drawerButton = Ui.roundButton(this, R.drawable.ic_apps, "Todas las apps") { openDrawer() }.apply {
             setOnLongClickListener { IconSheet.show(this@HomeActivity, onlyDrawer = true); true }
