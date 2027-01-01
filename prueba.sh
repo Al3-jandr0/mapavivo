@@ -89,6 +89,12 @@ elif [ "$MODO" = relojapp ]; then
  adb shell pm grant $P android.permission.POST_NOTIFICATIONS; tap "Temporizador"; tap "1 min"; adb shell input swipe 200 1020 200 1100 300; sleep 1; tap "1 min"; tap "Empezar"; cj timer; adb shell input keyevent HOME; adb shell input keyevent POWER; sleep 62; shot 06-termina; frente termina; adb shell input tap 540 1902; sleep 2; cj listo; adb shell dumpsys activity services $P | grep -c RingService
  adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; adb shell am start -n $C; sleep 2; tap "Alarmas"; adb shell input tap 300 750; sleep 2; shot 07-editar; tap "Borrar alarma"; sleep 1; shot 08-borrada; cj borrada
  abrir 4; tap "Ajustes"; tap "Reloj del inicio"; sleep 1; shot 09-ajustes; tap "Abrir alarmas y temporizador"; sleep 2; frente ajustes
+elif [ "$MODO" = boton ]; then
+ C=$P/.ClockActivity; st(){ echo "[abre $1]"; adb logcat -d | grep -E "START u0.*ClockActivity" | tail -2 | cut -c1-260; }
+ bo(){ tap "Ajustes"; tap "Reloj del inicio"; tap "Abrir alarmas y temporizador"; sleep 5; frente $1; st $1; shot $1; }
+ abrir 12; bo 00-solo; adb shell input keyevent BACK; sleep 2; frente atras; adb shell input keyevent BACK; adb shell input keyevent BACK
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; adb shell input tap 540 250; sleep 4; frente inicio; adb shell input keyevent HOME; sleep 3; abrir 8; bo 01-coninicio
+ for k in 1 2 3 4 5 6 7 8; do adb shell input keyevent HOME; sleep 3; adb shell input tap 540 250; sleep 3; done; frente vueltas; adb shell input keyevent HOME; sleep 4; frente casa; shot 02-casa
 elif [ "$MODO" = alarma ] || [ "$MODO" = tiempo ] || [ "$MODO" = reinicio ]; then
  C=$P/.ClockActivity; cj(){ echo "[$1] $(adb shell "run-as $P cat /data/user_de/0/$P/shared_prefs/reloj.xml" | sed 's/&quot;/"/g' | cut -c1-700)"; }
  son(){ echo "[suena $1] $(adb shell dumpsys activity services $P | grep -E 'RingService|isForeground' | tr -s ' ' | tr '\n' ' ' | cut -c1-260) | $(adb shell dumpsys audio | grep -iE 'USAGE_ALARM' | grep -iE 'state:started' | head -1 | cut -c1-200)"; }
