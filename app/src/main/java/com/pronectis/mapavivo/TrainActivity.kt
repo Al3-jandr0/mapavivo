@@ -48,7 +48,7 @@ class TrainActivity : Activity() {
         box.addView(MiniUi.label(this, "Salir"), MiniUi.below(this, 28))
         val live = Tracker.current(this)
         if (live != null) {
-            box.addView(MiniUi.item(this, R.drawable.l_run, if (live.paused) "Salida en pausa" else "Salida en curso",
+            box.addView(MiniUi.item(this, live.kind.glyph, if (live.paused) "Salida en pausa" else "Salida en curso",
                 "${Fmt.km(live.meters)} km · ${Fmt.time(live.seconds())}", main = true) { openRun() }, MiniUi.below(this, 12))
         } else {
             var kind = RunKind.entries.firstOrNull { it.name == store.sp.getString(LAST_KIND, null) } ?: RunKind.CORRER
@@ -92,7 +92,7 @@ class TrainActivity : Activity() {
             else date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("es", "AR")))
     }
 
-    private fun runRow(run: Run) = MiniUi.item(this, R.drawable.l_run, "${run.kind.title} ${Fmt.km(run.meters.toDouble())} km",
+    private fun runRow(run: Run) = MiniUi.item(this, run.kind.glyph, "${run.kind.title} ${Fmt.km(run.meters.toDouble())} km",
         "${day(run.id)} · ${Fmt.time(run.seconds)} · ${Fmt.pace(run.seconds.toDouble(), run.meters.toDouble())} min/km") {
         startActivity(Intent(this, RunActivity::class.java).putExtra(RunActivity.EXTRA_ID, run.id))
     }

@@ -64,15 +64,15 @@ elif [ "$MODO" = iconos ] || [ "$MODO" = iconosdia ]; then
 elif [ "$MODO" = entrenar ] || [ "$MODO" = corte ]; then
  J=0; anda(){ for k in $(seq 1 $1); do J=$((J+1)); adb emu geo fix $(python3 -c "
 import math,sys
-j=$J; a=j*0.05
+j=$J; a=j*0.02
 print('%.6f %.6f'%(-58.3645+0.0045*math.sin(a),-34.6085+0.0036*(1-math.cos(a))))") >/dev/null; sleep 0.8; done; }
  vivo(){ echo "[vivo $1] $(adb shell "run-as $P cat files/salida_en_curso.json" | cut -c1-110) servicio: $(adb shell dumpsys activity services $P | grep -c 'TrackService.*}$') $(adb shell dumpsys activity services $P | grep -m1 -o 'isForeground=[a-z]*')"; }
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 10
  tap "Todas las apps"; shot 00-lista; tap "Entrenar"; sleep 2; shot 01-entrenar; tap "Bici"; tap "2 km"; tap "Empezar"; tap "Allow"; sleep 4; frente corrida; anda 20; shot 02-vivo; vivo 1
 fi
 if [ "$MODO" = entrenar ]; then
- adb shell input keyevent HOME; sleep 2; anda 5; shot 03-tarjeta; adb shell cmd statusbar expand-notifications; sleep 2; shot 04-aviso; adb shell cmd statusbar collapse; sleep 1
- adb shell input keyevent POWER; anda 25; vivo apagada; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 2; adb shell input tap 400 2190; sleep 4; frente tarjeta; shot 05-vuelve
+ adb shell input keyevent HOME; sleep 2; shot 03a-tarjeta; anda 5; frente casa; shot 03b-tarjeta; anda 8; shot 03c-tarjeta; adb shell cmd statusbar expand-notifications; sleep 2; shot 04-aviso; adb shell cmd statusbar collapse; sleep 1
+ adb shell input keyevent POWER; anda 25; vivo apagada; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 5; adb shell input tap 400 2190; sleep 3; frente tarjeta; shot 05a-vuelve; anda 8; shot 05b-vuelve; anda 8; shot 05c-vuelve; adb logcat -d | grep -iE "salida:|mbgl" | tail -30
  tap "Pausar"; shot 06-pausa; anda 8; vivo pausa; tap "Seguir"; anda 60; vivo final; shot 07-meta; tap "Terminar"; shot 08-pregunta; tap "Terminar y guardar"; sleep 4; shot 09-resumen; tap "Listo"; sleep 2
  tap "Usar un ejemplo"; shot 10-rutinas; tap "Cuerpo completo"; shot 11-rutina; tap "Empezar"; sleep 2; shot 12-serie; tap "Más peso"; tap "Más peso"; tap "Serie hecha"; sleep 1; shot 13-descanso; tap "Seguir ahora"; tap "Serie hecha"; tap "Seguir ahora"; tap "Serie hecha"; sleep 1; shot 14-cambia
  tap "Terminar"; tap "Terminar y guardar"; sleep 1; shot 15-cumplida; tap "Listo"; sleep 1; baja; shot 16-historial; tap "~km"; 
