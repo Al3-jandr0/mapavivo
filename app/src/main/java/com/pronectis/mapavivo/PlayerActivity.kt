@@ -182,7 +182,7 @@ class PlayerActivity : Activity() {
         box.addView(MiniUi.label(this, "En números"), MiniUi.below(this, 28))
         listOf(
             "${gains.count { it.id.startsWith("m") }}" to "misiones", Fmt.km(workouts.runs().sumOf { it.meters }.toDouble()) to "kilómetros", "${workouts.sessions().size}" to "gimnasio",
-            "$streak" to "mejor racha actual", "${gains.maxOfOrNull { it.respect } ?: 0}" to "mayor premio", number(days.toInt()) to if (days == 1L) "día jugado" else "días jugados",
+            "$streak" to "racha", "${gains.maxOfOrNull { it.respect } ?: 0}" to "mayor premio", number(days.toInt()) to if (days == 1L) "día jugado" else "días jugados",
         ).chunked(3).forEach { three ->
             box.addView(LinearLayout(this).apply { three.forEach { (value, name) -> addView(MiniUi.stat(context, value, name, 30f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f)) } }, MiniUi.below(this, 10))
         }
