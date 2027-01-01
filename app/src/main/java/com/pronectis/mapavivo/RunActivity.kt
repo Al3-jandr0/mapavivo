@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -38,6 +40,8 @@ class RunActivity : Activity() {
     private var map: MapLibreMap? = null
     private var route: GeoJsonSource? = null
     private var following = true
+    private var loaded = false
+    private var shownWorld: World? = null
     private var shownRun: Run? = null
     private val handler = Handler(Looper.getMainLooper())
     private val compass: Compass by lazy { Compass(this) { overlay.heading = heading(); overlay.invalidate() } }
@@ -62,11 +66,11 @@ class RunActivity : Activity() {
         mapView = MapRenderer.view(this, prefs.world)
         mapView.defaultFocusHighlightEnabled = false
         mapView.onCreate(savedInstanceState)
-        val opened = android.os.SystemClock.elapsedRealtime()
-        fun log(what: String) = android.util.Log.i("MapaVivo", "salida: $what ${android.os.SystemClock.elapsedRealtime() - opened} ms")
-        mapView.addOnDidFinishLoadingStyleListener { log("estilo") }
-        mapView.addOnDidFinishLoadingMapListener { log("mapa") }
-        mapView.addOnDidFailLoadingMapListener { log("error $it") }
+        val opened = SystemClock.elapsedRealtime()
+        mapView.addOnDidFinishLoadingMapListener {
+            if (!loaded) Log.i("MapaVivo", "salida: mapa listo en ${SystemClock.elapsedRealtime() - opened} ms")
+            loaded = true
+        }
         overlay = MapOverlay(this)
         val root = FrameLayout(this)
         root.setBackgroundColor(Look.of(this, prefs.world).color(Tint.GROUND))
@@ -119,6 +123,13 @@ class RunActivity : Activity() {
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && shownRun == null) { following = false; recenter.visibility = View.VISIBLE }
         }
         prefs.lastFix()?.let { (lat, lon) -> m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), ZOOM)) }
+        paintMap()
+        place()
+    }
+
+    private fun paintMap() {
+        val m = map ?: return
+        shownWorld = prefs.world
         m.setStyle(MapRenderer.styleFor(this, prefs.world)) { style ->
             val source = GeoJsonSource(ROUTE)
             style.addSource(source)
@@ -130,7 +141,6 @@ class RunActivity : Activity() {
             route = source
             drawRoute()
         }
-        place()
     }
 
     private fun parts() = shownRun?.let { Track.decode(Workouts(this).track(it.id)) } ?: Tracker.live?.parts.orEmpty()
@@ -164,7 +174,10 @@ class RunActivity : Activity() {
         overlay.fix = lat to lon
         overlay.invalidate()
         val m = map ?: return
-        if (following) m.animateCamera(CameraUpdateFactory.newCameraPosition(camera(LatLng(lat, lon), m.cameraPosition.zoom.coerceAtLeast(15.0))), 600)
+        if (!following) return
+        val update = CameraUpdateFactory.newCameraPosition(camera(LatLng(lat, lon), m.cameraPosition.zoom.coerceAtLeast(15.0)))
+        // Animar mientras carga le quita fuerza a la carga: el mapa tarda mucho más en aparecer.
+        if (loaded) m.animateCamera(update, 600) else m.moveCamera(update)
     }
 
     // --- En vivo ---
@@ -306,6 +319,8 @@ class RunActivity : Activity() {
     override fun onStart() {
         super.onStart()
         mapView.onStart()
+        DayCycle.apply(this)
+        if (map != null && shownWorld != prefs.world) paintMap()
         Tracker.watch(changed)
         if (shownRun == null) { compass.start(); changed() }
         handler.post(tick)

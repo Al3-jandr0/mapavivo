@@ -73,7 +73,7 @@ fi
 if [ "$MODO" = entrenar ]; then
  adb shell input keyevent HOME; sleep 2; shot 03a-tarjeta; anda 5; frente casa; shot 03b-tarjeta; anda 8; shot 03c-tarjeta; adb shell cmd statusbar expand-notifications; sleep 2; shot 04-aviso; adb shell cmd statusbar collapse; sleep 1
  adb shell input keyevent POWER; anda 25; vivo apagada; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 5; adb shell input tap 400 2190; sleep 3; frente tarjeta; shot 05a-vuelve; anda 8; shot 05b-vuelve; anda 8; shot 05c-vuelve; adb logcat -d | grep -iE "salida:|mbgl" | tail -30
- tap "Pausar"; shot 06-pausa; anda 8; vivo pausa; tap "Seguir"; anda 60; vivo final; shot 07-meta; tap "Terminar"; shot 08-pregunta; tap "Terminar y guardar"; sleep 4; shot 09-resumen; tap "Listo"; sleep 2
+ tap "Pausar"; shot 06-pausa; anda 8; vivo pausa; tap "Seguir"; anda 60; vivo final; shot 07-meta; tap "Terminar"; shot 08-pregunta; tap "Terminar y guardar"; sleep 4; shot 09-resumen; tap "Listo"; sleep 2; tap "Todas las apps"; tap "Entrenar"; sleep 1
  tap "Usar un ejemplo"; shot 10-rutinas; tap "Cuerpo completo"; shot 11-rutina; tap "Empezar"; sleep 2; shot 12-serie; tap "Más peso"; tap "Más peso"; tap "Serie hecha"; sleep 1; shot 13-descanso; tap "Seguir ahora"; tap "Serie hecha"; tap "Seguir ahora"; tap "Serie hecha"; sleep 1; shot 14-cambia
  tap "Terminar"; tap "Terminar y guardar"; sleep 1; shot 15-cumplida; tap "Listo"; sleep 1; baja; shot 16-historial; tap "~km"; 
  adb shell "run-as $P cat shared_prefs/entrenar.xml; run-as $P ls -l files/salidas" | cut -c1-900
@@ -90,18 +90,22 @@ elif [ "$MODO" = tinta ]; then
  adb shell am force-stop $P; adb shell input keyevent HOME; sleep 10; shot 13-reinicio; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep icon
  tap "Todas las apps"; adb shell input swipe 400 900 400 900 900; sleep 2; shot 14-lista; adb shell input keyevent BACK; adb shell input keyevent BACK; menu; tap "Íconos de las apps"; tap "Colores"; shot 15-colores; tap "Originales"; shot 16-originales
 elif [ "$MODO" = ciclo ]; then
- W=com.pronectis.mapavivo; adb shell settings put global auto_time 0; hora(){ adb shell date 0615$1 2026.00 >/dev/null 2>&1 || adb shell date 0615${1}2026.00 >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1; }
+ hora(){ adb shell cmd alarm set-timezone $(python3 -c "
+import time
+o=($1-time.gmtime().tm_hour+24)%24
+o=o-24 if o>12 else o
+print('Etc/GMT%+d'%-o if o else 'Etc/GMT')") >/dev/null; sleep 1; }
  paleta(){ echo "[paleta $1] $(adb shell date +%H:%M) $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E 'name="(world|day_cycle)' | tr -d '\n' | cut -c1-460)"; }
  python3 - <<'Q'
 import html,re
 t=open('p.xml').read(); t=t.replace('<map>','<map><string name="icon_ink">BELLEZA</string><string name="app_icons">'+html.escape('{"com.android.chrome/com.google.android.apps.chrome.Main":{"color":"BELLEZA","tinta":"BLANCO","original":false,"silueta":false}}')+'</string>',1); open('q.xml','w').write(t)
 Q
- adb shell am force-stop $P; seed q.xml; hora 1200; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-noche-rosa; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep icon
+ adb shell am force-stop $P; seed q.xml; hora 12; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-noche-rosa; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep icon
  abrir 6; tap "Ajustes"; tap "Paletas según la hora"; shot 01-panel; tap "Cambiar la paleta sola"; sleep 5; shot 02-prendido; paleta dia; adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 10; shot 03-inicio-dia
- hora 1859; sleep 3; shot 04-antes; sleep 65; shot 05-atardecer; paleta atardecer
- adb shell input swipe 540 1150 540 1150 900; sleep 2; tap "Íconos de las apps"; tap "Color del ícono 8"; sleep 1; shot 06-iconos; adb shell input keyevent BACK; sleep 1
- hora 2200; sleep 62; shot 07-noche; paleta noche; hora 0700; sleep 62; shot 08-manana; paleta manana; hora 0300; sleep 62; paleta madrugada
- abrir 5; tap "Elegir estilo"; shot 09-estilos; tap "VICE: NEÓN"; sleep 3; shot 10-mano; paleta mano; adb shell input keyevent BACK; tap "Ajustes"; tap "Paletas según la hora"; tap "Hora de Noche"; shot 11-hora; adb shell input keyevent BACK; tap "Paleta de Día"; shot 12-elegir; tap "LEONIDA: PLAYA"; shot 13-elegida; paleta elegida
+ hora 19; sleep 12; shot 05-atardecer; paleta atardecer
+ adb shell input swipe 540 1150 540 1150 900; sleep 2; tap "Íconos de las apps"; tap "Color del ícono 2"; sleep 1; shot 06-iconos; adb shell input keyevent BACK; sleep 1
+ hora 22; sleep 12; shot 07-noche; paleta noche; hora 7; sleep 12; shot 08-manana; paleta manana; hora 3; sleep 10; paleta madrugada
+ abrir 8; shot 08b-app; tap "Elegir estilo"; shot 09-estilos; tap "VICE: NEÓN"; sleep 3; shot 10-mano; paleta mano; adb shell input keyevent BACK; tap "Ajustes"; tap "Paletas según la hora"; tap "Hora de Noche"; shot 11-hora; adb shell input keyevent BACK; tap "Paleta de Día"; shot 12-elegir; tap "LEONIDA: PLAYA"; shot 13-elegida; paleta elegida
 elif [ "$MODO" = guardia ]; then
  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
  abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia
