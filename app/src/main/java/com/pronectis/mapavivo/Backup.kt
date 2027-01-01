@@ -7,10 +7,10 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 /**
- * Copia de seguridad en un archivo: lugares, misiones, entrenamientos, alarmas, retoques de estilos y ajustes. No lleva tu última ubicación.
+ * Copia de seguridad en un archivo: lugares, misiones, entrenamientos, alarmas, la ficha de jugador, retoques de estilos y ajustes. No lleva tu última ubicación.
  * Solo se leen claves conocidas y con su tipo, así un archivo dañado no puede dejar la app sin abrir.
  */
-class Backup private constructor(private val values: Map<String, Any>, val date: String, val places: Int, val missions: Int, private val training: JSONObject?, private val clock: JSONObject?) {
+class Backup private constructor(private val values: Map<String, Any>, val date: String, val places: Int, val missions: Int, private val training: JSONObject?, private val clock: JSONObject?, private val player: JSONObject?) {
 
     /** Reemplaza todo lo que hay por lo de la copia. */
     fun restore(context: Context) {
@@ -30,6 +30,9 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
         // Las copias de antes de la 0.12 no traen entrenamientos: en ese caso quedan los que hay.
         training?.let { Workouts(context).restore(it) }
         clock?.let { Clocks.restore(context, it) }
+        // Una copia de antes de la 0.16 no trae ficha: queda la que hay, y se suma lo entrenado que venga en la copia.
+        player?.let { Player(context).restore(it) }
+        Player(context).count(Workouts(context))
         AppIcons.migrate(context)
     }
 
@@ -59,7 +62,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
                 if (typeOf(key) != null) data.put(key, if (value is Set<*>) JSONArray(value) else value)
             }
             return JSONObject().put("app", APP).put("version", VERSION).put("fecha", LocalDate.now().toString()).put("datos", data)
-                .put("entrenar", Workouts(context).export()).put("reloj", Clocks.export(context)).toString(1)
+                .put("entrenar", Workouts(context).export()).put("reloj", Clocks.export(context)).put("ficha", Player(context).export()).toString(1)
         }
 
         /** Lee una copia sin aplicarla; null si el archivo no es una copia sana. */
@@ -80,7 +83,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             values.filterKeys { it.startsWith(Prefs.KEY_TWEAKS) }.values.forEach { JSONObject(it as String) }
             val training = root.optJSONObject("entrenar")?.also(Workouts::check)
             val clock = root.optJSONObject("reloj")?.also(Clocks::check)
-            Backup(values, root.optString("fecha"), list(Prefs.KEY_PLACES, Place::fromJson).size, list(Prefs.KEY_MISSIONS, Mission::fromJson).size, training, clock)
+            Backup(values, root.optString("fecha"), list(Prefs.KEY_PLACES, Place::fromJson).size, list(Prefs.KEY_MISSIONS, Mission::fromJson).size, training, clock, root.optJSONObject("ficha")?.also(Player::check))
         } catch (_: JSONException) { null } catch (_: RuntimeException) { null }
     }
 }

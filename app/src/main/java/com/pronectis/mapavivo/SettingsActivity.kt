@@ -485,11 +485,10 @@ class SettingsActivity : Activity() {
             MissionStore.sorted(pending, places, prefs.lastFix()).forEach { mission ->
                 val where = places.firstOrNull { it.id == mission.placeId }?.name
                     ?: if (mission.lat != null) "En el mapa" else null
-                val detail = listOfNotNull(mission.due?.let { Mission.dateLabel(it) }, where, Mission.hearts(mission.priority)).joinToString(" · ")
+                val detail = listOfNotNull(mission.due?.let { Mission.dateLabel(it) }, where, "${Mission.hearts(mission.priority)} +${Pay.mission(mission.priority).respect}").joinToString(" · ")
                 box.addView(listRow(mission.title, detail, { dialog.dismiss(); editMission(mission) },
                     sideAction("Cumplida", "Cumplir ${mission.title}") {
-                        MissionStore.put(this, mission.copy(done = true))
-                        toast("¡Misión cumplida!")
+                        toast("¡Misión cumplida! " + Player.news(this, MissionStore.complete(this, mission)))
                         reopen()
                     }))
             }
@@ -497,7 +496,7 @@ class SettingsActivity : Activity() {
                 box.addView(Ui.text(this, "Cumplidas", 13f, Ui.MUTED, bold = true).apply { setPadding(0, dp(18), 0, 0) })
                 done.reversed().forEach { mission ->
                     box.addView(listRow("✓  ${mission.title}", "", {}, sideAction("Reabrir", "Reabrir ${mission.title}") {
-                        MissionStore.put(this, mission.copy(done = false))
+                        MissionStore.reopen(this, mission)
                         reopen()
                     }))
                 }
@@ -619,6 +618,7 @@ class SettingsActivity : Activity() {
         Ui.sheet(this, "Ajustes", 0.7f, dim = true) { dialog, box ->
             fun action(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
             listOf(
+                action(R.drawable.l_user, "Ficha", "Ficha de jugador") { startActivity(MiniApp.FICHA.intent(this)) },
                 action(R.drawable.l_run, "Entrenar", "Entrenar") { startActivity(MiniApp.ENTRENAR.intent(this)) },
                 action(R.drawable.l_home, "Inicio", "Pantalla de inicio (a prueba)", ::showHomeSetup),
                 action(R.drawable.l_clock, "Reloj", "Reloj del inicio", ::showClock),
@@ -627,7 +627,7 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_grid, "Íconos", "Íconos de las apps") { IconSheet.show(this) },
                 action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
-            ).chunked(4).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
+            ).chunked(3).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).apply {
                 text = label
                 textSize = 16f
@@ -700,7 +700,7 @@ class SettingsActivity : Activity() {
     // --- Copia de seguridad ---
 
     private fun showBackup() = Ui.sheet(this, "Copia de seguridad", 0.6f, dim = true) { dialog, box ->
-        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
+        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, entrenamientos, ficha, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
         box.addView(Ui.wideButton(this, "Guardar una copia", Ui.PINK, Ui.DARK) {
             dialog.dismiss()
             openFile(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, Backup.fileName()), REQ_EXPORT)

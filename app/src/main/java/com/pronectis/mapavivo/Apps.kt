@@ -33,6 +33,7 @@ class App(val component: ComponentName, val label: String, val icon: Drawable, v
 
 /** Las miniapps de Mapa Vivo: se ven como apps en la lista y se pueden poner al costado, pero viven adentro. */
 enum class MiniApp(val title: String, val glyph: Int, private val screen: String) {
+    FICHA("Ficha", R.drawable.l_user, "PlayerActivity"),
     ENTRENAR("Entrenar", R.drawable.l_run, "TrainActivity"),
     MISIONES("Misiones", R.drawable.l_flag, "Misiones"),
     RELOJ("Reloj", R.drawable.l_clock, "ClockActivity"),
@@ -41,6 +42,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
     fun component(context: Context) = ComponentName(context.packageName, "com.pronectis.mapavivo.$screen")
 
     fun intent(context: Context): Intent = when (this) {
+        FICHA -> Intent(context, PlayerActivity::class.java)
         ENTRENAR -> Intent(context, TrainActivity::class.java)
         MISIONES -> Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN, SettingsActivity.OPEN_MISSIONS)
         RELOJ -> Intent(context, ClockActivity::class.java)

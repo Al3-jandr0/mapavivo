@@ -53,6 +53,11 @@ object MiniUi {
         addView(Ui.text(context, name, 13f, SUB))
     }
 
+    /** Lo que se ganó al terminar, o [why] si no alcanzó. */
+    fun pay(context: Context, gain: Gain?, why: String) = Ui.text(context,
+        if (gain == null) why else "${Player.news(context, gain)}. ${Player(context).title(gain.stat)}: ${Player(context).levels().getValue(gain.stat).shown}",
+        15f, if (gain == null) SUB else ORANGE, bold = gain != null)
+
     fun column(context: Context) = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     fun row(context: Context) = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
 

@@ -1,0 +1,197 @@
+package com.pronectis.mapavivo
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
+
+/** Las estadísticas de la ficha. El nombre se puede cambiar desde la app: lo que se guarda es [name]. */
+enum class Stat(val title: String, val from: String, val glyph: Int, val color: Int) {
+    FUERZA("Fuerza", "Gimnasio, en Entrenar", R.drawable.l_dumbbell, MiniUi.PINK),
+    RESISTENCIA("Resistencia", "Correr, caminar y bici, en Entrenar", R.drawable.l_run, MiniUi.PINK),
+    CONCENTRACION("Concentración", "Estudiar, leer, trabajo enfocado", R.drawable.l_book_open, CYAN),
+    CARISMA("Carisma", "Amigos, familia, citas, llamadas", R.drawable.l_users, MiniUi.ORANGE),
+    CALLE("Calle", "Trámites, compras, casa y mandados", R.drawable.l_map, MiniUi.ORANGE),
+    ;
+
+    companion object {
+        /** La que mejora una misión si no se elige otra: es la de los mandados. */
+        val DEFAULT = CALLE
+        fun of(name: String?) = entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}
+
+private val CYAN = 0xFF4FE0E6.toInt()
+
+/** El rango sale del respeto. [color] es el marco de la ficha. */
+enum class Rank(val title: String, val respect: Int, val color: Int) {
+    RECIEN_LLEGADO("Recién llegado", 0, MiniUi.LILAC),
+    CARA_CONOCIDA("Cara conocida", 500, Color.BLUE),
+    CONOCIDO("Conocido en el barrio", 2_000, CYAN),
+    PESADO("Pesado de la zona", 5_000, Color.GREEN),
+    DUENO("Dueño de la noche", 10_000, MiniUi.PINK),
+    LEYENDA("Leyenda de Leonida", 20_000, MiniUi.ORANGE),
+    ;
+
+    val next get() = entries.getOrNull(ordinal + 1)
+
+    private object Color { val BLUE = 0xFF7FA8FF.toInt(); val GREEN = 0xFF7BE0A0.toInt() }
+    companion object { fun of(respect: Int) = entries.last { respect >= it.respect } }
+}
+
+/** Cuánto paga cada cosa. Cambiar esto no toca lo ya ganado: cada pago queda escrito en [Gain]. */
+object Pay {
+    class Amount(val respect: Int, val rise: Float)
+
+    fun mission(priority: Int) = when (priority) {
+        1 -> Amount(10, 0.005f)
+        2 -> Amount(25, 0.01f)
+        else -> Amount(50, 0.015f)
+    }
+
+    const val GYM_SECONDS = 15 * 60
+    const val RUN_METERS = 1_000
+    fun gym(seconds: Int) = if (seconds < GYM_SECONDS) null else Amount(30, 0.015f)
+    /** 10, más 5 por kilómetro entero, hasta 60. */
+    fun run(meters: Int) = if (meters < RUN_METERS) null else Amount((10 + 5 * (meters / 1000)).coerceAtMost(60), 0.015f)
+
+    /** Si una estadística abandonada baja: 1 punto por semana después de [REST_WEEKS] completas, hasta la mitad de su mejor marca. */
+    const val FALLS = true
+    const val REST_WEEKS = 2
+    const val FLOOR = 0.5f
+}
+
+/** Algo que se ganó. [rise] es la parte de lo que falta para 100 que sube la estadística. [id] dice de qué salió, para poder devolverlo. */
+data class Gain(val id: String, val at: Long, val name: String, val respect: Int, val stat: Stat, val rise: Float) {
+    val day: LocalDate get() = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
+
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("at", at).put("n", name).put("r", respect).put("st", stat.name).put("u", rise.toDouble())
+
+    companion object {
+        fun fromJson(o: JSONObject) = Gain(o.getString("id"), o.getLong("at"), o.optString("n"), o.getInt("r").coerceAtLeast(0), Stat.of(o.optString("st")),
+            o.getDouble("u").toFloat().coerceIn(0f, 1f))
+    }
+}
+
+/** Cómo está una estadística. */
+class Level(val value: Float, val best: Float, val last: LocalDate?) {
+    val shown get() = value.roundToInt()
+    /** Desde cuándo pierde puntos si no se hace nada. */
+    val fallsFrom: LocalDate? get() = if (!Pay.FALLS || last == null) null else last.plusWeeks(Pay.REST_WEEKS + 1L)
+}
+
+/** La ficha: la fecha de nacimiento y el registro de lo ganado. Todo lo demás se calcula de ahí. Queda en el teléfono. */
+class Player(context: Context) {
+    private val app = context.applicationContext
+    private val sp = app.getSharedPreferences("ficha", Context.MODE_PRIVATE)
+
+    var birth: LocalDate?
+        get() = try { sp.getString(BIRTH, null)?.let(LocalDate::parse) } catch (_: java.time.DateTimeException) { null }
+        set(v) = sp.edit().putString(BIRTH, v?.toString()).apply()
+
+    fun title(stat: Stat): String = sp.getString(NAME + stat.name, null) ?: stat.title
+    fun rename(stat: Stat, name: String) = sp.edit().putString(NAME + stat.name, name.takeIf { it.isNotEmpty() && it != stat.title }).apply()
+
+    /** Del más viejo al más nuevo. */
+    fun gains(): List<Gain> = try {
+        JSONArray(sp.getString(GAINS, null) ?: "[]").let { a -> (0 until a.length()).map { Gain.fromJson(a.getJSONObject(it)) } }.sortedBy { it.at }
+    } catch (_: JSONException) { emptyList() }
+
+    private fun save(gains: List<Gain>) = sp.edit().putString(GAINS, JSONArray(gains.map { it.toJson() }).toString()).apply()
+
+    fun respect() = gains().sumOf { it.respect }
+
+    // --- Ganar y devolver ---
+
+    private fun gain(mission: Mission) = Pay.mission(mission.priority).let { Gain("m${mission.id}", System.currentTimeMillis(), mission.title, it.respect, mission.stat, it.rise) }
+    private fun gain(run: Run) = Pay.run(run.meters)?.let { Gain("s${run.id}", run.id, "${run.kind.title} ${Fmt.km(run.meters.toDouble())} km", it.respect, Stat.RESISTENCIA, it.rise) }
+    private fun gain(gym: GymSession) = Pay.gym(gym.seconds)?.let { Gain("g${gym.id}", gym.id, gym.name, it.respect, Stat.FUERZA, it.rise) }
+
+    private fun add(new: List<Gain>) {
+        if (new.isEmpty()) return
+        val all = gains()
+        val known = all.mapTo(HashSet()) { it.id }
+        val fresh = new.filter { it.id !in known }
+        if (fresh.isNotEmpty()) save(all + fresh)
+    }
+
+    fun earn(mission: Mission) = gain(mission).also { add(listOf(it)) }
+    fun undoMission(id: Long) = undo("m$id")
+    fun undoRun(id: Long) = undo("s$id")
+    fun undoGym(id: Long) = undo("g$id")
+    private fun undo(id: String) = gains().let { all -> if (all.any { it.id == id }) save(all.filter { it.id != id }) }
+
+    fun ofRun(id: Long) = gains().firstOrNull { it.id == "s$id" }
+    fun ofGym(id: Long) = gains().firstOrNull { it.id == "g$id" }
+
+    /** Anota lo entrenado que todavía no se contó, también lo de antes de que existiera la ficha. */
+    fun count(workouts: Workouts) = add(workouts.runs().mapNotNull(::gain) + workouts.sessions().mapNotNull(::gain))
+
+    // --- Estadísticas ---
+
+    /** Cómo estaban las estadísticas al terminar [day]. */
+    fun levels(day: LocalDate = LocalDate.now(), gains: List<Gain> = gains()): Map<Stat, Level> = Stat.entries.associateWith { stat ->
+        var value = 0f
+        var best = 0f
+        var last: LocalDate? = null
+        fun rest(until: LocalDate) {
+            val from = last ?: return
+            if (!Pay.FALLS) return
+            val lost = (ChronoUnit.WEEKS.between(from, until) - Pay.REST_WEEKS).coerceAtLeast(0)
+            value = (value - lost).coerceAtLeast(minOf(value, best * Pay.FLOOR))
+        }
+        for (g in gains) {
+            val on = g.day
+            if (g.stat != stat || on > day) continue
+            rest(on)
+            value += (100 - value) * g.rise
+            best = maxOf(best, value)
+            last = on
+        }
+        rest(day)
+        Level(value, best, last)
+    }
+
+    // --- Copia de seguridad ---
+
+    fun export(): JSONObject = JSONObject().putOpt("nacimiento", birth?.toString()).put("ganado", JSONArray(gains().map { it.toJson() }))
+        .put("nombres", JSONObject().apply { Stat.entries.forEach { stat -> sp.getString(NAME + stat.name, null)?.let { put(stat.name, it) } } })
+
+    /** Reemplaza todo por lo de [data], que ya pasó por [check]. */
+    fun restore(data: JSONObject) {
+        val edit = sp.edit().clear().putString(GAINS, data.getJSONArray("ganado").toString())
+        if (data.has("nacimiento")) edit.putString(BIRTH, data.getString("nacimiento"))
+        data.optJSONObject("nombres")?.let { names -> Stat.entries.forEach { if (names.has(it.name)) edit.putString(NAME + it.name, names.getString(it.name)) } }
+        edit.apply()
+    }
+
+    companion object {
+        private const val BIRTH = "nacimiento"
+        private const val GAINS = "ganado"
+        private const val NAME = "nombre_"
+
+        /** Falla si algo no se puede leer, antes de tocar nada. */
+        fun check(data: JSONObject) {
+            if (data.has("nacimiento")) LocalDate.parse(data.getString("nacimiento"))
+            data.getJSONArray("ganado").let { a -> for (i in 0 until a.length()) Gain.fromJson(a.getJSONObject(i)) }
+        }
+
+        /** "+25 de respeto", y el rango si se llegó a uno nuevo con esto. */
+        fun news(context: Context, gain: Gain): String {
+            val now = Player(context).respect()
+            val rank = Rank.of(now)
+            return "+${gain.respect} de respeto" + if (rank != Rank.of(now - gain.respect)) ". Nuevo rango: ${rank.title}" else ""
+        }
+
+        /** "24/10/1990" en cualquiera de sus formas; null si no es una fecha posible. */
+        fun parseBirth(text: String): LocalDate? = try {
+            val (d, m, y) = text.trim().split('/', '-', '.', ' ').filter { it.isNotEmpty() }.also { require(it.size == 3) }.map { it.toInt() }
+            LocalDate.of(y, m, d).takeIf { it < LocalDate.now() && it > LocalDate.now().minusYears(120) }
+        } catch (_: RuntimeException) { null }
+    }
+}

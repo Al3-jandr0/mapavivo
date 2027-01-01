@@ -135,6 +135,35 @@ elif [ "$MODO" = correred ] || [ "$MODO" = correavion ]; then
  for k in $(seq 1 15); do adb emu geo fix $(python3 -c "print('%.6f -34.6085'%(-58.3645-$k*0.0002))") >/dev/null; sleep 1; done; shot 03-moviendo; sleep 10; shot 04-despues
  adb logcat -d | grep -iE "mbgl|W MapaVivo" | grep -viE "shader|successful" | cut -c1-230 | tail -40
  adb shell input keyevent HOME; sleep 1; adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | sed 's#leonida_noche#skyrim#' > p2.xml; adb push -q p2.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; abrir 14; shot 05-relieve
+elif [ "$MODO" = ficha ] || [ "$MODO" = fichacopia ]; then
+ fi_(){ echo "[ficha $1] $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | tr -d '\n' | python3 -c "
+import sys,re,json
+t=sys.stdin.read(); m=re.search(r'name=.ganado.>(.*?)</string>',t); g=json.loads(m.group(1)) if m else []
+print('respeto',sum(x['r'] for x in g),'pagos',len(g),'ult',[(x['n'],x['r'],x['st']) for x in g[-2:]],re.findall(r'name=.(nacimiento|nombre_[A-Z]+).>([^<]*)',t))")"; }
+ python3 - <<'Q'
+import html,json,time
+now=int(time.time()*1000); D=86400000
+runs=[{"id":now-k*7*D-3600000,"k":"CORRER","s":1800,"m":5020,"g":5000,"km":[350,360]} for k in range(4,12)]+[{"id":now-5*D,"k":"CAMINAR","s":300,"m":600,"g":0,"km":[]}]
+gym=[{"id":now-k*7*D//3-7200000,"n":"Piernas","s":2400,"h":12,"v":900} for k in range(36)]+[{"id":now-D,"n":"Corta","s":300,"h":2,"v":0}]
+print('[esperado] respeto',8*35+36*30,'fuerza',round(100*(1-.985**36)))
+open('e.xml','w').write('<map><string name="salidas">%s</string><string name="gimnasio">%s</string></map>'%(html.escape(json.dumps(runs)),html.escape(json.dumps(gym))))
+Q
+ adb push -q e.xml /data/local/tmp/e.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/entrenar.xml' < /data/local/tmp/e.xml"
+ CUMPLE=$(python3 -c "
+import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.month}/{t.year-30}')")
+ abrir 12; tap "Ajustes"; shot 00-ajustes; tap "Ficha"; sleep 3; shot 01-sin-fecha; fi_ inicio; tap "Poner mi fecha de nacimiento"; sleep 1; tap "Día/mes/año"; adb shell input text "31/2/1990"; tap "Guardar"; sleep 1; shot 02-fecha-mala
+ for k in $(seq 1 10); do adb shell input keyevent 67; done; adb shell input text "$CUMPLE"; tap "Guardar"; sleep 1; shot 03-ficha; adb shell input swipe 500 1800 500 500 300; sleep 1; shot 04-abajo; adb shell input swipe 500 600 500 2000 300; fi_ fecha
+ if [ "$MODO" = ficha ]; then
+  tap "Resistencia"; sleep 1; shot 05-detalle; adb shell input keyevent BACK; sleep 1
+  abrir 4; tap "Misiones"; sleep 1; shot 06-misiones; tap "Nueva misión"; sleep 1; tap "Qué hay que hacer (ej. Comprar café)"; adb shell input text "Estudiar"; adb shell input keyevent BACK; sleep 1; tap "~+50"; tap "Concentración"; shot 07-nueva; baja; tap "Guardar misión"; sleep 1; shot 08-lista; tap "Cumplir Estudiar"; tap "Cumplida"; sleep 1; shot 09-cumplida; fi_ cumplida
+  tap "Reabrir"; sleep 1; fi_ reabierta; tap "Cumplida"; sleep 1; fi_ otravez; tap "Borrar las cumplidas"; sleep 1; fi_ borradas; adb shell input keyevent BACK
+  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 10-inicio; tap "Todas las apps"; sleep 2; shot 11-apps; tap "Ficha"; sleep 2; shot 12-ficha
+  adb shell input keyevent HOME; sleep 2; tap "Todas las apps"; tap "Entrenar"; sleep 2; baja; baja; shot 13-entrenar; tap "Corta"; sleep 1; shot 14-borrar; adb shell input keyevent BACK; tap "Piernas"; sleep 1; shot 15-borrar; tap "Borrar del historial"; sleep 1; fi_ gimnasio-borrado
+ else
+  tap "Calle"; sleep 1; tap "Calle"; for k in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "Mandados"; tap "Guardar nombre"; sleep 1; fi_ nombre
+  abrir 4; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
+  adb shell am force-stop $P; adb shell "run-as $P rm -f shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
+ fi
 elif [ "$MODO" = alarma ] || [ "$MODO" = tiempo ] || [ "$MODO" = reinicio ]; then
  C=$P/.ClockActivity; cj(){ echo "[$1] $(adb shell "run-as $P cat /data/user_de/0/$P/shared_prefs/reloj.xml" | sed 's/&quot;/"/g' | cut -c1-700)"; }
  son(){ echo "[suena $1] $(adb shell dumpsys activity services $P | grep -E 'RingService|isForeground' | tr -s ' ' | tr '\n' ' ' | cut -c1-260) | $(adb shell dumpsys audio | grep -iE 'USAGE_ALARM' | grep -iE 'state:started' | head -1 | cut -c1-200)"; }

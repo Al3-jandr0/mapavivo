@@ -50,6 +50,7 @@ En la paleta, **Personalizar este estilo** abre el editor. Cada estilo guarda su
 ## Lugares importantes, misiones y negocios
 
 - **Lugares importantes** (pin): tu casa, la de amigos, el trabajo. Son puntos de color con su nombre.
+- **Ficha** (`Ajustes > Ficha` o la lista de apps): las misiones cumplidas y los entrenamientos dan respeto, que define el rango, y suben cinco estadísticas. El nivel es la edad. Los números están en `Pay`, en `Player.kt`.
 - **Misiones** (bandera): tareas pendientes o planes. Llevan prioridad de 1 a 3 corazones y, si querés, fecha y lugar
   (uno importante o cualquier punto del mapa). Se marcan como cumplidas a mano.
 - **Tarjeta de misión** en el fondo: primero lo atrasado y lo de hoy, después lo más cercano.
@@ -99,6 +100,8 @@ No sirve para publicar en Play Store.
 | `Prefs.kt` | Ajustes compartidos |
 | `Places.kt` | Lugares importantes: tipos, guardado y panel para crearlos |
 | `Missions.kt` | Misiones: datos, orden, panel y paso de los datos viejos |
+| `Player.kt` | Ficha: respeto, rangos, estadísticas, cuánto paga cada cosa y el registro de lo ganado |
+| `PlayerActivity.kt` | Pantalla de la ficha |
 | `Shops.kt` | Tipos de negocio, sus íconos y la capa del mapa |
 | `ShopFinder.kt` | Qué negocio hay en un punto y su enlace a Google Maps |
 | `OfflineMap.kt` | Mapa guardado: descarga de zonas, respuestas a MapLibre sin conexión y su panel |

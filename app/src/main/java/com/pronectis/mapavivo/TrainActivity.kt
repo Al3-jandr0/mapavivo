@@ -100,6 +100,9 @@ class TrainActivity : Activity() {
     private fun gymRow(session: GymSession) = MiniUi.item(this, R.drawable.l_dumbbell, session.name,
         listOfNotNull(day(session.id), Fmt.time(session.seconds), "${session.sets} series", if (session.volume > 0) "${session.volume} kg movidos" else null).joinToString(" · ")) {
         Ui.sheet(this, session.name, 0.5f, dim = true) { dialog, sheet ->
+            Player(this).ofGym(session.id)?.let {
+                sheet.addView(Ui.text(this, "Si la borrás, se descuentan los ${it.respect} de respeto que te dio.", 14f, Ui.MUTED).apply { setPadding(0, 0, 0, dp(14)) })
+            }
             sheet.addView(Ui.wideButton(this, "Borrar del historial", Ui.FIELD, Ui.PINK) { store.removeSession(session.id); dialog.dismiss(); paint() })
         }
     }

@@ -84,11 +84,13 @@ class Workouts(private val context: Context) {
     fun add(run: Run, track: String) {
         File(folder, "${run.id}.txt").writeText(track)
         save(RUNS, (runs().filter { it.id != run.id } + run).map { it.toJson() })
+        Player(context).count(this)
     }
 
     fun removeRun(id: Long) {
         File(folder, "$id.txt").delete()
         save(RUNS, runs().filter { it.id != id }.map { it.toJson() })
+        Player(context).undoRun(id)
     }
 
     fun put(routine: Routine) {
@@ -97,8 +99,15 @@ class Workouts(private val context: Context) {
     }
 
     fun removeRoutine(id: Long) = save(ROUTINES, routines().filter { it.id != id }.map { it.toJson() })
-    fun add(session: GymSession) = save(SESSIONS, (sessions() + session).map { it.toJson() })
-    fun removeSession(id: Long) = save(SESSIONS, sessions().filter { it.id != id }.map { it.toJson() })
+    fun add(session: GymSession) {
+        save(SESSIONS, (sessions() + session).map { it.toJson() })
+        Player(context).count(this)
+    }
+
+    fun removeSession(id: Long) {
+        save(SESSIONS, sessions().filter { it.id != id }.map { it.toJson() })
+        Player(context).undoGym(id)
+    }
 
     /** Los días de esta semana, de lunes a domingo, en los que se entrenó. */
     fun week(): List<Boolean> {

@@ -58,10 +58,13 @@ abstract class JsonStore<T>(private val key: String, private val revKey: String)
     fun put(context: Context, item: T): Boolean {
         val list = all(context)
         val at = list.indexOfFirst { id(it) == id(item) }
-        if (at < 0 && list.size >= MAX) return false
-        save(context, if (at < 0) list + item else list.toMutableList().also { it[at] = item })
+        val kept = if (at < 0 && list.size >= MAX) makeRoom(list) ?: return false else list
+        save(context, if (at < 0) kept + item else list.toMutableList().also { it[at] = item })
         return true
     }
+
+    /** La lista llena, sin algo que ya no haga falta; null si no se puede sacar nada. */
+    protected open fun makeRoom(list: List<T>): List<T>? = null
 
     fun remove(context: Context, id: Long) = save(context, all(context).filter { id(it) != id })
 
