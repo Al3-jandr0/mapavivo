@@ -79,8 +79,7 @@ if [ "$MODO" = entrenar ]; then
  adb shell input keyevent HOME; sleep 2; shot 03a-tarjeta; anda 5; frente casa; shot 03b-tarjeta; anda 8; shot 03c-tarjeta; adb shell cmd statusbar expand-notifications; sleep 2; shot 04-aviso; adb shell cmd statusbar collapse; sleep 1
  adb shell input keyevent POWER; anda 25; vivo apagada; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 5; adb shell input tap 400 2190; sleep 3; frente tarjeta; shot 05a-vuelve; anda 8; shot 05b-vuelve; anda 8; shot 05c-vuelve; adb logcat -d | grep -iE "salida:|mbgl" | tail -30
  tap "Pausar"; shot 06-pausa; anda 8; vivo pausa; tap "Seguir"; anda 60; vivo final; shot 07-meta; tap "Terminar"; shot 08-pregunta; tap "Terminar y guardar"; sleep 4; shot 09-resumen; tap "Listo"; sleep 2; frente listo
- tap "Usar un ejemplo"; shot 10-rutinas; tap "Cuerpo completo"; shot 11-rutina; tap "Empezar"; sleep 2; shot 12-serie; tap "Más peso"; tap "Más peso"; tap "Serie hecha"; sleep 1; shot 13-descanso; tap "Seguir ahora"; tap "Serie hecha"; tap "Seguir ahora"; tap "Serie hecha"; sleep 1; shot 14-cambia
- tap "Terminar"; tap "Terminar y guardar"; sleep 1; shot 15-cumplida; tap "Listo"; sleep 1; baja; shot 16-historial; tap "~km"; 
+ tap "Historial"; sleep 1; shot 10-historial; tap "~km"; sleep 4; shot 11-salida
  adb shell "run-as $P cat shared_prefs/entrenar.xml; run-as $P ls -l files/salidas" | cut -c1-900
 elif [ "$MODO" = corte ]; then
  pid=$(adb shell pidof $P); adb shell "run-as $P kill -9 $pid"; sleep 6; echo "pid $pid -> $(adb shell pidof $P)"; vivo cortada; anda 15; vivo sigue
@@ -149,7 +148,7 @@ print('respeto',sum(x['r'] for x in g),'pagos',len(g),'ult',[(x['n'],x['r'],x['s
 import html,json,time
 now=int(time.time()*1000); D=86400000
 runs=[{"id":now-k*7*D-3600000,"k":"CORRER","s":1800,"m":5020,"g":5000,"km":[350,360]} for k in range(4,12)]+[{"id":now-5*D,"k":"CAMINAR","s":300,"m":600,"g":0,"km":[]}]
-gym=[{"id":now-k*7*D//3-7200000,"n":"Piernas","s":2400,"h":12,"v":900} for k in range(36)]+[{"id":now-D,"n":"Corta","s":300,"h":2,"v":0}]
+gym=[{"id":now-k*7*D//3-7200000,"n":"Piernas","s":2400,"h":12,"v":900} for k in range(36)]+[{"id":now-D,"n":"Corta","s":300,"h":2,"v":0,"l":[{"n":"Remo raro","m":"ESPALDA","s":[[10,22.5],[8,22.5]]}]}]
 print('[esperado] respeto',8*35+36*30,'fuerza',round(100*(1-.985**36)))
 open('e.xml','w').write('<map><string name="salidas">%s</string><string name="gimnasio">%s</string></map>'%(html.escape(json.dumps(runs)),html.escape(json.dumps(gym))))
 Q
@@ -167,7 +166,7 @@ import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.m
  else
   fo_(){ echo "[foto $1] $(adb shell run-as $P md5sum files/ficha.jpg 2>&1 | cut -c1-32)"; }; adb push -q cara.jpg /data/local/tmp/c.jpg; adb shell "run-as $P sh -c 'cat > files/ficha.jpg' < /data/local/tmp/c.jpg"; fo_ antes; tap "Calle"; sleep 1; tap "Calle"; for k in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "Mandados"; tap "Guardar nombre"; sleep 1; fi_ nombre
   abrir 4; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
-  adb shell am force-stop $P; adb shell "run-as $P rm -f files/ficha.jpg shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; fo_ borrada; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; fo_ recuperada; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
+  adb shell am force-stop $P; adb shell "run-as $P rm -f files/ficha.jpg shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; fo_ borrada; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; fo_ recuperada; echo "[series] $(adb shell "run-as $P cat shared_prefs/entrenar.xml" | grep -o 'Remo raro.\{60\}')"; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
  fi
 elif [ "$MODO" = misiones ]; then
  python3 - <<'Q'
@@ -213,6 +212,7 @@ r=[{"id":5,"n":"Torso","e":[{"n":"Press de banca","s":3,"r":8,"kg":40,"d":90,"t"
 open('e.xml','w').write('<map><string name="gimnasio">%s</string><string name="rutinas">%s</string></map>'%(html.escape(json.dumps(g)),html.escape(json.dumps(r))))
 Q
  adb push -q e.xml /data/local/tmp/e.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/entrenar.xml' < /data/local/tmp/e.xml"
+ sg(){ adb shell input tap 892 2130; sleep 2; }
  ga(){ echo "[$1] $(adb shell "run-as $P cat shared_prefs/entrenar.xml" | python3 -c "
 import sys,re,html,json
 t=sys.stdin.read()
@@ -224,8 +224,8 @@ for k in ('gimnasio','rutinas','rutina_en_curso'):
  adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; shot 00-salidas; tap "Gimnasio"; shot 01-gimnasio; tap "Ver series por músculo"; shot 02-musculos; adb shell input keyevent BACK; sleep 1
  tap "Sugerirme uno"; shot 03-sugerido; tap "Otro"; tap "Mancuernas"; tap "Piernas"; tap "Fuerza"; shot 04-piernas; tap "Guardar"; ga guardada
  tap "Armar mi semana"; shot 05-semana; tap "4 días"; ga semana; shot 06-rutinas; baja; shot 07-rutinas
- tap "Torso"; shot 08-rutina; tap "Empezar"; sleep 2; shot 09-serie; tap "Más peso"; tap "~Peso: "; adb shell input text "43.5"; sleep 1; shot 10-escribir; tap "Listo"; sleep 1; shot 11-peso; tap "Serie hecha"; shot 12-descanso; tap "Seguir"; tap "Menos repeticiones"; tap "Serie hecha"; tap "~Serie 1: "; shot 13-corregir; tap "Más repeticiones"; tap "Listo"; shot 14-corregida; ga series
- tap "Seguir"; tap "Serie hecha"; sleep 1; shot 15-siguiente; tap "Seguir"; tap "Cambiar ejercicio"; sleep 1; shot 16-cambiado; tap "Historial y cómo se hace"; shot 17-info; adb shell input keyevent BACK; sleep 1; tap "Serie hecha"; adb shell am force-stop $P; adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 4; shot 18-sigue; tap "~Seguir con"; sleep 2; tap "Seguir"; tap "~Ejercicio 3"; shot 19-plancha; tap "Serie hecha"; tap "Terminar"; shot 20-pregunta; tap "Terminar y guardar"; sleep 2; shot 21-cumplida; baja; shot 22-records; tap "Listo"; ga final
+ tap "Torso"; shot 08-rutina; tap "Empezar"; sleep 2; shot 09-serie; tap "Más peso"; tap "~Peso: "; adb shell input text "43.5"; sleep 1; shot 10-escribir; tap "Listo"; sleep 1; shot 11-peso; tap "Serie hecha"; shot 12-descanso; sg; tap "Menos repeticiones"; tap "Serie hecha"; sg; tap "~Serie 1: "; shot 13-corregir; tap "Más repeticiones"; tap "Listo"; shot 14-corregida; ga series
+ tap "Serie hecha"; sleep 1; shot 15-siguiente; sg; tap "Cambiar ejercicio"; sleep 1; shot 16-cambiado; tap "Historial y cómo se hace"; shot 17-info; adb shell input keyevent BACK; sleep 1; tap "Serie hecha"; adb shell am force-stop $P; adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 4; shot 18-sigue; tap "~Seguir con"; sleep 2; shot 18b-retoma; sg; tap "~Ejercicio 3"; shot 19-plancha; tap "Serie hecha"; sg; tap "Terminar"; shot 20-pregunta; tap "Terminar y guardar"; sleep 2; shot 21-cumplida; baja; shot 22-records; tap "Listo"; ga final
  adb shell input swipe 540 700 540 2100 300; sleep 1; shot 23-despues; tap "Historial"; shot 24-historial; adb shell input tap 400 760; sleep 2; shot 25-detalle; adb shell input keyevent BACK; sleep 1
  tap "Gimnasio"; baja; tap "Ejercicios"; tap "Bíceps"; shot 26-ejercicios; adb shell input keyevent BACK; sleep 1; tap "Nueva rutina"; tap "Agregar ejercicio"; tap "Buscar o escribir otro"; adb shell input text "remo"; sleep 2; shot 27-buscar; tap "~Agregar «"; sleep 1; shot 28-propio; tap "Agregar ejercicio"; tap "Press de banca"; sleep 1; tap "Press de banca"; sleep 1; shot 29-editar; tap "Más repeticiones, desde"; tap "Subir"; sleep 1; tap "Nombre (ej. Piernas)"; adb shell input text "Propia"; adb shell input keyevent BACK; sleep 1; shot 30-rutina; tap "Guardar rutina"; ga propia
  tap "Salidas"; shot 31-salidas

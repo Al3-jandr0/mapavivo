@@ -255,7 +255,7 @@ class GymActivity : Activity() {
 
     private fun refresh() {
         if (over) return
-        total?.show(Fmt.time(((System.currentTimeMillis() - gym.start) / 1000).toInt().coerceAtLeast(0)))
+        total?.show("${((System.currentTimeMillis() - gym.start) / 60_000).coerceAtLeast(0)} min")
         val clock = clock ?: return
         val left = gym.restEnd - System.currentTimeMillis()
         if (left <= 0) {
