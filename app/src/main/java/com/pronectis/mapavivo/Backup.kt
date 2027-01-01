@@ -7,10 +7,10 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 /**
- * Copia de seguridad en un archivo: lugares, misiones, retoques de estilos y ajustes. No lleva tu última ubicación.
+ * Copia de seguridad en un archivo: lugares, misiones, entrenamientos, retoques de estilos y ajustes. No lleva tu última ubicación.
  * Solo se leen claves conocidas y con su tipo, así un archivo dañado no puede dejar la app sin abrir.
  */
-class Backup private constructor(private val values: Map<String, Any>, val date: String, val places: Int, val missions: Int) {
+class Backup private constructor(private val values: Map<String, Any>, val date: String, val places: Int, val missions: Int, private val training: JSONObject?) {
 
     /** Reemplaza todo lo que hay por lo de la copia. */
     fun restore(context: Context) {
@@ -27,6 +27,8 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
         if (Prefs.KEY_MISSIONS !in values) edit.putString(Prefs.KEY_MISSIONS, "[]")
         val now = System.nanoTime()
         edit.putLong(Prefs.KEY_PLACES_REV, now).putLong(Prefs.KEY_MISSIONS_REV, now).putLong(Prefs.KEY_TWEAKS_REV, now).apply()
+        // Las copias de antes de la 0.12 no traen entrenamientos: en ese caso quedan los que hay.
+        training?.let { Workouts(context).restore(it) }
     }
 
     private enum class Kind { FLAG, NUMBER, TEXT, SET }
@@ -34,7 +36,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
     companion object {
         private const val APP = "mapa-vivo"
         private const val VERSION = 1
-        const val MAX_BYTES = 2_000_000
+        const val MAX_BYTES = 20_000_000
 
         fun fileName() = "mapa-vivo-copia-${LocalDate.now()}.json"
 
@@ -53,7 +55,8 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             Prefs(context).sp.all.forEach { (key, value) ->
                 if (typeOf(key) != null) data.put(key, if (value is Set<*>) JSONArray(value) else value)
             }
-            return JSONObject().put("app", APP).put("version", VERSION).put("fecha", LocalDate.now().toString()).put("datos", data).toString(1)
+            return JSONObject().put("app", APP).put("version", VERSION).put("fecha", LocalDate.now().toString()).put("datos", data)
+                .put("entrenar", Workouts(context).export()).toString(1)
         }
 
         /** Lee una copia sin aplicarla; null si el archivo no es una copia sana. */
@@ -72,7 +75,8 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             fun <T> list(key: String, read: (JSONObject) -> T) =
                 JSONArray(values[key] as String? ?: "[]").let { all -> (0 until all.length()).map { read(all.getJSONObject(it)) } }
             values.filterKeys { it.startsWith(Prefs.KEY_TWEAKS) }.values.forEach { JSONObject(it as String) }
-            Backup(values, root.optString("fecha"), list(Prefs.KEY_PLACES, Place::fromJson).size, list(Prefs.KEY_MISSIONS, Mission::fromJson).size)
+            val training = root.optJSONObject("entrenar")?.also(Workouts::check)
+            Backup(values, root.optString("fecha"), list(Prefs.KEY_PLACES, Place::fromJson).size, list(Prefs.KEY_MISSIONS, Mission::fromJson).size, training)
         } catch (_: JSONException) { null } catch (_: RuntimeException) { null }
     }
 }

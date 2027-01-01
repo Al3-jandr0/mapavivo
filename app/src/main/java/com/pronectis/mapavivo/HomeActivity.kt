@@ -61,6 +61,7 @@ class HomeActivity : Activity() {
     private lateinit var recenter: View
     private lateinit var drawer: LinearLayout
     private lateinit var search: EditText
+    private lateinit var minis: LinearLayout
     private lateinit var root: FrameLayout
     private val grid = AppGrid()
     private val handler = Handler(Looper.getMainLooper())
@@ -392,7 +393,7 @@ class HomeActivity : Activity() {
             addView(ImageView(context).apply { setImageDrawable(icons.draw(app, icons.choice(app))) }, LinearLayout.LayoutParams(dp(40), dp(40)))
             addView(Ui.text(context, app.label, 20f, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
                 LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(12) })
-            addView(ImageView(context).apply {
+            if (MiniApp.of(app) == null) addView(ImageView(context).apply {
                 setImageResource(R.drawable.l_info)
                 setColorFilter(Ui.MUTED)
                 setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -461,6 +462,19 @@ class HomeActivity : Activity() {
             setOnEditorActionListener { _, _, _ -> grid.shown.firstOrNull()?.let(::open); true }
         }
         addView(search, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+        minis = LinearLayout(context)
+        MiniApp.entries.forEach { mini ->
+            minis.addView(MiniUi.column(context).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(MiniUi.square(context, mini.glyph, 56), LinearLayout.LayoutParams(dp(56), dp(56)))
+                addView(Ui.text(context, mini.title, 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
+                contentDescription = mini.title
+                setOnClickListener { startActivity(mini.intent(context)) }
+                setOnLongClickListener { all.firstOrNull { MiniApp.of(it) == mini }?.let(::appMenu); true }
+            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        }
+        repeat(4 - MiniApp.entries.size) { minis.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f)) }
+        addView(minis, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(18) })
         addView(GridView(context).apply {
             numColumns = 4
             verticalSpacing = dp(10)
@@ -497,7 +511,9 @@ class HomeActivity : Activity() {
         /** Primero las que empiezan con lo escrito, después las que lo tienen en el medio. */
         fun filter(text: String) {
             val query = App.plain(text)
-            shown = if (query.isEmpty()) all else all.filter { query in it.search }.sortedBy { !it.search.startsWith(query) }
+            minis.visibility = if (query.isEmpty()) View.VISIBLE else View.GONE
+            // Sin buscar, las miniapps ya están arriba.
+            shown = if (query.isEmpty()) all.filter { MiniApp.of(it) == null } else all.filter { query in it.search }.sortedBy { !it.search.startsWith(query) }
             notifyDataSetChanged()
         }
 
@@ -543,11 +559,12 @@ class HomeActivity : Activity() {
             clockArea = clock.area(prefs, width, height)
             clock.draw(canvas, prefs, look, width, height)
             cardArea = null
-            if (!prefs.showHud || missions.isEmpty()) return
+            val run = Tracker.current(context)
+            if (run == null && (!prefs.showHud || missions.isEmpty())) return
             // Abajo a la izquierda, dejando lugar a la columna de apps.
             val right = width - dp(76)
             val top = height - bottomSpace - dp(12 + 88).toFloat()
-            painter.drawCard(canvas, missions, places, prefs.lastFix(), right, top)
+            if (run != null) painter.drawRun(canvas, run, right, top) else painter.drawCard(canvas, missions, places, prefs.lastFix(), right, top)
             cardArea = RectF(dp(16).toFloat(), top, right - dp(16).toFloat(), top + dp(88))
         }
 
@@ -557,7 +574,7 @@ class HomeActivity : Activity() {
         private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(event: MotionEvent) = onCard(event) || onClock(event)
             override fun onSingleTapUp(event: MotionEvent): Boolean {
-                if (onCard(event)) openMissions()
+                if (onCard(event)) { if (Tracker.live != null) startActivity(Intent(context, RunActivity::class.java)) else openMissions() }
                 else if (onClock(event) && !ClockPainter.openAlarms(this@HomeActivity)) toast("No encontré la app de alarmas.")
                 return true
             }
@@ -580,6 +597,10 @@ class HomeActivity : Activity() {
         override fun onReceive(context: Context, intent: Intent) = hud.invalidate()
     }
     private val steady = Runnable { HomeGuard.steady(this) }
+    /** Con una salida en curso, la tarjeta cuenta los segundos. */
+    private val runTick = object : Runnable {
+        override fun run() { if (Tracker.live != null) { hud.invalidate(); handler.postDelayed(this, 1000) } }
+    }
 
     /** Se tocó el botón de inicio estando ya en el inicio. */
     override fun onNewIntent(intent: Intent) {
@@ -618,6 +639,7 @@ class HomeActivity : Activity() {
         }
         if (prefs.motion != Motion.QUIETO) compass.start()
         handler.postDelayed(steady, HomeGuard.STEADY_MS)
+        if (Tracker.current(this) != null) handler.post(runTick)
     }
 
     override fun onResume() { super.onResume(); mapView?.onResume() }
@@ -625,6 +647,7 @@ class HomeActivity : Activity() {
 
     override fun onStop() {
         handler.removeCallbacks(steady)
+        handler.removeCallbacks(runTick)
         HomeGuard.steady(this) // Llegó a irse por las buenas.
         compass.stop()
         stopLocation?.invoke()
