@@ -152,7 +152,7 @@ class Coach(private val sessions: List<GymSession>) {
 
     /** Con qué peso y repeticiones arrancar. Al llegar al tope del rango en todas las series sube el peso, como mucho un 10 %. */
     fun tip(e: Exercise): Tip {
-        val last = last(e.name)?.sets ?: return Tip(e.kg, e.reps, null)
+        val last = last(e.name)?.sets ?: return Tip(e.kg, e.reps, if (e.kg > 0 || e.move?.gear == Gear.CASA) null else "Primera vez: elegí un peso con el que llegues justo")
         val kg = last.maxOf { it.kg }
         val worked = last.filter { it.kg == kg }
         val low = worked.minOf { it.reps }
