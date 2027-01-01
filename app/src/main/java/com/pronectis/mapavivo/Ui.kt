@@ -209,6 +209,8 @@ object Ui {
                 // Si no, el panel queda arriba de la barra de navegación y por debajo se asoma la pantalla. El teclado sí lo empuja.
                 attributes = attributes.apply { fitInsetsTypes = WindowInsets.Type.ime() }
             }
+            // Sin la sombra que Android a veces pone detrás de los botones: abajo ya hay panel liso.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) isNavigationBarContrastEnforced = false
             setGravity(Gravity.BOTTOM)
             setLayout(MATCH, WRAP)
             setWindowAnimations(android.R.style.Animation_InputMethod)
