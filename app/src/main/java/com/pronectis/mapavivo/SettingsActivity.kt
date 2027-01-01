@@ -255,6 +255,7 @@ class SettingsActivity : Activity() {
         m.setMinZoomPreference(MIN_ZOOM)
         m.setMaxZoomPreference(MAX_ZOOM)
         m.setStyle(MapRenderer.styleFor(this, prefs.world))
+        shownWorld = prefs.world
         val (lat, lon) = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
         m.moveCamera(CameraUpdateFactory.newCameraPosition(camera(LatLng(lat, lon))))
         m.addOnCameraMoveListener { overlay.invalidate() }
@@ -290,8 +291,11 @@ class SettingsActivity : Activity() {
         showWorld()
     }
 
+    private var shownWorld: World? = null
+
     private fun showWorld() {
         val world = prefs.world
+        shownWorld = world
         map?.setStyle(MapRenderer.styleFor(this, world))
         goEdgeToEdge()
         refreshOverlay()
@@ -613,6 +617,17 @@ class SettingsActivity : Activity() {
 
     private fun showSettings() {
         Ui.sheet(this, "Ajustes", 0.7f, dim = true) { dialog, box ->
+            fun action(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
+            listOf(
+                action(R.drawable.l_run, "Entrenar", "Entrenar") { startActivity(MiniApp.ENTRENAR.intent(this)) },
+                action(R.drawable.l_home, "Inicio", "Pantalla de inicio (a prueba)", ::showHomeSetup),
+                action(R.drawable.l_clock, "Reloj", "Reloj del inicio", ::showClock),
+                action(R.drawable.l_cloud_sun, "Según la hora", "Paletas según la hora") { DayCycleSheet.show(this, ::showWorld) },
+                action(R.drawable.l_palette, "Estilo", "Personalizar el estilo") { StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show() },
+                action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
+                action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
+                action(R.drawable.l_wrench, "Diagnóstico", "Diagnóstico del fondo", ::showReport),
+            ).chunked(4).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).apply {
                 text = label
                 textSize = 16f
@@ -627,29 +642,6 @@ class SettingsActivity : Activity() {
             toggle("Mover el mapa al cambiar de pantalla", prefs.parallax) { prefs.parallax = it }
             box.addView(Ui.text(this, "Movimiento del fondo al mover el celular", 16f).apply { setPadding(0, dp(12), 0, dp(8)) })
             box.addView(Ui.chips(this, Motion.entries.map { it.title }, prefs.motion.ordinal) { prefs.motion = Motion.entries[it] })
-
-            box.addView(Ui.wideButton(this, "Entrenar", Ui.PINK, Ui.DARK) { dialog.dismiss(); startActivity(MiniApp.ENTRENAR.intent(this)) },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(20) })
-            box.addView(Ui.wideButton(this, "Personalizar el estilo", Ui.FIELD, Color.WHITE) {
-                dialog.dismiss()
-                StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show()
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(20) })
-            box.addView(Ui.wideButton(this, "Paletas según la hora", Ui.FIELD, Color.WHITE) { dialog.dismiss(); DayCycleSheet.show(this, ::showWorld) },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
-            box.addView(Ui.wideButton(this, "Negocios en el mapa", Ui.FIELD, Color.WHITE) {
-                dialog.dismiss()
-                showShopGroups()
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
-
-            box.addView(Ui.wideButton(this, "Pantalla de inicio (a prueba)", Ui.PINK, Ui.DARK) { dialog.dismiss(); showHomeSetup() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
-            box.addView(Ui.wideButton(this, "Reloj del inicio", Ui.FIELD, Color.WHITE) { dialog.dismiss(); showClock() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
-            box.addView(Ui.wideButton(this, "Copia de seguridad", Ui.FIELD, Color.WHITE) { dialog.dismiss(); showBackup() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
-
-            box.addView(Ui.wideButton(this, "Diagnóstico del fondo", Ui.FIELD, Color.WHITE) { showReport() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
 
             val status = when {
                 !LocationHelper.hasPermission(this) -> "Ubicación: sin permiso. El fondo muestra la última zona guardada."
@@ -949,7 +941,9 @@ class SettingsActivity : Activity() {
     override fun onStart() {
         super.onStart()
         mapView.onStart()
-        if (DayCycle.apply(this)) showWorld()
+        DayCycle.apply(this)
+        // También pudo cambiarla el inicio o el fondo mientras esta pantalla no se veía.
+        if (map != null && shownWorld != prefs.world) showWorld()
     }
     override fun onResume() {
         super.onResume()

@@ -41,6 +41,7 @@ class RunActivity : Activity() {
     private var route: GeoJsonSource? = null
     private var following = true
     private var loaded = false
+    private var shownWorld: World? = null
     private var shownRun: Run? = null
     private val handler = Handler(Looper.getMainLooper())
     private val compass: Compass by lazy { Compass(this) { overlay.heading = heading(); overlay.invalidate() } }
@@ -122,6 +123,13 @@ class RunActivity : Activity() {
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && shownRun == null) { following = false; recenter.visibility = View.VISIBLE }
         }
         prefs.lastFix()?.let { (lat, lon) -> m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), ZOOM)) }
+        paintMap()
+        place()
+    }
+
+    private fun paintMap() {
+        val m = map ?: return
+        shownWorld = prefs.world
         m.setStyle(MapRenderer.styleFor(this, prefs.world)) { style ->
             val source = GeoJsonSource(ROUTE)
             style.addSource(source)
@@ -133,7 +141,6 @@ class RunActivity : Activity() {
             route = source
             drawRoute()
         }
-        place()
     }
 
     private fun parts() = shownRun?.let { Track.decode(Workouts(this).track(it.id)) } ?: Tracker.live?.parts.orEmpty()
@@ -312,6 +319,8 @@ class RunActivity : Activity() {
     override fun onStart() {
         super.onStart()
         mapView.onStart()
+        DayCycle.apply(this)
+        if (map != null && shownWorld != prefs.world) paintMap()
         Tracker.watch(changed)
         if (shownRun == null) { compass.start(); changed() }
         handler.post(tick)
