@@ -91,6 +91,10 @@ class Apps(private val context: Context) {
         ).orEmpty().filter { it.isEnabled }.sortedBy { it.rank }.take(4)
     } catch (_: Exception) { emptyList() }
 
+    fun icon(shortcut: ShortcutInfo): Drawable? = try {
+        service.getShortcutIconDrawable(shortcut, context.resources.displayMetrics.densityDpi)
+    } catch (_: Exception) { null }
+
     fun open(shortcut: ShortcutInfo) { try { service.startShortcut(shortcut, null, null) } catch (_: Exception) { } }
 
     // --- Costado ---

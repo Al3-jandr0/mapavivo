@@ -1,6 +1,8 @@
 package com.pronectis.mapavivo
 
 import android.app.Activity
+import android.content.pm.ShortcutInfo
+import android.app.Dialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -203,13 +205,14 @@ class HomeActivity : Activity() {
     }
 
     private fun mapMenu(point: LatLng) = Ui.sheet(this, "Mapa", 0.6f, dim = true) { dialog, box ->
-        fun option(label: String, action: () -> Unit) = box.addView(Ui.wideButton(this, label, Ui.FIELD, Color.WHITE) { dialog.dismiss(); action() },
-            LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
-        option("Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } }
-        option("Misiones", ::openMissions)
-        option("Íconos de las apps") { iconSettings() }
-        option("Reloj") { clockSettings() }
-        option("Estilos y ajustes") { startActivity(Intent(this, SettingsActivity::class.java)) }
+        fun action(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
+        box.addView(Ui.actions(this, listOf(
+            action(R.drawable.l_pin, "Guardar", "Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } },
+            action(R.drawable.l_flag, "Misiones", "Misiones", ::openMissions),
+            action(R.drawable.l_palette, "Íconos", "Íconos de las apps") { iconSettings() },
+            action(R.drawable.l_clock, "Reloj", "Reloj") { clockSettings() },
+            action(R.drawable.l_settings, "Ajustes", "Estilos y ajustes") { startActivity(Intent(this, SettingsActivity::class.java)) },
+        )))
     }
 
     private fun openMissions() =
@@ -227,7 +230,7 @@ class HomeActivity : Activity() {
     private val settingsChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) styleChanged = true
         if (key == Prefs.KEY_SIDE_APPS) showSide()
-        if (key == Prefs.KEY_APP_ICONS || key == Prefs.KEY_ICON_STYLE || key == Prefs.KEY_ICONS_LIST) showIcons()
+        if (key == Prefs.KEY_APP_ICONS || key == Prefs.KEY_ICON_STYLE || key == Prefs.KEY_ICON_BACK || key == Prefs.KEY_ICON_INK || key == Prefs.KEY_ICONS_LIST) showIcons()
     }
 
     // --- Apps ---
@@ -276,9 +279,55 @@ class HomeActivity : Activity() {
         grid.notifyDataSetChanged()
     }
 
+    /** Fila de colores con "Auto" adelante. [scroll] guarda por dónde iba, para que no salte al repintar. */
+    private fun tones(name: String, now: IconTone?, scroll: IntArray, picked: (IconTone?) -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(Ui.text(context, name, 13f, Ui.MUTED, bold = true))
+        val row = LinearLayout(context)
+        fun ring(on: Boolean) = if (on) Color.WHITE else 0xFF50535E.toInt()
+        row.addView(Ui.text(context, "Auto", 13f, bold = true).apply {
+            gravity = Gravity.CENTER
+            contentDescription = "$name automático"
+            background = Ui.rounded(Ui.FIELD, dp(18).toFloat()).apply { setStroke(dp(if (now == null) 3 else 1), ring(now == null)) }
+            setOnClickListener { picked(null) }
+        }, LinearLayout.LayoutParams(dp(60), dp(36)).apply { marginEnd = dp(10) })
+        IconTone.entries.forEach { tone ->
+            row.addView(View(context).apply {
+                background = Ui.rounded(tone.color(prefs.world), dp(18).toFloat()).apply { setStroke(dp(if (now == tone) 3 else 1), ring(now == tone)) }
+                contentDescription = "$name ${tone.title}"
+                setOnClickListener { picked(tone) }
+            }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) })
+        }
+        addView(HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row)
+            setOnScrollChangeListener { _, x, _, _, _ -> scroll[0] = x }
+            val x = scroll[0]
+            post { scrollTo(x, 0) }
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
+    }
+
     /** Los cambios se ven al costado mientras el panel está abierto. */
     private fun iconSettings() = Ui.sheet(this, "Íconos de las apps", 0.5f, dim = false) { _, box ->
-        box.addView(Ui.chips(this, IconStyle.entries.map { it.title }, prefs.iconStyle.ordinal) { prefs.iconStyle = IconStyle.entries[it] })
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val inkScroll = IntArray(1)
+        val backScroll = IntArray(1)
+        fun paint() {
+            content.removeAllViews()
+            // Un fondo elegido a mano le gana al del estilo, así que ninguno queda marcado.
+            content.addView(Ui.chips(this, IconStyle.entries.map { it.title }, if (prefs.iconBack == null) prefs.iconStyle.ordinal else -1) {
+                prefs.iconBack = null
+                prefs.iconStyle = IconStyle.entries[it]
+                paint()
+            })
+            fun styled() { if (prefs.iconStyle == IconStyle.ORIGINAL) prefs.iconStyle = IconStyle.MAPA }
+            content.addView(tones("Color del ícono", prefs.iconInk, inkScroll) { prefs.iconInk = it; if (it != null) styled(); paint() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
+            content.addView(tones("Color del fondo", prefs.iconBack, backScroll) { prefs.iconBack = it; if (it != null) styled(); paint() },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
+        }
+        paint()
+        box.addView(content, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         box.addView(Switch(this).apply {
             text = "También en la lista de todas las apps"
             textSize = 16f
@@ -287,78 +336,114 @@ class HomeActivity : Activity() {
             isChecked = prefs.iconsInList
             setOnCheckedChangeListener { _, on -> prefs.iconsInList = on }
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
-        box.addView(Ui.text(this, "Los colores siguen la paleta del mapa. Para cambiar uno solo, mantené apretada la app y tocá \"Cambiar ícono\".", 13f, Ui.MUTED))
+        box.addView(Ui.text(this, "Para cambiar uno solo, mantené apretada la app y tocá \"Ícono\".", 13f, Ui.MUTED))
     }
 
-    /** Color y dibujo para una app. Cada toque se aplica en el momento. */
+    /** Colores y dibujo para una app. Cada toque se aplica en el momento. */
     private fun iconPicker(app: App) {
-        Ui.sheet(this, "Ícono de ${app.label}", 0.62f, dim = false) { dialog, box ->
+        Ui.sheet(this, "Ícono de ${app.label}", 0.62f, dim = false) { _, box ->
             val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             box.addView(content, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            val inkScroll = IntArray(1)
+            val backScroll = IntArray(1)
             fun paint() {
                 content.removeAllViews()
                 val now = icons.choice(app) ?: IconChoice()
                 fun set(choice: IconChoice?) { icons.choose(app, choice); icons.reset(); paint() }
                 val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-                top.addView(ImageView(this).apply { setImageDrawable(icons.draw(app, icons.choice(app))) }, LinearLayout.LayoutParams(dp(64), dp(64)))
-                fun action(label: String, run: () -> Unit) = top.addView(Ui.wideButton(this, label, Ui.FIELD, Color.WHITE) { run() },
-                    LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(8) })
+                top.addView(ImageView(this).apply { setImageDrawable(icons.draw(app, icons.choice(app))) }, LinearLayout.LayoutParams(dp(52), dp(52)))
+                fun action(label: String, run: () -> Unit) = top.addView(Ui.text(this, label, 13f, bold = true).apply {
+                    gravity = Gravity.CENTER
+                    minHeight = dp(44)
+                    background = Ui.pressable(Ui.FIELD, dp(22).toFloat())
+                    setOnClickListener { run() }
+                }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(8) })
                 action("Automático") { set(null) }
                 action("Su silueta") { set(now.copy(kind = null, own = true, original = false)) }
                 action("Original") { set(IconChoice(original = true)) }
                 content.addView(top)
-                val tones = LinearLayout(this)
-                AppIcons.TONES.forEach { tone ->
-                    tones.addView(View(this).apply {
-                        background = Ui.pressable(icons.swatch(tone), dp(18).toFloat())
-                        alpha = if (now.tone == null || now.tone == tone) 1f else 0.45f
-                        contentDescription = "Color ${AppIcons.TONES.indexOf(tone) + 1}"
-                        setOnClickListener { set(now.copy(tone = tone, original = false)) }
-                    }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) })
-                }
-                content.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tones) },
+                content.addView(tones("Color del ícono", now.ink, inkScroll) { set(now.copy(ink = it, original = false)) },
                     LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
+                content.addView(tones("Color del fondo", now.tone, backScroll) { set(now.copy(tone = it, original = false)) },
+                    LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
+                content.addView(Ui.text(this, "Dibujo", 13f, Ui.MUTED, bold = true), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(16) })
                 AppKind.entries.chunked(PER_ROW).forEach { kinds ->
                     val row = LinearLayout(this)
                     kinds.forEach { kind ->
                         row.addView(ImageView(this).apply {
-                            setImageDrawable(icons.sample(kind, now.tone))
+                            setImageDrawable(icons.sample(kind, now.tone, now.ink))
                             contentDescription = kind.title
                             alpha = if (now.kind == null || now.kind == kind) 1f else 0.55f
                             setOnClickListener { set(now.copy(kind = kind, original = false, own = false)) }
-                        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                        }, LinearLayout.LayoutParams(0, dp(44), 1f))
                     }
                     repeat(PER_ROW - kinds.size) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
-                    content.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(12) })
+                    content.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
                 }
             }
             paint()
-            box.addView(Ui.wideButton(this, "Listo", Ui.PINK, Ui.DARK) { dialog.dismiss() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(18) })
         }
     }
 
     /** Lo que se puede hacer con una app: sus accesos rápidos, ponerla al costado, ordenarla o desinstalarla. */
-    private fun appMenu(app: App) = Ui.sheet(this, app.label, 0.75f, dim = true) { dialog, box ->
-        fun option(label: String, action: () -> Unit) = box.addView(Ui.wideButton(this, label, Ui.FIELD, Color.WHITE) { dialog.dismiss(); action() },
-            LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
-        val quick = apps.shortcuts(app)
-        quick.forEach { shortcut -> option((shortcut.shortLabel ?: shortcut.longLabel ?: "Acceso").toString()) { apps.open(shortcut) } }
-        if (quick.isNotEmpty()) box.addView(Ui.text(this, "Esta app", 13f, Ui.MUTED, bold = true).apply { setPadding(0, dp(18), 0, 0) })
-
-        val now = apps.side(all)
-        val at = now.indexOfFirst { it.key == app.key }
-        fun move(to: Int) = apps.saveSide(now.toMutableList().apply { add(to, removeAt(at)) })
-        if (at < 0) option("Poner en el inicio") {
-            if (now.size >= Apps.MAX_SIDE) toast("Entran ${Apps.MAX_SIDE}. Sacá una primero.") else { apps.saveSide(now + app); toast("Agregada al inicio") }
-        } else {
-            if (at > 0) option("Subir") { move(at - 1) }
-            if (at < now.size - 1) option("Bajar") { move(at + 1) }
-            option("Sacar del inicio") { apps.saveSide(now - now[at]) }
+    private fun appMenu(app: App) {
+        var close = {}
+        val head = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ImageView(context).apply { setImageDrawable(icons.draw(app, icons.choice(app))) }, LinearLayout.LayoutParams(dp(40), dp(40)))
+            addView(Ui.text(context, app.label, 20f, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
+                LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(12) })
+            if (MiniApp.of(app) == null) addView(ImageView(context).apply {
+                setImageResource(R.drawable.l_info)
+                setColorFilter(Ui.MUTED)
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+                background = Ui.pressable(Ui.SHEET, dp(22).toFloat())
+                contentDescription = "Información de la app"
+                setOnClickListener { close(); apps.showInfo(app) }
+            }, LinearLayout.LayoutParams(dp(44), dp(44)))
         }
-        option("Cambiar ícono") { iconPicker(app) }
-        if (MiniApp.of(app) == null) option("Información de la app") { apps.showInfo(app) }
-        if (!app.isSystem) option("Desinstalar") { apps.uninstall(app) }
+        // Sin oscurecer, para ver cómo se mueve la app al ordenarla.
+        Ui.sheet(this, app.label, 0.6f, dim = false, head = head) { dialog, box ->
+            close = { dialog.dismiss() }
+            apps.shortcuts(app).chunked(2).forEach { pair ->
+                val row = LinearLayout(this)
+                pair.forEachIndexed { i, shortcut -> row.addView(shortcutButton(shortcut, dialog), LinearLayout.LayoutParams(0, dp(46), 1f).apply { if (i > 0) marginStart = dp(8) }) }
+                if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
+                box.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) })
+            }
+            val place = LinearLayout(this)
+            box.addView(place, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            fun paint() {
+                place.removeAllViews()
+                val now = apps.side(all)
+                val at = now.indexOfFirst { it.key == app.key }
+                // Al mover, el panel queda abierto para poder seguir.
+                fun move(to: Int) { apps.saveSide(now.toMutableList().apply { add(to, removeAt(at)) }); paint() }
+                val list = mutableListOf<Ui.Action>()
+                if (at < 0) list += Ui.Action(R.drawable.l_plus, "Al inicio", "Poner en el inicio") {
+                    dialog.dismiss()
+                    if (now.size >= Apps.MAX_SIDE) toast("Entran ${Apps.MAX_SIDE}. Sacá una primero.") else { apps.saveSide(now + app); toast("Agregada al inicio") }
+                } else {
+                    val idle = 0xFF6A6D78.toInt()
+                    list += Ui.Action(R.drawable.l_arrow_up, "Subir", color = if (at > 0) Color.WHITE else idle) { if (at > 0) move(at - 1) }
+                    list += Ui.Action(R.drawable.l_arrow_down, "Bajar", color = if (at < now.size - 1) Color.WHITE else idle) { if (at < now.size - 1) move(at + 1) }
+                    list += Ui.Action(R.drawable.l_minus, "Sacar", "Sacar del inicio") { dialog.dismiss(); apps.saveSide(now - now[at]) }
+                }
+                list += Ui.Action(R.drawable.l_palette, "Ícono", "Cambiar ícono") { dialog.dismiss(); iconPicker(app) }
+                if (!app.isSystem) list += Ui.Action(R.drawable.l_trash, "Desinstalar", color = Ui.PINK) { dialog.dismiss(); apps.uninstall(app) }
+                place.addView(Ui.actions(this, list), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            }
+            paint()
+        }
+    }
+
+    private fun shortcutButton(shortcut: ShortcutInfo, dialog: Dialog) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = Ui.pressable(Ui.FIELD, dp(16).toFloat())
+        setPadding(dp(12), 0, dp(12), 0)
+        apps.icon(shortcut)?.let { addView(ImageView(context).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginEnd = dp(10) }) }
+        addView(Ui.text(context, shortcut.shortLabel ?: shortcut.longLabel ?: "Acceso", 14f).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        setOnClickListener { dialog.dismiss(); apps.open(shortcut) }
     }
 
     private fun buildDrawer() = LinearLayout(this).apply {

@@ -24,6 +24,7 @@ import android.view.WindowManager
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -103,6 +104,26 @@ object Ui {
         }
     }
 
+    class Action(val icon: Int, val label: String, val description: String = label, val color: Int = Color.WHITE, val run: () -> Unit)
+
+    /** Acciones en una sola fila: dibujo arriba y nombre corto abajo. */
+    fun actions(context: Context, list: List<Action>) = LinearLayout(context).apply {
+        list.forEachIndexed { i, action ->
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                background = pressable(FIELD, dp(context, 16).toFloat())
+                setPadding(0, dp(context, 11), 0, dp(context, 9))
+                contentDescription = action.description
+                isFocusable = true
+                addView(ImageView(context).apply { setImageResource(action.icon); setColorFilter(action.color) },
+                    LinearLayout.LayoutParams(dp(context, 24), dp(context, 24)))
+                addView(text(context, action.label, 12f, action.color).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, dp(context, 5), 0, 0) })
+                setOnClickListener { action.run() }
+            }, LinearLayout.LayoutParams(0, WRAP, 1f).apply { if (i > 0) marginStart = dp(context, 8) })
+        }
+    }
+
     /** Botón ancho con texto. */
     fun wideButton(context: Context, label: String, color: Int, textColor: Int, action: () -> Unit) =
         text(context, label, 15f, textColor, bold = true).apply {
@@ -115,9 +136,9 @@ object Ui {
 
     /**
      * Panel que sube desde abajo. Con [dim] en false, el mapa se sigue viendo sin oscurecer
-     * (sirve para elegir el estilo y ver el cambio en el momento).
+     * (sirve para elegir el estilo y ver el cambio en el momento). [head] reemplaza al título.
      */
-    fun sheet(activity: Activity, title: String, maxHeight: Float, dim: Boolean, fill: (Dialog, LinearLayout) -> Unit): Dialog {
+    fun sheet(activity: Activity, title: String, maxHeight: Float, dim: Boolean, head: View? = null, fill: (Dialog, LinearLayout) -> Unit): Dialog {
         val pad = dp(activity, 20)
         val dialog = Dialog(activity)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -143,7 +164,7 @@ object Ui {
                     gravity = Gravity.CENTER_HORIZONTAL
                     topMargin = dp(activity, 10)
                 })
-            addView(text(activity, title, 20f, bold = true).apply { setPadding(pad, dp(activity, 12), pad, dp(activity, 12)) })
+            addView((head ?: text(activity, title, 20f, bold = true)).apply { setPadding(pad, dp(activity, 12), pad, dp(activity, 12)) })
             addView(scroll, LinearLayout.LayoutParams(MATCH, WRAP))
         }
         // El panel llega hasta el borde de abajo y deja libre la barra de navegación o el teclado.
