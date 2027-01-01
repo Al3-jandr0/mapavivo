@@ -179,8 +179,10 @@ import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.m
   adb shell input keyevent HOME; sleep 2; tap "Todas las apps"; tap "Entrenar"; sleep 2; baja; baja; shot 13-entrenar; tap "Corta"; sleep 1; shot 14-borrar; adb shell input keyevent BACK; tap "Piernas"; sleep 1; shot 15-borrar; tap "Borrar del historial"; sleep 1; fi_ gimnasio-borrado
  else
   fo_(){ echo "[foto $1] $(adb shell run-as $P md5sum files/ficha.jpg 2>&1 | cut -c1-32)"; }; adb push -q cara.jpg /data/local/tmp/c.jpg; adb shell "run-as $P sh -c 'cat > files/ficha.jpg' < /data/local/tmp/c.jpg"; fo_ antes; tap "Calle"; sleep 1; tap "Calle"; for k in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "Mandados"; tap "Guardar nombre"; sleep 1; fi_ nombre
+  mas_(){ echo "[mas $1] $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | tr -d '\n' | grep -oE 'name="(cuerpo|historias|contratos)">[^<]*' | cut -c1-330)"; }
+  adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; baja; baja; tap "Altura: sin anotar"; sleep 1; adb shell input text "175"; tap "Listo"; sleep 1; shot 04b-medidas; adb shell am start -n $P/.MissionsActivity >/dev/null 2>&1; sleep 3; tap "Historias"; baja; tap "La banda"; tap "Empezar la historia"; mas_ antes
   abrir 4; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
-  adb shell am force-stop $P; adb shell "run-as $P rm -f files/ficha.jpg shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; fo_ borrada; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; fo_ recuperada; echo "[series] $(adb shell "run-as $P cat shared_prefs/entrenar.xml" | grep -o 'Remo raro.\{60\}')"; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
+  adb shell am force-stop $P; adb shell "run-as $P rm -f files/ficha.jpg shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; fo_ borrada; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; mas_ recuperada; fo_ recuperada; echo "[series] $(adb shell "run-as $P cat shared_prefs/entrenar.xml" | grep -o 'Remo raro.\{60\}')"; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
  fi
 elif [ "$MODO" = misiones ]; then
  python3 - <<'Q'
@@ -476,6 +478,57 @@ elif [ "$MODO" = toque ]; then
  adb shell input keyevent HOME; sleep 4; adb shell input tap 256 1342; sleep 2; shot 07-otro; adb shell input tap 560 1300; sleep 2; shot 08-cierra
  abrir 4; tap "Inclinar el mapa"; adb shell input keyevent HOME; sleep 14; shot 09-incl; adb shell input tap 256 1240; sleep 2; shot 10-incl-toque
  adb logcat -d | grep -E "Background activity|BAL_BLOCK|apps.maps.*START|START.*apps.maps|MapaVivo:" | tail -15; adb shell pm list packages | grep apps.maps; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
+elif [ "$MODO" = marcas ]; then
+ python3 - <<'Q'
+import json,html,re
+pl=[{"id":11,"n":"Casa de Juan","la":-34.6085,"lo":-58.3635,"k":"AMIGOS"},{"id":12,"n":"Trabajo","la":-34.55,"lo":-58.3645,"k":"TRABAJO"}]
+ms=[{"id":1,"t":"Devolver el taladro","p":2,"done":False,"place":11},{"id":2,"t":"Comprar pintura","p":3,"done":False,"la":-34.6075,"lo":-58.3645}]
+q=lambda o:html.escape(json.dumps(o))
+s=open('p.xml').read(); s=re.sub(r'<string name="places_json">.*?</string>','',s)
+open('m.xml','w').write(s.replace('<map>','<map><string name="places_json">%s</string><string name="missions_json">%s</string>'%(q(pl),q(ms)),1))
+Q
+ da(){ echo "[datos $1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | sed 's/&quot;/"/g' | grep -oE 'name="(places_json|missions_json)">[^<]*')"; }
+ adb shell am force-stop $P; seed m.xml; abrir 12; shot 00-mapa; adb shell input tap 785 1200; sleep 2; shot 01-lugar; tap "Editar lugar"; sleep 1; shot 02-editar; tap "Familia"; tap "Guardar lugar"; da editado
+ adb shell input tap 785 1200; sleep 2; tap "Nueva misión acá"; adb shell input text "Llevar facturas"; tap "Guardar"; sleep 1; da nueva; adb shell input tap 785 1200; sleep 2; shot 03-dos; tap "Cumplir Devolver el taladro"; sleep 1; shot 04-cumplida; da cumplida; adb shell input keyevent BACK; sleep 1
+ adb shell input tap 540 845; sleep 2; shot 05-mision; tap "Cumplir misión"; sleep 1; shot 06-sin; da mision; adb shell input tap 540 75; sleep 2; shot 07-borde; adb shell input keyevent BACK; sleep 1
+ adb shell input tap 300 1500; sleep 2; shot 08-vacio; adb shell input keyevent BACK; sleep 1
+ fijar "" "Home screen"; sleep 10; shot 09-fondo; adb shell input tap 785 1200; sleep 6; frente fondo; shot 10-desde-fondo; tap "Borrar lugar"; sleep 1; shot 11-borrar; tap "BORRAR"; tap "Borrar"; sleep 1; da borrado; shot 12-borrado
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 13-inicio; adb shell input tap 785 1180; sleep 2; shot 14-inicio-mision; adb shell input keyevent BACK
+elif [ "$MODO" = historias ] || [ "$MODO" = progreso ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ python3 - <<'Q'
+import html,json,time,math
+now=int(time.time()*1000); D=86400000; H=3600000
+s=lambda n,*x:{"n":n,"s":[list(a) for a in x]}
+g=[]
+for i,k in enumerate((1,3,6,8,10,13,15,17,20,24,27,31,34,38,41,45,48,52)):
+    w=40+(18-i)*1.25
+    g.append({"id":now-k*D-H,"n":"Torso" if i%2 else "Piernas","s":2700+60*i,"h":9,"v":int(w*27*2),"l":[s("Press de banca",(10,w),(9,w),(8,w)),s("Jalón al pecho",(12,w-5),(12,w-5)),s("Plancha",(30+18-i,0),(35,0))]+([s("Sentadilla",(10,w+20),(8,w+20))] if i%2==0 else [])})
+u=[{"id":now-k*D-2*H,"k":q,"s":t,"m":m,"g":0,"km":[]} for k,q,t,m in ((2,"CORRER",1750,5020),(5,"BICI",3000,15200),(8,"CAMINAR",2400,3100),(9,"CORRER",1500,4000),(16,"CORRER",2900,8000),(30,"CORRER",1800,4500),(44,"CAMINAR",3000,4000))]
+q=lambda o:html.escape(json.dumps(o))
+open('e.xml','w').write('<map><string name="gimnasio">%s</string><string name="salidas">%s</string></map>'%(q(g),q(u)))
+G=[{"id":"m%d"%i,"at":now-d*D-i,"n":n,"r":25,"st":t} for i,(d,n,t) in enumerate([(4,"Leer","CONCENTRACION"),(7,"Mandado","CALLE"),(11,"Mandado","CALLE"),(12,"Leer","CONCENTRACION")])]
+st=[{"id":now-4*D,"p":"fierros","t":"Fierros","st":"FUERZA","en":1,"de":now-4*D,"fin":0,"c":[{"t":"Armá tu rutina en Entrenar"},{"t":"El primer entrenamiento","a":{"g":"GYM","x":1}},{"t":"Agarrarle el ritmo","a":{"g":"GYM","x":3}},{"t":"Batí un récord en cualquier ejercicio"},{"t":"Ya sos parte del lugar","a":{"g":"GYM","x":6}}]}]
+day=(now-3*H)//D
+b={"PESO":[[day-k,80-(60-k)*0.06+math.sin(k)*0.4] for k in (60,50,41,33,25,18,11,4)],"CINTURA":[[day-20,91],[day-3,88.5]]}
+open('f.xml','w').write('<map><string name="ganado">%s</string><string name="historias">%s</string><string name="cuerpo">%s</string></map>'%(q(G),q(st),q(b)))
+Q
+ [ "$MODO" = progreso ] && { adb shell am force-stop $P; sed 's/leonida_noche/'"${PAL:-leonida_noche}"'/' p.xml > q.xml; seed q.xml; }
+ for f in e:entrenar f:ficha; do adb push -q ${f%%:*}.xml /data/local/tmp/x.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/${f#*:}.xml' < /data/local/tmp/x.xml"; done
+ j_(){ echo "[ficha $1] $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | tr -d '\n' | python3 -c "
+import sys,re,json
+t=sys.stdin.read(); v=lambda k:json.loads((re.search(r'name=.%s.>(.*?)</string>'%k,t) or [0,'[]'])[1])
+print('premios',[(x['id'][:1]+x['id'][-3:],x['n'],x['r']) for x in v('ganado') if x['id'][0] in 'rch'],'contratos',v('contratos'),'historias',[(x['t'],x['en'],x['fin']>0) for x in v('historias')])")"; }
+ if [ "$MODO" = historias ]; then
+  adb shell am start -n $P/.MissionsActivity >/dev/null 2>&1; sleep 4; shot 00-semana; j_ inicio; tap "Historias"; shot 01-historias; baja; shot 02-abajo; tap "Base de operaciones"; shot 03-vista; tap "Empezar la historia"; sleep 1; shot 04-empezada; tap "Base de operaciones"; shot 05-hoja; adb shell input keyevent BACK; sleep 1
+  tap "Semana"; baja; shot 06-semana; tap "Cumplir Sacá lo que no usás"; shot 07-cumplida; j_ capitulo; sleep 3; tap "Todas"; tap "Reabrir Sacá lo que no usás"; sleep 1; j_ reabierta; shot 08-reabierta; tap "Cumplir Sacá lo que no usás"; j_ otravez
+  for m in "Ordená tu cuarto" "Limpiá la cocina a fondo" "Arreglá eso que está roto" "Invitá a alguien a la base"; do sleep 3; tap "Cumplir $m"; done; shot 09-terminada; j_ terminada
+  adb shell input swipe 540 1000 540 2000 200; tap "Historias"; sleep 1; tap "^Cambiar contrato"; shot 10-cambiar; tap "CAMBIAR"; tap "Cambiar"; sleep 1; shot 11-cambiado; j_ cambiado
+  baja; baja; tap "Crear la mía"; tap "Nombre (ej. Mudanza)"; adb shell input text "Mudanza"; tap "Un capítulo por renglón"; adb shell input text "Cajas"; adb shell input keyevent 66; adb shell input text "Flete"; sleep 1; shot 12-crear; adb shell input keyevent BACK; sleep 1; tap "Carisma"; tap "Empezar la historia"; sleep 1; shot 13-creada; j_ creada; tap "Mudanza"; shot 14-mia; tap "Abandonar historia"; tap "ABANDONAR"; tap "Abandonar"; sleep 1; j_ abandonada; baja; baja; shot 15-final
+ else
+  adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Progreso"; sleep 1; shot 00-progreso; tap "Kilos"; shot 01-kilos; tap "Kilómetros"; adb shell input tap 300 1150; sleep 1; shot 02-km; tap "Minutos"; shot 03-min; baja; shot 04-records; baja; shot 05-ejercicios; baja; tap "Press de banca"; sleep 1; shot 06-press; tap "1RM estimado"; shot 07-1rm; adb shell input swipe 540 1900 540 900 500; sleep 1; shot 08-press-abajo; adb shell input tap 400 1000; sleep 1; shot 09-toque; adb shell input keyevent BACK; sleep 1; tap "Plancha"; shot 10-plancha; adb shell input keyevent BACK
+  adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; shot 11-ficha; baja; baja; shot 12-cuerpo; tap "^Peso: "; shot 13-peso; tap "Anotar hoy"; sleep 1; for k in 1 2 3 4 5; do adb shell input keyevent 67; done; adb shell input text "75.5"; tap "Listo"; sleep 1; shot 14-anotado; adb shell input keyevent BACK; sleep 1; tap "Pulso: sin anotar"; sleep 1; adb shell input text "62"; shot 15-pulso; tap "Listo"; sleep 1; shot 16-cuerpo; baja; shot 17-numeros; adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | grep -oE '"peso":[0-9.]*|"PULSO[^}]*'
+ fi
 elif [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; shot 00-vista; tap "Set wallpaper"; tap "Home screen"; sleep 7; shot 01-volver; tap "Usar como fondo"; shot 02-yapuesto; adb shell input keyevent HOME; sleep 9; shot 03-inicio; cpu quieto
  adb shell screenrecord --time-limit 12 --size 540x1200 --bit-rate 3000000 /sdcard/v.mp4 & sleep 3; adb emu sensor set acceleration 6:5:5.5 >/dev/null; sleep 4; adb emu geo fix -58.3642 -34.6087 >/dev/null; wait; sleep 1; adb pull /sdcard/v.mp4 out/v.mp4 >/dev/null; shot 04-camine
