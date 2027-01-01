@@ -193,6 +193,13 @@ for k in ('missions_json','routines_json'):
  tap "Semana"; tap "Sugeridas"; shot 09-sugeridas; tap "Calle"; tap "Pagar las cuentas"; shot 10-mensual; tap "Repetir: Día 10"; shot 11-repetir; tap "Por semana"; shot 12-semanal; tap "lun, elegido"; tap "Guardar"; ve creada; shot 13-creada
  tap "Nueva misión"; tap "Qué hay que hacer"; adb shell input text "Prueba"; sleep 1; shot 14-teclado; adb shell input keyevent BACK; sleep 1; shot 14-nueva; tap "Cuándo: Sin fecha"; tap "Mañana"; tap "Dónde: Sin lugar"; tap "Marcar en el mapa"; shot 15-donde; tap "Guardar"; sleep 8; shot 16-mapa; tap "Cancelar"; sleep 2; shot 17-vuelta; ve punto
  adb shell input keyevent HOME; sleep 4; shot 18-inicio
+elif [ "$MODO" = botones ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 4; adb shell pm enable --user 0 $H
+ ins(){ echo "[ventana $1]"; adb shell dumpsys window windows | grep -A40 "Window #.*mapavivo" | grep -E "Window #|fitTypes|mAttrs|frame=|Requested w" | head -12 | cut -c1-260; adb shell dumpsys window | grep -m2 -iE "type=navigationBars" | cut -c1-160; }
+ adb shell am start -n $P/.MissionsActivity >/dev/null 2>&1; sleep 5; shot 00-misiones; tap "Sugeridas"; sleep 1; shot 01-fuerza; ins sugeridas
+ for s in Resistencia Concentración Carisma Calle; do tap "$s"; shot 02-$s; done; ins calle; adb shell input swipe 540 2000 540 1500 300; sleep 1; shot 03-deslizada; tap "Pagar las cuentas"; shot 04-editor; tap "Repetir: Día 10"; shot 05-repetir; adb shell input keyevent BACK; sleep 1
+ tap "Nueva misión"; tap "Qué hay que hacer"; sleep 1; shot 06-teclado; adb shell input keyevent BACK; sleep 1; shot 07-sin-teclado; adb shell input keyevent BACK; sleep 1
+ adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 08-inicio; adb shell input swipe 540 1000 540 1000 900; sleep 2; shot 09-menu
 elif [ "$MODO" = negocios ]; then
  for r in NORMAL TODO CERCA; do for z in 14.3 15.5; do adb shell am force-stop $P; python3 - $r $z <<'Q'
 import sys,re
