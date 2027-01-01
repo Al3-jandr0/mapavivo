@@ -120,7 +120,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
                 }, gap(12))
             }
             Part.HEARTS -> options.addView(Ui.chips(activity, (1..3).map { "${Mission.hearts(it)}  +${Pay.mission(it).respect}" }, priority - 1) { priority = it + 1; paint() }, gap(12))
-            Part.STAT -> options.addView(Ui.chips(activity, Stat.entries.map { player.title(it) }, stat.ordinal) { stat = Stat.entries[it]; paint() }, gap(12))
+            Part.STAT -> options.addView(stats(activity, stat) { stat = it; paint() }, gap(12))
         }
     }
 
@@ -196,12 +196,33 @@ class MissionSheet private constructor(private val activity: Activity, private v
         fun show(activity: Activity, old: Mission? = null, template: Template? = null, day: LocalDate? = null, saved: (Long?) -> Unit) =
             MissionSheet(activity, old, template, day, saved).show()
 
+        /** Las cinco estadísticas en una fila, sin tener que deslizar. */
+        private fun stats(activity: Activity, chosen: Stat, picked: (Stat) -> Unit) = LinearLayout(activity).apply {
+            val player = Player(activity)
+            Stat.entries.forEachIndexed { i, stat ->
+                val on = stat == chosen
+                addView(MiniUi.column(context).apply {
+                    gravity = Gravity.CENTER
+                    background = Ui.pressable(if (on) Ui.LIGHT else Ui.FIELD, Ui.dp(context, 14).toFloat())
+                    setPadding(Ui.dp(context, 3), Ui.dp(context, 9), Ui.dp(context, 3), Ui.dp(context, 8))
+                    contentDescription = player.title(stat)
+                    isSelected = on
+                    isFocusable = true
+                    addView(ImageView(context).apply { setImageResource(stat.glyph); setColorFilter(if (on) Ui.DARK else stat.color) }, LinearLayout.LayoutParams(Ui.dp(context, 20), Ui.dp(context, 20)))
+                    addView(Ui.text(context, player.title(stat), 11f, if (on) Ui.DARK else Color.WHITE).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, Ui.dp(context, 4), 0, 0) })
+                    setOnClickListener { picked(stat) }
+                }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { if (i > 0) marginStart = Ui.dp(context, 6) })
+            }
+        }
+
         /** Tareas sugeridas, por estadística y de a dos por fila. */
         fun suggest(activity: Activity, picked: (Template) -> Unit) = Ui.sheet(activity, "Sugeridas", 0.7f, dim = true) { dialog, box ->
-            val player = Player(activity)
+            val head = MiniUi.column(activity)
             val grid = MiniUi.column(activity)
             fun dp(value: Int) = Ui.dp(activity, value)
             fun paint(stat: Stat) {
+                head.removeAllViews()
+                head.addView(stats(activity, stat, ::paint))
                 grid.removeAllViews()
                 Template.all.filter { it.stat == stat }.chunked(2).forEach { pair ->
                     val row = LinearLayout(activity)
@@ -224,7 +245,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
                     grid.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
                 }
             }
-            box.addView(Ui.chips(activity, Stat.entries.map { player.title(it) }, 0) { paint(Stat.entries[it]) })
+            box.addView(head)
             box.addView(grid, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
             paint(Stat.entries.first())
         }

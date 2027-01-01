@@ -168,7 +168,7 @@ object Ui {
         val limit = (activity.resources.displayMetrics.heightPixels * maxHeight).toInt()
         val scroll = object : ScrollView(activity) {
             override fun onMeasure(w: Int, h: Int) =
-                super.onMeasure(w, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST))
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(if (MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED) limit else minOf(limit, MeasureSpec.getSize(h)), MeasureSpec.AT_MOST))
         }.apply { addView(content) }
         val radius = dp(activity, 26).toFloat()
         val root = LinearLayout(activity).apply {
@@ -196,7 +196,11 @@ object Ui {
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             decorView.setPadding(0, 0, 0, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setDecorFitsSystemWindows(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setDecorFitsSystemWindows(false)
+                // Sin esto el panel queda arriba de la barra de navegación y por debajo se asoma la pantalla.
+                attributes = attributes.apply { fitInsetsTypes = 0 }
+            }
             setGravity(Gravity.BOTTOM)
             setLayout(MATCH, WRAP)
             setWindowAnimations(android.R.style.Animation_InputMethod)
