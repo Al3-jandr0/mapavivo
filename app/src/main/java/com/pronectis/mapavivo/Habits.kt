@@ -81,9 +81,9 @@ data class Habit(
 }
 
 object HabitStore : JsonStore<Habit>(Prefs.KEY_HABITS, Prefs.KEY_MISSIONS_REV) {
-    override fun read(o: JSONObject) = Routine.fromJson(o)
-    override fun write(item: Routine) = item.toJson()
-    override fun id(item: Routine) = item.id
+    override fun read(o: JSONObject) = Habit.fromJson(o)
+    override fun write(item: Habit) = item.toJson()
+    override fun id(item: Habit) = item.id
 
     fun byId(context: Context, id: Long) = all(context).firstOrNull { it.id == id }
     fun open(context: Context) = all(context).mapNotNull { it.pending() }
