@@ -192,10 +192,12 @@ object Ui {
             val free = metrics.bounds.bottom - metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
             root.setPadding(0, 0, 0, metrics.bounds.bottom - free)
             val at = IntArray(2)
-            root.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-                view.getLocationOnScreen(at)
-                val under = (at[1] + view.height - free).coerceAtLeast(0)
-                if (under != view.paddingBottom) view.post { view.setPadding(0, 0, 0, under) }
+            // Antes de dibujar la ventana ya está en su lugar; durante el acomodo, todavía no.
+            root.viewTreeObserver.addOnPreDrawListener {
+                root.getLocationOnScreen(at)
+                val under = (at[1] + root.height - free).coerceAtLeast(0)
+                if (under != root.paddingBottom) root.setPadding(0, 0, 0, under)
+                true
             }
         }
         dialog.setContentView(root)
