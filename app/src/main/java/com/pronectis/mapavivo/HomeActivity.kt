@@ -154,8 +154,11 @@ class HomeActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun paintBars() {
-        val icons = if (Color.luminance(look().color(Tint.GROUND)) > 0.35f && drawer.visibility != View.VISIBLE)
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+        val light = Color.luminance(look().color(Tint.GROUND)) > 0.35f && drawer.visibility != View.VISIBLE
+        // Con letras claras, el reloj de arriba lleva un velo oscuro que pasa por debajo de la barra de estado.
+        val veiled = prefs.clockPlace < 0.1f && Color.luminance(look().color(Tint.TEXT)) > 0.4f
+        val icons = (if (light && !veiled) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0) or
+            (if (light) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or icons
     }
@@ -483,7 +486,7 @@ class HomeActivity : Activity() {
         override fun onTouchEvent(event: MotionEvent): Boolean = gestures.onTouchEvent(event) || event.action != MotionEvent.ACTION_DOWN
     }
 
-    private fun clockSettings() = ClockSheet.show(this, switch = false) { hud.invalidate() }
+    private fun clockSettings() = ClockSheet.show(this, switch = false) { hud.invalidate(); paintBars() }
 
     // --- Ciclo de vida ---
 
