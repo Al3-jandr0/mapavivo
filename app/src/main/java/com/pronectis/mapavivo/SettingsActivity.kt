@@ -649,6 +649,12 @@ class SettingsActivity : Activity() {
                 else -> "Ubicación: permitida todo el tiempo ✓"
             }
             box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
+            box.addView(Ui.text(this, "Mapa sin internet", 15f, Ui.PINK, bold = true).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(46)
+                setOnClickListener { dialog.dismiss(); OfflineSheet.show(this@SettingsActivity) }
+                OfflineMap.saved(context) { if (it.bytes > 0) text = "Mapa sin internet · ${OfflineSheet.mb(it.bytes)} guardados" }
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
             box.addView(Ui.text(this, "Diagnóstico del fondo", 13f, Ui.PINK, bold = true).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 minHeight = dp(44)

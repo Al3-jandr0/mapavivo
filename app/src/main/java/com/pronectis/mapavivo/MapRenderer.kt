@@ -83,7 +83,7 @@ object MapRenderer {
             val parts = url.pathSegments
             val isBundledFont = url.host == "tiles.openfreemap.org" && parts.size == 3 &&
                 parts[0] == "fonts" && parts[1] in bundledFonts && parts[2].matches(Regex("[0-9]+-[0-9]+\\.pbf"))
-            if (!isBundledFont) return@addInterceptor chain.proceed(request)
+            if (!isBundledFont) return@addInterceptor OfflineMap.answer(app, chain)
             val bytes = try {
                 app.assets.open("glyphs/${parts[1]}/${parts[2]}").use { it.readBytes() }
             } catch (_: java.io.IOException) { null }
@@ -93,7 +93,8 @@ object MapRenderer {
                     .body(bytes.toResponseBody("application/x-protobuf".toMediaType())).build()
             } else {
                 // Caracteres que la fuente no cubre: se piden a OpenFreeMap con Noto Sans.
-                chain.proceed(request.newBuilder().url(url.newBuilder().setPathSegment(1, "Noto Sans Regular").build()).build())
+                try { chain.proceed(request.newBuilder().url(url.newBuilder().setPathSegment(1, "Noto Sans Regular").build()).build()) }
+                catch (_: java.io.IOException) { OfflineMap.answer(app, chain) }
             }
         }.build())
         initialized = true
