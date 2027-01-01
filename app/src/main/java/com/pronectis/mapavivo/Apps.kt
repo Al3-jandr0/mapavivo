@@ -7,6 +7,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Process
@@ -28,19 +31,49 @@ class App(val component: ComponentName, val label: String, val icon: Drawable, v
     }
 }
 
+/** Las miniapps de Mapa Vivo: se ven como apps en la lista y se pueden poner al costado, pero viven adentro. */
+enum class MiniApp(val title: String, val glyph: Int, private val name: String) {
+    ENTRENAR("Entrenar", R.drawable.l_run, "TrainActivity"),
+    MISIONES("Misiones", R.drawable.l_flag, "Misiones"),
+    ;
+
+    fun component(context: Context) = ComponentName(context.packageName, "com.pronectis.mapavivo.$name")
+
+    fun intent(context: Context): Intent = when (this) {
+        ENTRENAR -> Intent(context, TrainActivity::class.java)
+        MISIONES -> Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_OPEN, SettingsActivity.OPEN_MISSIONS)
+    }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    companion object {
+        fun of(component: ComponentName): MiniApp? =
+            if (!component.packageName.endsWith("pronectis.mapavivo")) null else entries.firstOrNull { component.className.endsWith("." + it.name) }
+        fun of(app: App) = of(app.component)
+        fun all(context: Context) = entries.map { App(it.component(context), it.title, icon(context, it), isSystem = true) }
+
+        private fun icon(context: Context, mini: MiniApp): Drawable {
+            val size = Ui.dp(context, 48)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(MiniUi.PINK)
+            Icons(context).glyph(canvas, mini.glyph, MiniUi.NAVY, size / 2f, size / 2f, size * 0.6f)
+            return BitmapDrawable(context.resources, bitmap)
+        }
+    }
+}
+
 /** Las apps instaladas y las que se eligieron para el costado del inicio. */
 class Apps(private val context: Context) {
     val service: LauncherApps = context.getSystemService(LauncherApps::class.java)
     private val user = Process.myUserHandle()
 
     /** Tarda: cargar los íconos va fuera del hilo principal. */
-    fun load(): List<App> = service.getActivityList(null, user).mapNotNull(::read).sortedBy { it.search }
+    fun load(): List<App> = (service.getActivityList(null, user).mapNotNull(::read) + MiniApp.all(context)).sortedBy { it.search }
 
     private fun read(info: LauncherActivityInfo): App? = try {
         App(info.componentName, info.label.toString(), info.getBadgedIcon(0), info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0)
     } catch (_: Exception) { null }
 
-    fun open(app: App): Boolean = try { service.startMainActivity(app.component, user, null, null); true } catch (_: Exception) { false }
+    fun open(app: App): Boolean = try { MiniApp.of(app)?.let { context.startActivity(it.intent(context)) } ?: service.startMainActivity(app.component, user, null, null); true } catch (_: Exception) { false }
 
     fun showInfo(app: App) { try { service.startAppDetailsActivity(app.component, user, null, null) } catch (_: Exception) { } }
 
