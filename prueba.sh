@@ -223,10 +223,10 @@ Q
 elif [ "$MODO" = perfil ]; then
  adb push -q cara.jpg /sdcard/Download/cara.jpg; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/cara.jpg >/dev/null
  pf(){ adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; }
- pf; shot 00-vacia; tap "Editar mis datos"; sleep 1; shot 01-datos
+ adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1; pf; shot 00-vacia; tap "Editar mis datos"; sleep 1; shot 01-datos
  for cc in "Nombre o apodo=Lucia" "Profesión o carrera=Ingenieria%sen%ssistemas" "Barrio o ciudad=Leonida"; do tap "${cc%%=*}"; adb shell input text "${cc#*=}"; sleep 1; [ "${cc:0:1}" = B ] && shot 01-teclado; adb shell input keyevent BACK; sleep 1; done
  for g in "Música" "Videojuegos" "Café" "Cine y series"; do tap "$g"; done; shot 02-llena; adb shell input swipe 540 1800 540 800 300; sleep 1; tap "Guardar"; sleep 1; shot 03-guardada
- tap "Poner mi foto"; sleep 4; shot 04-elegir; adb shell input tap 176 1585; sleep 4; shot 05-encuadre; adb shell input swipe 540 900 540 1100 300; tap "Guardar"; sleep 2; shot 06-con-foto
+ sleep 25; adb shell content query --uri content://media/external/images/media --projection _display_name; tap "Poner mi foto"; sleep 6; shot 04-elegir; if [ "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 36 ]; then adb shell input tap 176 1585; else tap "~cara.jpg"; fi; sleep 5; shot 05-encuadre; adb shell input swipe 540 900 540 1100 300; tap "Guardar"; sleep 2; shot 06-con-foto
  adb shell input swipe 540 1900 540 700 400; sleep 1; shot 07-abajo; adb shell run-as $P ls -la files | grep ficha; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'perfil.*' | cut -c1-300
  adb shell am force-stop $P; abrir 6; tap "Ajustes"; tap "Copia de seguridad"; sleep 1; shot 08-copia; tap "Guardar una copia"; sleep 3; tap "SAVE"; tap "Save"; sleep 2; adb shell ls -la /sdcard/Download /sdcard/Documents | grep copia
 elif [ "$MODO" = estrellas ]; then
