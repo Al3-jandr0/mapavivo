@@ -19,6 +19,11 @@ object HomeSetup {
     fun enable(context: Context) = set(context, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
 
     fun isDefault(context: Context): Boolean {
+        // Con dos inicios y ninguno elegido, a la propia app Android le responde que es ella: por eso se pregunta por el rol.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            context.getSystemService(RoleManager::class.java)?.takeIf { it.isRoleAvailable(RoleManager.ROLE_HOME) }
+                ?.let { return it.isRoleHeld(RoleManager.ROLE_HOME) }
+        }
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         return context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == context.packageName
     }
