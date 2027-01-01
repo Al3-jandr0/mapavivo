@@ -166,7 +166,7 @@ object Skin {
             heart = accent,
             card = mix(base, second, 0.13f),
             track = mix(base, accent, 0.32f),
-            fine = mix(c(0x2F7F73), base, 0.2f),
+            fine = mix(c(0x2F7F73), mix(accent, base, 0.55f), 0.55f),
             soon = mix(c(0xA66A1F), base, 0.15f),
             falling = mix(c(0x9C3330), base, 0.1f),
             body = mix(Color.WHITE, accent, 0.16f),

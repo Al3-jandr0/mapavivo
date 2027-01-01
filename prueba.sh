@@ -307,11 +307,12 @@ Q
  menu(){ adb shell input swipe 540 1150 540 1150 900; sleep 2; }; menu; shot 21-menu; tap "Íconos de las apps"; tap "Colores"; shot 22-colores; adb shell input keyevent BACK; sleep 1
  # Con el cajón abierto, el cambio llega igual.
  tap "Todas las apps"; adb shell am start -n $P/.SettingsActivity >/dev/null 2>&1; sleep 4; tap "Elegir estilo"; baja; tap "GREEN TERMINAL"; tap "SPIDER"; adb shell input keyevent HOME; sleep 6; shot 23-vuelta; tap "Todas las apps"; shot 24-cajon
-elif [ "$MODO" = tienda ]; then
- adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell am force-stop $P; mundo green_terminal 17 -34.6045 -58.3815; adb emu geo fix -58.3815 -34.6045 >/dev/null; abrir 14; shot 00-mapa; n=0
+elif [ "${MODO#tienda}" != "$MODO" ]; then
+ LA=-34.5885; LO=-58.4300; [ "$MODO" = tienda2 ] && { LA=-34.6200; LO=-58.3715; }; [ "$MODO" = tienda3 ] && { LA=-34.5880; LO=-58.3935; }
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell am force-stop $P; mundo green_terminal 17 $LA $LO; abrir 14; shot 00-mapa; n=0
  titulo(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml >/dev/null; python3 -c "
 import re;print('  | '.join(t for t in re.findall(r'text=\"([^\"]+)\"',open('u.xml').read())))"; }
- for y in 700 900 1100 1300 1500; do for x in 200 420 640 860; do adb shell input tap $x $y; sleep 1; adb shell dumpsys window | grep -m1 mCurrentFocus | grep -q "SettingsActivity" ; sleep 3; t=$(titulo); case "$t" in *OpenStreetMap,*) n=$((n+1)); echo "[$x $y] $t"; [ $n -le 9 ] && shot 1$n-tienda; adb shell input keyevent BACK; sleep 1;; esac; done; done
+ for y in 700 900 1100 1300 1500; do for x in 200 420 640 860; do adb shell input tap $x $y; sleep 1; adb shell dumpsys window | grep -m1 mCurrentFocus | grep -q "SettingsActivity" ; sleep 3; t=$(titulo); case "$t" in *OpenStreetMap,*) n=$((n+1)); echo "[$x $y] $t"; case "$t" in *errado,*|*bierto*|*llamar*) shot $((10+n))-tienda;; esac; adb shell input keyevent BACK; sleep 1;; esac; done; done
  adb shell "run-as $P cat shared_prefs/negocios.xml" | sed 's/&quot;/"/g' | cut -c1-900
  adb shell cmd connectivity airplane-mode enable; sleep 2; adb shell "run-as $P rm shared_prefs/negocios.xml"; adb shell am force-stop $P; abrir 10
  for y in 700 900 1100 1300; do for x in 200 420 640 860; do adb shell input tap $x $y; sleep 3; t=$(titulo); case "$t" in *OpenStreetMap,*) echo "[sin red] $t"; shot 30-sinred; adb shell cmd connectivity airplane-mode disable; sleep 8; tap "~No se pudieron buscar más datos"; sleep 5; shot 31-reintento; echo "[con red] $(titulo)"; tap "Nueva misión acá"; shot 32-mision; tap "Guardar"; sleep 2; shot 33-guardada; break 2;; esac; done; done

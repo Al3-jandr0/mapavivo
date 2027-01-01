@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: mundos1}, {api: 36, t: google_apis, m: mundos2}, {api: 36, t: google_apis, m: mundos3}, {api: 36, t: google_apis, m: mundos4}, {api: 36, t: google_apis, m: paleta}, {api: 36, t: google_apis, m: tienda}, {api: 33, t: google_apis, m: paleta2}]
+        include: [{api: 36, t: google_apis, m: paleta}, {api: 36, t: google_apis, m: tienda}, {api: 36, t: google_apis, m: tienda2}, {api: 33, t: google_apis, m: tienda3}, {api: 36, t: google_apis, m: misiones}, {api: 36, t: google_apis, m: cajon}, {api: 36, t: google_apis, m: entrenar}, {api: 33, t: google_apis, m: fichacopia}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -176,7 +176,7 @@ class Prefs(context: Context) {
 
     /** Los mismos íconos también en la lista de todas las apps. */
     var iconsInList: Boolean
-        get() = sp.getBoolean(KEY_ICONS_LIST, false)
+        get() = sp.getBoolean(KEY_ICONS_LIST, true)
         set(v) = sp.edit().putBoolean(KEY_ICONS_LIST, v).apply()
 
     companion object {

@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 /** Lo que OpenStreetMap sabe de un negocio. Cada dato puede faltar. */
 class ShopInfo(val address: String, private val tags: JSONObject) {
     val hours get() = tag("opening_hours")
-    val phone get() = tag("phone", "contact:phone", "contact:mobile", "mobile", "contact:whatsapp").substringBefore(";").trim()
+    val phone get() = tag("phone", "phone:AR", "contact:phone", "contact:mobile", "mobile", "contact:whatsapp").substringBefore(";").trim()
     val about get() = tag("description:es", "description")
 
     /** Página o red social: qué es y su dirección. */
