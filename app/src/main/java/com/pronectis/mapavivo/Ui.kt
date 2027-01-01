@@ -198,8 +198,8 @@ object Ui {
             decorView.setPadding(0, 0, 0, 0)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 setDecorFitsSystemWindows(false)
-                // Sin esto el panel queda arriba de la barra de navegación y por debajo se asoma la pantalla.
-                attributes = attributes.apply { fitInsetsTypes = 0 }
+                // Si no, el panel queda arriba de la barra de navegación y por debajo se asoma la pantalla. El teclado sí lo empuja.
+                attributes = attributes.apply { fitInsetsTypes = WindowInsets.Type.ime() }
             }
             setGravity(Gravity.BOTTOM)
             setLayout(MATCH, WRAP)

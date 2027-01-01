@@ -165,7 +165,7 @@ import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.m
   adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 10-inicio; tap "Todas las apps"; sleep 2; shot 11-apps; tap "Ficha"; sleep 2; shot 12-ficha
   adb shell input keyevent HOME; sleep 2; tap "Todas las apps"; tap "Entrenar"; sleep 2; baja; baja; shot 13-entrenar; tap "Corta"; sleep 1; shot 14-borrar; adb shell input keyevent BACK; tap "Piernas"; sleep 1; shot 15-borrar; tap "Borrar del historial"; sleep 1; fi_ gimnasio-borrado
  else
-  fo_(){ echo "[foto $1] $(adb shell run-as $P md5sum files/ficha.jpg 2>&1 | cut -c1-32)"; }; adb push -q cara.jpg /data/local/tmp/c.jpg; adb shell "run-as $P sh -c 'cat > files/ficha.jpg' < /data/local/tmp/c.jpg"; fo_ antes; baja; tap "Calle"; sleep 1; tap "Calle"; for k in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "Mandados"; tap "Guardar nombre"; sleep 1; fi_ nombre
+  fo_(){ echo "[foto $1] $(adb shell run-as $P md5sum files/ficha.jpg 2>&1 | cut -c1-32)"; }; adb push -q cara.jpg /data/local/tmp/c.jpg; adb shell "run-as $P sh -c 'cat > files/ficha.jpg' < /data/local/tmp/c.jpg"; fo_ antes; tap "Calle"; sleep 1; tap "Calle"; for k in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "Mandados"; tap "Guardar nombre"; sleep 1; fi_ nombre
   abrir 4; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
   adb shell am force-stop $P; adb shell "run-as $P rm -f files/ficha.jpg shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; fo_ borrada; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; fo_ recuperada; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
  fi
@@ -206,7 +206,7 @@ Q
  c0=$(adb shell "cat /proc/\$(pidof $P)/stat" | awk '{print $14+$15}'); for k in 1 2 3 4; do adb shell input swipe 300 1500 300 800 500; adb shell input swipe 300 800 700 1200 500; done; sleep 4; c1=$(adb shell "cat /proc/\$(pidof $P)/stat" | awk '{print $14+$15}'); echo "[$r $z] cpu de mover: $((c1-c0)) centesimas"; shot $r-$z-b; done; done
  adb logcat -d | grep -iE "MapaVivo|Mbgl" | grep -iE "filter|expres|error" | head -5
 elif [ "$MODO" = apps ]; then
- adb shell am force-stop $P; sed 's#<map>#<map><string name="missions_json">[{\&quot;id\&quot;:1,\&quot;t\&quot;:\&quot;Comprar cafe\&quot;,\&quot;p\&quot;:2,\&quot;done\&quot;:false}]</string>#' p.xml > m.xml; seed m.xml; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 00-inicio
+ adb shell am force-stop $P; sed 's#<map>#<map><string name="missions_json">[{\&quot;id\&quot;:1,\&quot;t\&quot;:\&quot;Comprar cafe\&quot;,\&quot;p\&quot;:2,\&quot;done\&quot;:false}]</string>#' p.xml > m.xml; seed m.xml; adb shell pm enable --user 0 $H; for k in 1 2 3 4; do sleep 2; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 2; adb shell dumpsys role | grep -A4 role.HOME | grep -q mapavivo && break; done; quien puesto; adb shell input keyevent HOME; sleep 14; shot 00-inicio
  adb shell input swipe 540 1000 540 1000 900; sleep 2; shot 01-menu; tap "Orden y tamaño de las apps"; sleep 1; shot 02-panel
  for l in Izquierda Barra Grilla Rueda; do tap "$l"; sleep 1; shot 03-$l-panel; adb shell input keyevent BACK; sleep 2; shot 03-$l; adb shell input swipe 540 1000 540 1000 900; sleep 2; tap "Orden y tamaño de las apps"; done
  seek(){ adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; python3 - "$1" "$2" <<'Q'
@@ -219,14 +219,14 @@ Q
  adb shell input tap $(seek "Tamaño" 0.95); sleep 1; shot 04-rueda-grande; tap "Derecha"; sleep 1; adb shell input tap $(seek "Tamaño" 0.02); sleep 1; adb shell input keyevent BACK; sleep 1; shot 05-derecha-chica
  tap "Ajustar la cámara"; sleep 1; shot 06-camara; adb shell input tap $(seek "Giro" 0.7); sleep 2; adb shell input tap $(seek "Inclinación" 0.9); sleep 2; adb shell input tap $(seek "Zoom" 0.55); sleep 4; shot 07-girada; adb shell input keyevent BACK; sleep 2; shot 08-girada; datos
  adb shell input keyevent HOME; sleep 2; abrir 8; shot 09-app; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E "bearing|apps_"
- inicio; adb shell cmd role remove-role-holder android.app.role.HOME $P; adb shell pm disable-user --user 0 $H >/dev/null 2>&1; adb shell input keyevent HOME; sleep 12; shot 10-fondo; adb emu geo fix -58.3645 -34.6079 >/dev/null; sleep 12; shot 11-fondo-norte
+ inicio; adb shell cmd role add-role-holder android.app.role.HOME com.google.android.apps.nexuslauncher; sleep 2; quien otro; adb shell input keyevent HOME; sleep 12; shot 10-fondo; adb emu geo fix -58.3645 -34.6079 >/dev/null; sleep 12; shot 11-fondo-norte
 elif [ "$MODO" = perfil ]; then
  adb push -q cara.jpg /sdcard/Download/cara.jpg; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/cara.jpg >/dev/null
  pf(){ adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; }
  pf; shot 00-vacia; tap "Editar mis datos"; sleep 1; shot 01-datos
- for c in "Nombre o apodo=Lucia" "Profesión o carrera=Ingenieria%sen%ssistemas" "Barrio o ciudad=Leonida"; do tap "${c%%=*}"; adb shell input text "${c#*=}"; adb shell input keyevent BACK; sleep 1; done
+ for cc in "Nombre o apodo=Lucia" "Profesión o carrera=Ingenieria%sen%ssistemas" "Barrio o ciudad=Leonida"; do tap "${cc%%=*}"; adb shell input text "${cc#*=}"; sleep 1; [ "${cc:0:1}" = B ] && shot 01-teclado; adb shell input keyevent BACK; sleep 1; done
  for g in "Música" "Videojuegos" "Café" "Cine y series"; do tap "$g"; done; shot 02-llena; adb shell input swipe 540 1800 540 800 300; sleep 1; tap "Guardar"; sleep 1; shot 03-guardada
- tap "Poner mi foto"; sleep 4; shot 04-elegir; tap "~cara.jpg"; sleep 4; shot 05-encuadre; adb shell input swipe 540 900 540 1100 300; tap "Guardar"; sleep 2; shot 06-con-foto
+ tap "Poner mi foto"; sleep 4; shot 04-elegir; adb shell input tap 176 1585; sleep 4; shot 05-encuadre; adb shell input swipe 540 900 540 1100 300; tap "Guardar"; sleep 2; shot 06-con-foto
  adb shell input swipe 540 1900 540 700 400; sleep 1; shot 07-abajo; adb shell run-as $P ls -la files | grep ficha; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'perfil.*' | cut -c1-300
  adb shell am force-stop $P; abrir 6; tap "Ajustes"; tap "Copia de seguridad"; sleep 1; shot 08-copia; tap "Guardar una copia"; sleep 3; tap "SAVE"; tap "Save"; sleep 2; adb shell ls -la /sdcard/Download /sdcard/Documents | grep copia
 elif [ "$MODO" = estrellas ]; then
