@@ -57,6 +57,7 @@ class RunActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        DayCycle.apply(this)
         MapRenderer.ensureInit(this)
         mapView = MapRenderer.view(this, prefs.world)
         mapView.defaultFocusHighlightEnabled = false

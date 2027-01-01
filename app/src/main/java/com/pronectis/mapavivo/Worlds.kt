@@ -10,7 +10,7 @@ enum class World(
     val water: Int, val road: Int, val major: Int, val park: Int,
     val avenue: Int, val building: Int, val text: Int,
 ) {
-    LEONIDA_MISIONES("LEONIDA: MISIONES", "leonida_misiones", 0xFFF79BC2.toInt(), 0xFFC7CCD8.toInt(), 0xFF2B7C9F.toInt(), 0xFFE2E5EC.toInt(), 0xFFEEF0F5.toInt(), 0xFF7FAE7B.toInt(), 0xFFE2E5EC.toInt(), 0xFF94A7C9.toInt(), 0xFFFFFFFF.toInt()),
+    LEONIDA_MISIONES("LEONIDA: DÍA", "leonida_misiones", 0xFFF79BC2.toInt(), 0xFFC7CCD8.toInt(), 0xFF2B7C9F.toInt(), 0xFFE2E5EC.toInt(), 0xFFEEF0F5.toInt(), 0xFF7FAE7B.toInt(), 0xFFE2E5EC.toInt(), 0xFF94A7C9.toInt(), 0xFFFFFFFF.toInt()),
     LEONIDA_NOCHE("LEONIDA: NOCHE", "leonida_noche", 0xFFF79BC2.toInt(), 0xFF02061F.toInt(), 0xFF2A2A66.toInt(), 0xFF6A7085.toInt(), 0xFF9698A8.toInt(), 0xFF17564E.toInt(), 0xFF6A7085.toInt(), 0xFF2C3B68.toInt(), 0xFFFFFFFF.toInt()),
     VICE_SUNSET("VICE: ATARDECER", "vice_sunset", 0xFFFF7EB6.toInt(), 0xFF2B1442.toInt(), 0xFFF0647C.toInt(), 0xFF8A4A92.toInt(), 0xFFFFD483.toInt(), 0xFF4B2560.toInt(), 0xFFFF8F66.toInt(), 0xFF432261.toInt(), 0xFFFFE9D6.toInt()),
     VICE_NEON("VICE: NEÓN", "vice_neon", 0xFF35ECE2.toInt(), 0xFF0E0A20.toInt(), 0xFF0C2F52.toInt(), 0xFF7A2F8F.toInt(), 0xFF35ECE2.toInt(), 0xFF13303A.toInt(), 0xFFFF4FAE.toInt(), 0xFF241A47.toInt(), 0xFFF9E6FF.toInt()),

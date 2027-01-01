@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: entrenar}, {api: 33, t: google_apis, m: entrenar}, {api: 36, t: google_apis, m: corte}, {api: 33, t: google_apis, m: tinta}]
+        include: [{api: 36, t: google_apis, m: ciclo}, {api: 33, t: google_apis, m: ciclo}, {api: 36, t: google_apis, m: inicio}, {api: 36, t: google_apis, m: copia}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

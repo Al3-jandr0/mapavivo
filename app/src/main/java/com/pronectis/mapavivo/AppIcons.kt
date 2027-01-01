@@ -121,7 +121,7 @@ enum class IconTone(val title: String, private val group: ShopGroup?, private va
     companion object { fun of(name: String?) = entries.firstOrNull { it.name == name } }
 }
 
-/** Lo que se eligió a mano para una app; null es automático. [tone] es el color del fondo y [ink] el del dibujo. */
+/** Lo que se eligió a mano para una app; null es automático. Los colores son los de la paleta puesta. [tone] es el color del fondo y [ink] el del dibujo. */
 data class IconChoice(val kind: AppKind? = null, val tone: IconTone? = null, val ink: IconTone? = null, val original: Boolean = false, val own: Boolean = false)
 
 /** Íconos de las apps con el estilo del mapa. */
@@ -156,21 +156,30 @@ class AppIcons(private val context: Context) {
     fun choose(app: App, choice: IconChoice?) {
         val all = choices.toMutableMap()
         if (choice == null || choice == IconChoice()) all.remove(app.key) else all[app.key] = choice
+        val world = prefs.world.file
+        // Los colores de las otras paletas quedan como estaban.
+        val colors = all.keys.plus(saved().keys().asSequence()).associateWith { saved().optJSONObject(it)?.optJSONObject("colores") ?: JSONObject() }
         val json = JSONObject()
-        all.forEach { (key, c) ->
-            json.put(key, JSONObject().put("dibujo", c.kind?.name).put("color", c.tone?.name).put("tinta", c.ink?.name).put("original", c.original).put("silueta", c.own))
+        colors.forEach { (key, own) ->
+            val c = all[key] ?: IconChoice()
+            if (c.tone == null && c.ink == null) own.remove(world) else own.put(world, JSONObject().put("fondo", c.tone?.name).put("tinta", c.ink?.name))
+            if (c == IconChoice() && own.length() == 0) return@forEach
+            json.put(key, JSONObject().put("dibujo", c.kind?.name).put("original", c.original).put("silueta", c.own).put("colores", own))
         }
         prefs.sp.edit().putString(Prefs.KEY_APP_ICONS, json.toString()).apply()
     }
 
+    private fun saved() = try { JSONObject(prefs.sp.getString(Prefs.KEY_APP_ICONS, null) ?: "{}") } catch (_: JSONException) { JSONObject() }
+
     private fun readChoices(): Map<String, IconChoice> = try {
-        val json = JSONObject(prefs.sp.getString(Prefs.KEY_APP_ICONS, null) ?: "{}")
+        val json = saved()
         json.keys().asSequence().associateWith { key ->
             val saved = json.getJSONObject(key)
+            val colors = saved.optJSONObject("colores")?.optJSONObject(prefs.world.file)
             IconChoice(
                 AppKind.entries.firstOrNull { it.name == saved.optString("dibujo") },
-                IconTone.of(saved.optString("color")),
-                IconTone.of(saved.optString("tinta")),
+                IconTone.of(colors?.optString("fondo")),
+                IconTone.of(colors?.optString("tinta")),
                 saved.optBoolean("original"),
                 saved.optBoolean("silueta"),
             )
@@ -259,6 +268,26 @@ class AppIcons(private val context: Context) {
     }
 
     companion object {
+        /** Hasta la 0.12 los colores valían para todas las paletas: pasan a la que está puesta. */
+        fun migrate(context: Context) {
+            val prefs = Prefs(context)
+            val world = prefs.world.file
+            val edit = prefs.sp.edit()
+            for (key in listOf(Prefs.KEY_ICON_BACK, Prefs.KEY_ICON_INK)) prefs.sp.getString(key, null)?.let { edit.putString(key + "_" + world, it).remove(key) }
+            try {
+                val json = JSONObject(prefs.sp.getString(Prefs.KEY_APP_ICONS, null) ?: "{}")
+                var old = false
+                json.keys().forEach { key ->
+                    val app = json.getJSONObject(key)
+                    if (!app.has("color") && !app.has("tinta")) return@forEach
+                    old = true
+                    app.put("colores", JSONObject().put(world, JSONObject().put("fondo", app.remove("color")).put("tinta", app.remove("tinta"))))
+                }
+                if (old) edit.putString(Prefs.KEY_APP_ICONS, json.toString())
+            } catch (_: JSONException) { }
+            edit.apply()
+        }
+
         private const val SIZE_DP = 48f
         private val NAVY = 0xFF1B1E3C.toInt()
         private val SPARE = listOf(ShopGroup.DEPORTE, ShopGroup.BELLEZA, ShopGroup.COMIDA, ShopGroup.HOTELES, ShopGroup.CAFES, ShopGroup.KIOSCOS, ShopGroup.PLATA)
