@@ -18,7 +18,7 @@ y cuatro paletas propias inspiradas en GTA VI: *Leonida: Día*, *Vice: Atardecer
 - Tocar un negocio en una parte vacía del inicio muestra su ficha, y desde ahí se abre en Google Maps. Depende de que
   el inicio del teléfono avise los toques al fondo (`COMMAND_TAP`). `ShopFinder` lee la tesela del mapa para saber qué hay ahí.
 
-- Reloj opcional con la semana (`Ajustes > Reloj del inicio`), con altura y tamaño a gusto. No aparece en el bloqueo.
+- Reloj opcional (`Ajustes > Reloj del inicio`): cuatro estilos, altura, tamaño y color, que se guarda aparte para cada paleta. No aparece en el bloqueo.
 - Copia de seguridad en un archivo (`Ajustes > Copia de seguridad`). No incluye la última ubicación.
 
 ## Pantalla de inicio (a prueba)
@@ -114,7 +114,7 @@ No sirve para publicar en Play Store.
 | `Workouts.kt` | Datos de entrenamiento, recorridos y formatos de números |
 | `MiniUi.kt` | Aspecto común de las miniapps |
 | `DayCycle.kt` | Paletas según la hora del día |
-| `IconSheet.kt` | Panel con el estilo y los colores de todos los íconos |
+| `IconSheet.kt` | Panel con el estilo y los colores de todos los íconos y del botón del cajón de apps |
 | `ShopSheet.kt` | Ficha de un negocio en un mapa interactivo |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
 | `Worlds.kt` | Los 32 mundos, con sus colores |
