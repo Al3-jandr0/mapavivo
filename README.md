@@ -19,6 +19,7 @@ y cuatro paletas propias inspiradas en GTA VI: *Leonida: Día*, *Vice: Atardecer
   el inicio del teléfono avise los toques al fondo (`COMMAND_TAP`). `ShopFinder` lee la tesela del mapa para saber qué hay ahí.
 
 - Reloj opcional (`Ajustes > Reloj del inicio`): cuatro estilos, altura, tamaño y color, que se guarda aparte para cada paleta. No aparece en el bloqueo.
+- Mapa sin internet (`Ajustes > Mapa sin internet`): guarda una zona de 5, 10 o 25 km, que sirve para todos los estilos. Cada descarga respeta los límites de [OpenFreeMap](https://openfreemap.org/tos/).
 - Copia de seguridad en un archivo (`Ajustes > Copia de seguridad`). No incluye la última ubicación.
 
 ## Pantalla de inicio (a prueba)
@@ -100,6 +101,7 @@ No sirve para publicar en Play Store.
 | `Missions.kt` | Misiones: datos, orden, panel y paso de los datos viejos |
 | `Shops.kt` | Tipos de negocio, sus íconos y la capa del mapa |
 | `ShopFinder.kt` | Qué negocio hay en un punto y su enlace a Google Maps |
+| `OfflineMap.kt` | Mapa guardado: descarga de zonas, respuestas a MapLibre sin conexión y su panel |
 | `ClockPainter.kt` | El reloj del inicio |
 | `Backup.kt` | Copia de seguridad: qué se guarda y cómo se revisa al recuperarla |
 | `HomeActivity.kt` | Pantalla de inicio: mapa, reloj, misión, apps al costado y lista de apps |

@@ -27,6 +27,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.ConnectException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -164,8 +165,9 @@ object OfflineMap {
         val request = chain.request()
         val parts = request.url.pathSegments
         val store = store(context)
+        // ConnectException y no otra: es de las que MapLibre vuelve a intentar.
         fun network(): Response {
-            if (!online(context)) throw IOException("Sin conexión")
+            if (!online(context)) throw ConnectException("Sin conexión")
             return chain.proceed(request)
         }
         if (request.url.host == HOST && parts[0] == INDEX) {
@@ -183,7 +185,7 @@ object OfflineMap {
             if (parts.size == 1) {
                 val saved = store.res(INDEX)
                 return try {
-                    if (!online(context)) throw IOException("Sin conexión")
+                    if (!online(context)) throw ConnectException("Sin conexión")
                     if (saved == null) chain.proceed(request)
                     else chain.withConnectTimeout(5, TimeUnit.SECONDS).withReadTimeout(5, TimeUnit.SECONDS).proceed(request)
                 } catch (e: IOException) { reply(request, saved ?: throw e) }

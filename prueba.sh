@@ -105,8 +105,8 @@ elif [ "$MODO" = avion ] || [ "$MODO" = peso ]; then
  baje(){ for k in $(seq 1 $1); do sleep 5; adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; L=$(adb shell cat /sdcard/u.xml | grep -oE 'text="(Guardado:|[0-9]+ de |Llegaste|Se cort)[^"]*"' | tr '\n' ' '); [ $((k%4)) = 1 ] && echo "$(date +%T) $L"; case "$L" in *Guardado*|*Llegaste*|*"Se cort"*) break;; esac; done; echo "$(date +%T) $L"; }
  av(){ adb shell cmd connectivity airplane-mode $1; adb shell svc wifi $2; adb shell svc data $2; sleep 5; echo "[red] $(adb shell dumpsys connectivity | grep -m1 'Active default network')"; }
  if [ "$MODO" = peso ]; then
-  adb emu geo fix -58.4370 -34.6080; abrir 15; adb emu geo fix -58.4371 -34.6080; sleep 5; tap "Ajustes"; tap "Mapa sin internet"; tap "10 km"; adb shell input swipe 300 1500 300 1200 200; tap "Descargar"; baje 40; shot 00-10km; peso 10km
-  tap "25 km"; tap "Sumar esta zona"; baje 90; shot 01-25km; peso 25km; adb shell input swipe 300 1500 300 1100 300; tap "Seguir"; baje 40; shot 02-seguir; peso seguir
+  adb emu geo fix -58.4370 -34.6080; abrir 15; adb emu geo fix -58.4371 -34.6080; sleep 5; tap "Ajustes"; tap "Mapa sin internet"; tap "10 km"; tap "Descargar"; baje 40; shot 00-10km; peso 10km
+  tap "25 km"; tap "Sumar esta zona"; baje 50; shot 01-25km; peso 25km; tap "Seguir"; baje 24; shot 02-seguir; peso seguir
  else
   abrir 12; tap "Ajustes"; shot 00-ajustes; tap "Mapa sin internet"; sleep 1; shot 01-panel; tap "5 km"; tap "Descargar"; sleep 1; shot 02-bajando; baje 40; shot 03-listo; peso 5km
   adb shell am force-stop $P; adb shell "run-as $P rm -rf files/mbgl-offline.db files/mbgl-offline.db-wal files/mbgl-offline.db-shm cache/teselas"; peso limpio; av enable disable
@@ -114,8 +114,8 @@ elif [ "$MODO" = avion ] || [ "$MODO" = peso ]; then
   adb shell pm enable --user 0 $H; fijar 07 "Home screen and lock screen"; sleep 10; shot 08-fondo
   adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 09-inicio; adb shell input tap 655 1175; sleep 3; shot 10-toque; adb shell input keyevent BACK; adb shell input swipe 300 1200 700 1500 300; sleep 5; shot 11-movido
   adb shell input swipe 200 1100 900 1100 150; adb shell input swipe 200 1100 900 1100 150; adb shell input swipe 200 1100 900 1100 150; adb shell input swipe 200 1100 900 1100 150; adb shell input swipe 200 1100 900 1100 150; sleep 6; shot 12-lejos
-  av disable enable; sleep 12; shot 13-vuelve; abrir 6; tap "Ajustes"; tap "~guardados"; sleep 1; adb shell input swipe 300 1500 300 1100 300; tap "Borrar el mapa guardado"; sleep 3; shot 14-borrado; peso borrado
-  adb logcat -d | grep -iE "mbgl|MapaVivo" | grep -vi "shader" | tail -40 | cut -c1-220
+  av disable enable; sleep 12; shot 13-vuelve; abrir 6; tap "Ajustes"; tap "~guardados"; sleep 2; tap "Borrar"; sleep 3; shot 14-borrado; peso borrado
+  adb logcat -d | grep -iE "mbgl|MapaVivo" | grep -viE "shader|AppsFilter|Accessibility|avc" | tail -40 | cut -c1-220
  fi
 elif [ "$MODO" = alarma ] || [ "$MODO" = tiempo ] || [ "$MODO" = reinicio ]; then
  C=$P/.ClockActivity; cj(){ echo "[$1] $(adb shell "run-as $P cat /data/user_de/0/$P/shared_prefs/reloj.xml" | sed 's/&quot;/"/g' | cut -c1-700)"; }
