@@ -55,7 +55,10 @@ data class Pin(
 class PinPainter(context: Context) {
     private val density = context.resources.displayMetrics.density
     private val icons = Icons(context)
+    private val player = Player(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var starsOf: Pair<List<Mission>, LocalDate>? = null
+    private var stars = 0
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val tipPath = Path()
     private val circlePath = Path()
@@ -245,6 +248,10 @@ class PinPainter(context: Context) {
         val place = places.firstOrNull { it.id == next.placeId }
         val late = next.due != null && next.due < LocalDate.now()
 
+        // Se calculan una vez por lista y por día, no en cada cuadro del fondo.
+        val today = LocalDate.now()
+        if (starsOf?.first !== open || starsOf?.second != today) { stars = Stars.of(open, player.rests(), today); starsOf = open to today }
+
         val l = 16f * density
         val r = viewW - 16f * density
         val t = top
@@ -260,12 +267,17 @@ class PinPainter(context: Context) {
 
         val header = when {
             arrived -> "LLEGASTE"
-            late -> "MISIÓN ATRASADA"
+            late -> if (stars > 0) "ATRASADA" else "MISIÓN ATRASADA"
             next.due == LocalDate.now() -> "MISIÓN PARA HOY"
             else -> "MISIÓN"
         } + if (open.size > 1) " · 1 DE ${open.size}" else ""
         cardSmall.color = fill.color
         canvas.drawText(header, l + pad, t + 24f * density, cardSmall)
+        if (stars > 0) {
+            val end = l + pad + cardSmall.measureText(header)
+            cardSmall.color = MiniUi.ORANGE
+            canvas.drawText(Stars.text(stars), end + 8f * density, t + 24f * density, cardSmall)
+        }
         canvas.drawText("+${Pay.mission(next.priority).respect}  ${Mission.hearts(next.priority)}", r - pad, t + 24f * density, cardHearts)
         canvas.drawText(shorten(next.title.uppercase(), 26), l + pad, t + 50f * density, cardBig)
 

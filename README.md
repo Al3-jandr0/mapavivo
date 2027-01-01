@@ -50,7 +50,7 @@ En la paleta, **Personalizar este estilo** abre el editor. Cada estilo guarda su
 ## Lugares importantes, misiones y negocios
 
 - **Lugares importantes** (pin): tu casa, la de amigos, el trabajo. Son puntos de color con su nombre.
-- **Ficha** (`Ajustes > Ficha` o la lista de apps): las misiones cumplidas y los entrenamientos dan respeto, que define el rango, y suben cinco estadísticas. El nivel es la edad. Los números están en `Pay`, en `Player.kt`.
+- **Ficha** (`Ajustes > Ficha` o la lista de apps): las misiones cumplidas y los entrenamientos dan respeto, que define el rango, y suben cinco estadísticas. El nivel es la edad. Si hay misiones atrasadas aparecen estrellas, que solo avisan; el Refugio las congela junto con las estadísticas. Los números están en `Pay` y `Stars`, en `Player.kt`.
 - **Misiones** (bandera): tareas pendientes o planes. Llevan prioridad de 1 a 3 corazones y, si querés, fecha y lugar
   (uno importante o cualquier punto del mapa). Se marcan como cumplidas a mano.
 - **Tarjeta de misión** en el fondo: primero lo atrasado y lo de hoy, después lo más cercano.
