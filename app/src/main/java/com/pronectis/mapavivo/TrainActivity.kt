@@ -77,7 +77,7 @@ class TrainActivity : Activity() {
                 val meters = if (goal == 0) 1000 else goal
                 val seconds = (meters / store.speed(kind)).toInt()
                 val kcal = Kcal.run(kind, meters.toDouble(), seconds, kg)
-                cost.text = if (goal == 0) "≈ $kcal kcal por kilómetro" else "≈ $kcal kcal · unos ${(seconds + 30) / 60} min"
+                cost.text = if (goal == 0) "≈\u00a0$kcal\u00a0kcal por kilómetro" else "≈\u00a0$kcal\u00a0kcal · unos ${(seconds + 30) / 60} min"
                 cost.glyph = R.drawable.l_flame
             }
             fun fit() {
@@ -152,7 +152,7 @@ class TrainActivity : Activity() {
         val turn = if (routines.size > 1) routines.minByOrNull { last(it)?.id ?: 0 } else null
         box.addView(MiniUi.label(this, "Mis rutinas"), MiniUi.below(this, 28))
         routines.forEach { routine ->
-            val detail = (if (routine == turn) "Te toca · " else "") + (last(routine)?.let { day(it.id) } ?: "Sin hacer") + " · " + count(routine.exercises.size, "ejercicio") + " · ≈ ${Kcal.routine(routine, kg)} kcal"
+            val detail = (if (routine == turn) "Te toca · " else "") + (last(routine)?.let { day(it.id) } ?: "Sin hacer") + " · " + count(routine.exercises.size, "ejercicio") + " · ≈\u00a0${Kcal.routine(routine, kg)}\u00a0kcal"
             box.addView(MiniUi.item(this, R.drawable.l_dumbbell, routine.name, detail, main = routine == turn && now == null) { openRoutine(routine) }, MiniUi.below(this, 10))
         }
         box.addView(LinearLayout(this).apply {
@@ -188,13 +188,13 @@ class TrainActivity : Activity() {
     }
 
     private fun runRow(run: Run, before: () -> Unit = { }) = MiniUi.item(this, run.kind.glyph, "${run.kind.title} ${Fmt.km(run.meters.toDouble())} km",
-        "${day(run.id)} · ${Fmt.time(run.seconds)} · ${Fmt.pace(run.seconds.toDouble(), run.meters.toDouble())} min/km · ≈ ${Kcal.run(run, kg)} kcal") {
+        "${day(run.id)} · ${Fmt.time(run.seconds)} · ${Fmt.pace(run.seconds.toDouble(), run.meters.toDouble())} min/km · ≈\u00a0${Kcal.run(run, kg)}\u00a0kcal") {
         before()
         startActivity(Intent(this, RunActivity::class.java).putExtra(RunActivity.EXTRA_ID, run.id))
     }
 
     private fun gymRow(session: GymSession, before: () -> Unit = { }) = MiniUi.item(this, R.drawable.l_dumbbell, session.name,
-        listOfNotNull(day(session.id), Fmt.time(session.seconds), "${session.sets} series", if (session.volume > 0) "${session.volume} kg movidos" else null, "≈ ${Kcal.gym(session, kg)} kcal").joinToString(" · ")) {
+        listOfNotNull(day(session.id), Fmt.time(session.seconds), "${session.sets} series", if (session.volume > 0) "${session.volume} kg" else null, "≈\u00a0${Kcal.gym(session, kg)}\u00a0kcal").joinToString(" · ")) {
         before()
         Ui.sheet(this, session.name, 0.85f, dim = true) { dialog, sheet ->
             session.logs.forEach { log ->
@@ -241,7 +241,7 @@ class TrainActivity : Activity() {
     // --- Gimnasio ---
 
     private fun openRoutine(routine: Routine) = Ui.sheet(this, routine.name, 0.8f, dim = true) { dialog, sheet ->
-        sheet.addView(Ui.text(this, "Unos ${routine.minutes} minutos · ≈ ${Kcal.routine(routine, kg)} kcal · " + routine.muscles.joinToString { it.title }, 14f, Ui.MUTED))
+        sheet.addView(Ui.text(this, "Unos ${routine.minutes} minutos · ≈\u00a0${Kcal.routine(routine, kg)}\u00a0kcal · " + routine.muscles.joinToString { it.title }, 14f, Ui.MUTED))
         routine.exercises.forEach { e ->
             sheet.addView(GymSheets.line(this, e, kg) { GymSheets.about(this, e.name, store.coach()) }, MiniUi.below(this, 8))
         }

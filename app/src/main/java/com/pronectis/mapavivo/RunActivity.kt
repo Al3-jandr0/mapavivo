@@ -242,7 +242,7 @@ class RunActivity : Activity() {
         val now = if (run.paused) null else run.paceNow()
         pace.show(now ?: Fmt.pace(seconds.toDouble(), run.meters))
         paceName.show(if (now != null) "min por km, ahora" else "min por km, promedio")
-        far.show("${Fmt.km(run.meters)} km   ≈ ${Kcal.run(run.kind, run.meters, seconds, kg)} kcal")
+        far.show("${Fmt.km(run.meters)} km   ≈\u00a0${Kcal.run(run.kind, run.meters, seconds, kg)}\u00a0kcal")
         missing.show(when {
             run.goal == 0 -> ""
             run.meters >= run.goal -> "¡Meta cumplida!"
@@ -281,7 +281,7 @@ class RunActivity : Activity() {
             addView(MiniUi.stat(context, Fmt.km(run.meters.toDouble()), "kilómetros", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(MiniUi.stat(context, Fmt.time(run.seconds), "tiempo", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(MiniUi.stat(context, Fmt.pace(run.seconds.toDouble(), run.meters.toDouble()), "min por km", 28f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            addView(MiniUi.stat(context, "≈ ${Kcal.run(run, Player(context).kg)}", "kcal", 28f))
+            addView(MiniUi.stat(context, "≈\u00a0${Kcal.run(run, Player(context).kg)}", "kcal", 28f))
         }, MiniUi.below(this, 14))
         if (fresh) panel.addView(MiniUi.pay(this, Player(this).ofRun(run.id), "Una salida da respeto desde 1 km."), MiniUi.below(this, 12))
         if (run.splits.isNotEmpty()) panel.addView(splits(run.splits), MiniUi.below(this, 14))
