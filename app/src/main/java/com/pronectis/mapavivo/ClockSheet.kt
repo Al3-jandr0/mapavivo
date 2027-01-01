@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
 /** Elegir y acomodar el reloj. Lo usan los ajustes (para el fondo) y la pantalla de inicio; es el mismo en los dos. */
 object ClockSheet {
     /** [switch]: si se puede apagar; en la pantalla de inicio siempre está. [changed] corre con cada cambio, para verlo en vivo. */
-    fun show(activity: Activity, switch: Boolean, changed: () -> Unit): Dialog = Ui.sheet(activity, "Reloj del inicio", 0.5f, dim = false) { _, box ->
+    fun show(activity: Activity, switch: Boolean, changed: () -> Unit): Dialog = Ui.sheet(activity, "Reloj del inicio", if (switch) 0.68f else 0.5f, dim = false) { _, box ->
         val prefs = Prefs(activity)
         fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(activity).apply {
             text = label
