@@ -38,7 +38,7 @@ class StoriesTab(private val activity: Activity, private val changed: () -> Unit
             tile(R.drawable.l_plus, "Crear la mía", "Con tus capítulos", Color.WHITE) { create() }).chunked(2).forEach { pair ->
             box.addView(LinearLayout(activity).apply {
                 pair.forEachIndexed { i, tile -> addView(tile, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (i > 0) marginStart = dp(8) }) }
-                if (pair.size == 1) addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
+                if (pair.size == 1) addView(View(context), LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { marginStart = dp(8) })
             }, below(8))
         }
         if (ended.isEmpty()) return
