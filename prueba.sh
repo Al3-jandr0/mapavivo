@@ -643,6 +643,39 @@ for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
  n=20; for c in "DERECHA GIGANTE DERECHA 1.25 true false" "DERECHA SEMANA IZQUIERDA 1.25 true false" "CENTRO SEMANA DERECHA 1 false false" "CENTRO FECHA IZQUIERDA 0.8 true true" "BARRA COSTADO DERECHA 1 true false" "GRILLA COSTADO IZQUIERDA 1 false true" "RUEDA FECHA DERECHA 0.8 true false"; do set -- $c; pon apps_layout=$1 clock_style=$2 clock_side=$3 clock_size=$4 tools_top=$5 tools_fold=$6; shot $n-$1-$2-$3; n=$((n+1)); done
  pon apps_layout=CENTRO apps_size=1.4 world=green_terminal; shot 30-centro-grande; pon apps_layout=CENTRO apps_size=0.7; shot 31-centro-chico
  pon clock=true clock_style=GIGANTE clock_side=DERECHA; fijar "" "Home screen"; sleep 6; shot 32-fondo
+elif [ "$MODO" = avisos ]; then
+ pon(){ adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; python3 - "$@" <<'Q'
+import sys,re
+s=open('v.xml').read()
+for a in sys.argv[1:]:
+    k,v=a.split('='); s=re.sub(r'\s*<(string|boolean|float) name="%s"[^\n]*'%k,'',s)
+    t='<boolean name="%s" value="%s" />' if v in('true','false') else '<float name="%s" value="%s" />' if re.match(r'^[0-9.]+$',v) else '<string name="%s">%s</string>'
+    s=s.replace('<map>','<map>\n'+t%(k,v),1)
+open('v.xml','w').write(s)
+Q
+ adb push -q v.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; adb shell input keyevent HOME; sleep 11; }
+ menu(){ adb shell input swipe 620 900 620 900 900; sleep 2; }
+ so(){ adb shell am start-foreground-service -n com.example.sonador/.S --es que "$1" --es n "${2:-0}" >/dev/null; sleep 3; }
+ lis(){ echo "[permiso $1] $(adb shell settings get secure enabled_notification_listeners)"; }
+ ord(){ echo "[ordenes $1] $(adb logcat -d -s Sonador | grep -o 'orden .*' | tr '\n' ';')"; }
+ dic(){ adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; echo "[dice $1] $(adb shell cat /sdcard/u.xml | grep -oE 'content-desc="[^"]*(aviso|Pausar|Seguir la|siguiente|,)[^"]*"' | tr '\n' ' ')"; }
+ adb install -g out/sonador.apk >/dev/null; adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell pm grant com.google.android.apps.messaging android.permission.POST_NOTIFICATIONS; sleep 3
+ mundo leonida_misiones 15.6 -34.6085 -58.3645; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 16
+ menu; shot 00-menu; tap "Avisos y música"; shot 01-pedir; tap "Dar el permiso"; sleep 2; shot 02-android; frente permiso; adb shell input keyevent BACK; sleep 2; shot 03-sindar; tap "Probar de nuevo"; sleep 2; tap "~llow notification access"; sleep 2; shot 04-confirma; tap "Allow"; sleep 2; lis dado; adb shell input keyevent BACK; sleep 2; frente vuelta; shot 05-panel; adb shell input keyevent BACK; sleep 1
+ K=$(python3 -c "
+import subprocess as s
+def k(p):
+    o=s.run(['adb','shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER',p],capture_output=True,text=True).stdout.split()[-1]; a,b=o.split('/'); return a+'/'+(a+b if b[0]=='.' else b)
+print('['+','.join('&quot;'+k(p)+'&quot;' for p in ('com.google.android.apps.messaging','com.example.sonador','com.android.chrome','com.google.android.dialer','com.android.settings'))+']')"); echo "$K"
+ pon side_apps="$K"; so nada; so avisos 3; adb emu sms send 5551234 "hola"; sleep 6; shot 10-suena; dic suena
+ tap "Canción siguiente"; shot 11-siguiente; ord sig; tap "Canción siguiente"; shot 12-sinartista; tap "Canción anterior"; tap "Pausar la música"; shot 13-pausa; ord pausa; tap "Seguir la música"; ord sigue; adb shell input tap 300 ${c#* }; sleep 3; frente reproductor; shot 14-reproductor; adb shell input keyevent HOME; sleep 3; cpu musica
+ tap "Todas las apps"; sleep 1; shot 15-lista; adb shell input swipe 540 1700 540 900 400; sleep 1; shot 15b-lista; adb shell input keyevent BACK; sleep 1; menu; tap "Avisos y música"; tap "Número"; shot 16-numero; adb shell input keyevent BACK; sleep 1; so avisos 12; shot 17-muchos
+ so sintapa; i=20; for e in CENTRO:0:leonida_noche IZQUIERDA:0:green_terminal BARRA:1:mojave RUEDA:0:pixel GRILLA:0:leonida_misiones DERECHA:1:leonida_noche; do IFS=: read a b m <<<"$e"; pon apps_layout=$a tools_top=$([ $b = 1 ] && echo true || echo false) world=$m; shot $i-$a-$m; i=$((i+1)); done; dic reinicio
+ pon apps_size=1.4 show_hud=false tools_top=false; shot 30-sinmision; pon apps_size=1 show_hud=true; menu; tap "Apps"; sleep 2; shot 31-acomodar; adb shell input keyevent BACK; sleep 1
+ so limpiar; shot 32-limpio; dic limpio; so avisos 2; menu; tap "Avisos y música"; tap "Música en el inicio"; tap "Sin marca"; adb shell input keyevent BACK; sleep 1; shot 33-nada; pon notice_mark=PUNTO music_bar=true
+ adb install -r $APK >/dev/null; sleep 3; adb shell input keyevent HOME; sleep 14; dic actualizada; shot 34-actualizada
+ adb shell cmd notification disallow_listener $P/$P.NoticeService; sleep 3; lis sacado; dic sacado; shot 35-sacado; adb shell cmd notification allow_listener $P/$P.NoticeService; sleep 4; dic devuelto
+ so fin; sleep 2; shot 36-fin; dic fin; abrir 8; tap "Ajustes"; shot 40-ajustes; adb shell input keyevent BACK; sleep 1; adb shell am start -n $P/.GuideActivity >/dev/null 2>&1; sleep 4; tap "Avisos y música"; sleep 1; shot 41-tutorial
 elif [ "$MODO" = clima ]; then
  for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 1; done
  pon(){ adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; python3 - "$@" <<'Q'

@@ -10,8 +10,8 @@ android {
         applicationId = "com.pronectis.mapavivo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 34
-        versionName = "0.30"
+        versionCode = 35
+        versionName = "0.31"
     }
     signingConfigs {
         // Clave de prueba fija: si cada compilación usa una distinta, Android no deja actualizar la app encima.

@@ -30,6 +30,11 @@ object Glyphs {
         R.drawable.l_cloud_lightning to "tormenta",
         R.drawable.l_cloud_fog to "neblina",
         R.drawable.l_snowflake to "nieve",
+        // Avisos y música
+        R.drawable.l_bell to "avisos y música|apps con avisos|dar el permiso|sin marca",
+        R.drawable.l_music to "música en el inicio",
+        R.drawable.l_shield to "si dice ajuste restringido|sacar el permiso",
+        R.drawable.l_info to "abrir la información de la app",
         // Niebla de guerra
         R.drawable.l_cloud to "tapar lo que no conozco|cuánto tapa|ver lo que conozco|tapar",
         R.drawable.l_pencil to "marcar lo que ya conozco|destapar|destapar secciones",
