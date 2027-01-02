@@ -675,7 +675,8 @@ print('['+','.join('&quot;'+k(p)+'&quot;' for p in ('com.google.android.apps.mes
  so limpiar; shot 32-limpio; dic limpio; so avisos 2; menu; tap "Avisos y música"; tap "Música en el inicio"; tap "Sin marca"; adb shell input keyevent BACK; sleep 1; shot 33-nada; pon notice_mark=PUNTO music_bar=true
  adb install -r $APK >/dev/null; sleep 3; adb shell input keyevent HOME; sleep 14; dic actualizada; shot 34-actualizada
  adb shell cmd notification disallow_listener $P/$P.NoticeService; sleep 3; lis sacado; dic sacado; shot 35-sacado; adb shell cmd notification allow_listener $P/$P.NoticeService; sleep 4; dic devuelto
- so fin; sleep 2; shot 36-fin; dic fin; abrir 8; tap "Ajustes"; shot 40-ajustes; adb shell input keyevent BACK; sleep 1; adb shell am start -n $P/.GuideActivity >/dev/null 2>&1; sleep 4; tap "Avisos y música"; sleep 1; shot 41-tutorial
+ so fin; sleep 2; shot 36-fin; dic fin; abrir 8; tap "Ajustes"; shot 40-ajustes; adb shell input keyevent BACK; sleep 1; adb shell am start -n $P/.GuideActivity >/dev/null 2>&1; sleep 4; baja; tap "Avisos y música"; sleep 1; shot 41-tutorial
+ adb shell input keyevent HOME; adb shell cmd notification disallow_listener $P/$P.NoticeService; adb shell appops set $P ACCESS_RESTRICTED_SETTINGS deny; sleep 2; menu; tap "Avisos y música"; tap "Dar el permiso"; sleep 2; tap "~llow notification access"; sleep 2; shot 50-restringido; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 3; shot 51-ayuda; tap "Abrir la información de la app"; sleep 3; tap "More options"; sleep 1; shot 52-puntos; tap "Allow restricted settings"; sleep 2; shot 53-permitido; adb shell appops get $P ACCESS_RESTRICTED_SETTINGS
 elif [ "$MODO" = clima ]; then
  for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 1; done
  pon(){ adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; python3 - "$@" <<'Q'
@@ -725,6 +726,7 @@ else
  for n in 1 2 3 4; do fijar "" "Home screen"; done; fijar 01 "Home screen and lock screen"
 fi
 adb shell "ls /data/anr; for f in /data/anr/*; do grep -A45 '\"main\" prio' \$f | head -60; grep -A25 'RenderThread' \$f | head -50; done" > out/anr.txt 2>&1
+adb logcat -d | grep -B400 -m1 'ANR in' > out/antes-anr.txt
 adb logcat -d | grep -E "FATAL|MapaVivo|AndroidRuntime|WallpaperManagerService|ANR in|Reason:|DEBUG  :|service gone|crashed service|spent [0-9]+ms|Skipped" | grep -v "uiautomator\|Cannot extract\|WPMS" | tail -150 > out/log.txt
 adb shell "dumpsys dropbox --print system_server_crash; dumpsys dropbox --print system_server_watchdog; dumpsys dropbox --print system_server_native_crash; dumpsys dropbox --print SYSTEM_TOMBSTONE" 2>&1 | head -c 60000 > out/sistema.txt; echo "sistema uptime $(adb shell ps -o etime= -p $(adb shell pidof system_server)) / $(adb shell uptime -p)"
 echo "FATAL $(grep -c 'FATAL EXC' out/log.txt) ANR $(grep -c 'ANR in com.pron' out/log.txt) caidas $(grep -c 'service gone' out/log.txt)"

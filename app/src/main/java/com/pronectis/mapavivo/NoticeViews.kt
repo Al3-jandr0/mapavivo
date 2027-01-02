@@ -71,7 +71,7 @@ class MusicBar(context: Context, private val open: () -> Unit) : LinearLayout(co
         setImageResource(icon)
         contentDescription = label
         isFocusable = true
-        val pad = Ui.dp(context, 11)
+        val pad = Ui.dp(context, 9)
         setPadding(pad, pad, pad, pad)
         setOnClickListener { run() }
     }
@@ -88,7 +88,7 @@ class MusicBar(context: Context, private val open: () -> Unit) : LinearLayout(co
             orientation = VERTICAL
             listOf(title, artist).forEach { it.maxLines = 1; it.ellipsize = TextUtils.TruncateAt.END; addView(it) }
         }, LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(10); marginEnd = dp(4) })
-        listOf(back, play, next).forEach { addView(it, LayoutParams(dp(42), dp(44))) }
+        listOf(back, play, next).forEach { addView(it, LayoutParams(dp(38), dp(44))) }
         setOnClickListener { open() }
         Skin.bind(this) { it.paintSkin() }
     }

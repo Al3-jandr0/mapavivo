@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: avisos}, {api: 33, t: google_apis, m: avisos}, {api: 36, t: google_apis, m: acomodar}, {api: 33, t: google_apis, m: copia}, {api: 36, t: google_apis, m: arranque}, {api: 33, t: google_apis, m: orden}]
+        include: [{api: 36, t: google_apis, m: avisos}, {api: 33, t: google_apis, m: avisos}, {api: 36, t: google_apis, m: arranque}, {api: 36, t: google_apis, m: arranque, v: b}, {api: 36, t: google_apis, m: arranque, v: c}, {api: 33, t: google_apis, m: arranque}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -53,7 +53,7 @@ jobs:
         run: rm -f out/*.apk
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'r${{ matrix.api }}-${{ matrix.m }}', path: out }
+        with: { name: 'r${{ matrix.api }}-${{ matrix.m }}${{ matrix.v }}', path: out }
   juntar:
     needs: [compilar, prueba]
     if: always() && github.ref == 'refs/heads/prueba-emulador'
