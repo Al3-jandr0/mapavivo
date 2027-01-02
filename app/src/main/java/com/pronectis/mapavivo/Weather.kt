@@ -70,8 +70,8 @@ enum class Sky(val title: String, val glyph: Int, val night: Int = glyph) {
 /** El pronóstico para un punto erra seguido con las lluvias y tormentas sueltas: antes de mostrar que llueve ahora, se confirma. */
 object RainCheck {
     private const val WET = 0.1
-    private val MODELS = listOf("ecmwf_ifs025", "gfs_seamless", "icon_seamless", "gem_seamless")
-    val QUERY = MODELS.joinToString(",")
+    /** Europeo, estadounidense, alemán y canadiense. */
+    const val QUERY = "ecmwf_ifs025,ncep_gfs_seamless,icon_seamless,cmc_gem_seamless"
 
     /**
      * El código que queda. [water]: los milímetros del mismo pronóstico; [models]: los de cada modelo por separado.
@@ -92,7 +92,7 @@ object RainCheck {
     /** Lo que dice cada modelo ahora. El que no cubre la zona viene vacío. */
     fun read(answer: JSONObject): List<Double> {
         val now = answer.optJSONObject("current") ?: return emptyList()
-        return MODELS.map { now.optDouble("precipitation_$it") }.filter { !it.isNaN() }
+        return now.keys().asSequence().filter { it.startsWith("precipitation_") }.sorted().map { now.optDouble(it) }.filter { !it.isNaN() }.toList()
     }
 }
 

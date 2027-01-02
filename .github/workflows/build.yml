@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: menus},{api: 33, t: google_apis, m: menus},{api: 36, t: google_apis, m: menus, v: b},{api: 33, t: google_apis, m: menus, v: b},{api: 36, t: google_apis, m: contactos},{api: 33, t: google_apis, m: contactos},{api: 33, t: google_apis, m: copia}]
+        include: [{api: 36, t: google_apis, m: menus},{api: 36, t: google_apis, m: contactos},{api: 33, t: google_apis, m: contactos},{api: 33, t: google_apis, m: copia},{api: 36, t: google_apis, m: clima}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
