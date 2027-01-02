@@ -11,7 +11,7 @@ class TransitTest {
     private val net = File("src/main/assets/transporte/colectivos.bin").inputStream().use { BusNet.read(it) }
 
     @Test fun leeTodaLaRed() {
-        assertTrue(net.lines.size > 200)
+        assertTrue(net.lines.size > 300)
         // Cada línea cae en la zona que cubren los datos y tiene al menos un sentido dibujable.
         net.lines.forEach { line ->
             val box = line.bounds(Transit.ALL)
@@ -26,13 +26,15 @@ class TransitTest {
         assertEquals("60", net.find("línea 60").first().number)
         assertEquals("60", net.find("Colectivo 60 J").first().number)
         assertTrue(net.find("15").map { it.number }.containsAll(listOf("15", "152")))
+        assertEquals("la 99 quedó adentro de la 106", "106", net.find("99").first().number)
+        assertEquals("Trambus T1", net.find("trambus").single().title)
         assertTrue(net.find("999").isEmpty())
         assertTrue(net.find("  ").isEmpty())
     }
 
     @Test fun buscaPorLugar() {
         assertTrue(net.find("lujan").isNotEmpty())
-        assertTrue(net.find("Aeropuerto Ezeiza").isNotEmpty())
+        assertTrue(net.find("Puente Saavedra").isNotEmpty())
         assertTrue(net.find("ez").isEmpty())
     }
 

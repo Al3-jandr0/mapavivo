@@ -478,6 +478,13 @@ elif [ "$MODO" = toque ]; then
  adb shell input keyevent HOME; sleep 4; adb shell input tap 256 1342; sleep 2; shot 07-otro; adb shell input tap 560 1300; sleep 2; shot 08-cierra
  abrir 4; tap "Inclinar el mapa"; adb shell input keyevent HOME; sleep 14; shot 09-incl; adb shell input tap 256 1240; sleep 2; shot 10-incl-toque
  adb logcat -d | grep -E "Background activity|BAL_BLOCK|apps.maps.*START|START.*apps.maps|MapaVivo:" | tail -15; adb shell pm list packages | grep apps.maps; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
+elif [ "$MODO" = transporte ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell am force-stop $P; mundo ${PAL:-leonida_misiones}; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 2; adb shell input keyevent HOME; sleep 14; shot 00-inicio
+ tap "Recorridos del subte"; sleep 3; shot 01-subte; tap "Líneas de colectivo"; sleep 2; shot 02-buscador; adb shell input tap 540 1400; tap "Buscar línea o lugar"; adb shell input text 60; sleep 2; shot 03-busca; tap "Línea 60"; sleep 5; shot 04-entera; tap "^Directo"; sleep 4; shot 05-ramal; tap "Ir a la parada más cercana"; sleep 5; shot 06-parada; adb shell input keyevent BACK; sleep 2; shot 07-mapa
+ tap "Volver a mi ubicación"; sleep 3; shot 08-aca; tap "Líneas de colectivo"; sleep 2; tap "Buscar otra línea"; sleep 2; tap "Línea B"; sleep 4; shot 09-lineab; tap "Callao"; sleep 4; shot 10-callao; adb shell input tap 540 1200; sleep 4; shot 11-estacion; tap "^60"; sleep 2; adb shell input keyevent BACK; sleep 1
+ adb shell am start -n $P/.SettingsActivity >/dev/null; sleep 8; shot 12-app; tap "Buscar dirección"; adb shell input text 152; adb shell input keyevent 66; sleep 3; shot 13-app152; tap "Línea 152"; sleep 4; shot 14-app152; adb shell input keyevent BACK; sleep 1; tap "Usar como fondo"; sleep 6; shot 15-fondo; adb shell input keyevent HOME; sleep 3
+ tap "Líneas de colectivo"; sleep 2; tap "Quitar del mapa"; sleep 2; tap "Recorridos del subte"; sleep 3; shot 16-sin; echo "pid $(adb shell pidof $P)"
+ adb emu geo fix -58.60 -34.90 >/dev/null; sleep 6; tap "Recorridos del subte"; sleep 5; shot 17-lejos
 elif [ "$MODO" = marcas ]; then
  python3 - <<'Q'
 import json,html,re

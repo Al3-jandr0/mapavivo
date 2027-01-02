@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
-"""Arma app/src/main/assets/transporte/{colectivos.bin,subte.json} a partir de datos abiertos (GTFS).
+"""Arma app/src/main/assets/transporte/{colectivos.bin,subte.json} a partir de datos abiertos.
 
-Uso: transporte.py CARPETA_COLECTIVOS CARPETA_SUBTE SALIDA
-CARPETA_COLECTIVOS: routes, trips, shapes y stops .txt del GTFS, y st.txt: stop_times de un solo viaje por recorrido.
+Uso: transporte.py COLECTIVOS.json CARPETA_SUBTE SALIDA
+COLECTIVOS.json: OpenStreetMap (ODbL), la respuesta de Overpass a tools/transporte.overpass.
+CARPETA_SUBTE: el GTFS del subte de Buenos Aires Data (CC BY 2.5 AR), descomprimido.
 
 colectivos.bin, comprimido con gzip. Los números van como varint, con zigzag si pueden ser negativos; los textos, largo + UTF-8:
   paradas: cantidad, y por cada una lat y lon en 1e-5 grados, como diferencia con la anterior
   líneas: cantidad, y por cada una número, zona y cantidad de ramales
-    ramal: nombre, cantidad de sentidos
-      sentido: destino, puntos (cantidad y diferencias), paradas (cantidad y diferencias de índice)
+    ramal: nombre, cantidad de tramos (ida y vuelta, y más si falta un pedazo)
+      tramo: destino, puntos (cantidad y diferencias), paradas (cantidad y diferencias de índice)
 """
 import collections, csv, gzip, io, json, math, re, sys
 
-MUNIS = {"LMTZ": "La Matanza", "LDZM": "Lomas de Zamora", "TIGR": "Tigre", "MERL": "Merlo", "ALBR": "Almirante Brown", "LANU": "Lanús",
-         "LPLA": "La Plata", "GNSM": "San Martín", "SIDR": "San Isidro", "SMIG": "San Miguel", "MORN": "Morón", "QUIL": "Quilmes",
-         "AVEL": "Avellaneda", "JUNI": "Junín", "ITUZ": "Ituzaingó"}
 KX = math.cos(math.radians(34.6)) * 111_320
 KY = 110_950
 
@@ -86,68 +84,109 @@ class Out(io.BytesIO):
             a, b = y, x
 
 
+def chain(ways):
+    """Une los tramos de un recorrido en orden; devuelve más de una línea si en el mapa hay un hueco."""
+    out, line = [], []
+    for i, way in enumerate(ways):
+        ids = way["nodes"]
+        pts = [(n, (g["lat"], g["lon"])) for n, g in zip(ids, way["geometry"]) if g]
+        after = set(ways[i + 1]["nodes"]) if i + 1 < len(ways) else set()
+        if ids[0] == ids[-1] and len(ids) > 2:
+            # Rotonda: se entra por donde terminó el tramo anterior y se sale donde empieza el siguiente.
+            ring = pts[:-1]
+            start = next((k for k, p in enumerate(ring) if line and p[0] == line[-1][0]), 0)
+            ring = ring[start:] + ring[:start] + [ring[start]]
+            end = next((k for k, p in enumerate(ring) if k and p[0] in after), len(ring) - 1)
+            pts = ring[:end + 1]
+        elif line and pts[-1][0] == line[-1][0]:
+            pts.reverse()
+        elif not (line and pts[0][0] == line[-1][0]) and pts[0][0] in after and pts[-1][0] not in after:
+            pts.reverse()
+        if line and pts[0][0] == line[-1][0]:
+            line += pts[1:]
+        else:
+            if line:
+                out.append(line)
+            line = pts
+    if line:
+        out.append(line)
+    return [[p[1] for p in l] for l in out if len(l) > 1]
+
+
 def tidy(s):
-    s = re.sub(r"\s+", " ", s).strip(" -")
-    for a, b in ((r"\bPza\.", "Plaza"), (r"\bPque\.", "Parque"), (r"\bEst\.", "Estación"), (r"\bPte\.", "Puente"), (r"\bCement\.", "Cementerio"),
-                 (r"\bTerm\.", "Terminal"), (r"\bHosp\.", "Hospital"), (r"\bCdad\.", "Ciudad"), (r"\bCno\.", "Camino"), (r"\bBº", "Barrio"),
-                 (r"\bAerop\.", "Aeropuerto"), (r"\bUniv\.", "Universidad"), ("Constitucíon", "Constitución"), (r"\bLanus\b", "Lanús")):
-        s = re.sub(a, b, s)
-    return re.sub(r"\s+", " ", s)
+    s = re.sub(r"\s*→\s*", " – ", s)
+    s = re.sub(r"\s+", " ", s).strip(" -–")
+    return re.sub(r"\bBº", "Barrio", s)
 
 
-def buses(src):
-    shapes = collections.defaultdict(list)
-    for r in rows(src + "/shapes.txt"):
-        shapes[r["shape_id"]].append((int(r["shape_pt_sequence"]), float(r["shape_pt_lat"]), float(r["shape_pt_lon"])))
-    first = {}
-    for r in rows(src + "/trips.txt"):
-        first.setdefault(r["shape_id"], r)
-    stops = {r["stop_id"]: (float(r["stop_lat"]), float(r["stop_lon"])) for r in rows(src + "/stops.txt")}
-    seen = collections.defaultdict(list)
-    with open(src + "/st.txt") as f:
-        for line in f:
-            c = line.split(",")
-            seen[c[0]].append((int(c[4]), c[3]))
-    ways = collections.defaultdict(list)
-    for sid, t in first.items():
-        pts = simplify([p[1:] for p in sorted(shapes[sid])], 7)
-        ways[t["route_id"]].append((t["direction_id"], tidy(t["trip_headsign"]), pts, [s for _, s in sorted(seen[t["trip_id"]]) if s in stops]))
-    lines = {}
-    for r in rows(src + "/routes.txt"):
-        long, short = r["route_long_name"], r["route_short_name"]
-        m = re.match(r"(JN|JP|JM)([A-Z]+?)(\d+.*|NORTE|SUR|ESTE|OESTE|AZUL|ROJA|VERDE)$", long)
-        zone = MUNIS[m[2]] if m[1] == "JM" else ""
-        name = m[3].lstrip("0")
-        name = name.capitalize() if name.isalpha() else re.sub(r"(\d)([A-Z]+)$", lambda x: x[1] + (x[2] if len(x[2]) == 1 else " " + x[2].capitalize()), name)
-        # Del código del ramal queda lo que distingue: "60J" -> "J".
-        num = re.match(r"\d*", name)[0]
-        code = short[len(num):] if num and short.startswith(num) else short
-        desc = tidy(re.sub(r"^%s\s*-\s*" % re.escape(code), "", r["route_desc"]))
-        line = lines.setdefault((name, zone), [])
-        if ways[r["route_id"]]:
-            line.append((code, desc, sorted(ways[r["route_id"]])))
+def buses(path):
+    """[path]: respuesta de Overpass con las relaciones route=bus, sus calles (out skel geom) y sus paradas (ver tools/transporte.overpass)."""
+    data = json.load(open(path))
+    print("OpenStreetMap al", data["osm3s"]["timestamp_osm_base"])
+    nodes, ways, routes = {}, {}, []
+    for e in data["elements"]:
+        if e["type"] == "node":
+            nodes[e["id"]] = (e["lat"], e["lon"])
+        elif e["type"] == "way":
+            ways[e["id"]] = e
+        else:
+            routes.append(e)
+    lines, skipped = {}, []
+    for r in sorted(routes, key=lambda r: r["id"]):
+        t = r["tags"]
+        net = t.get("network", "")
+        zone = re.sub(r"^(Municipal - |Partido de )", "", net) if re.match("Municipal|Partido", net) else ""
+        zone = {"Lujan": "Luján", "San Andres de Giles": "San Andrés de Giles"}.get(zone, zone)
+        m = re.match(r"(?:(?:Línea|Linea|Colectivo)\s+|(?=Trambus))([^:]+?)\s*(?::\s*(.+))?$", t.get("name", ""))
+        if not m:
+            skipped.append(t.get("name") or str(r["id"]))
+            continue
+        number, _, label = m[1].partition(" - ")
+        # En La Plata la línea es un punto cardinal y el número es el ramal.
+        side = re.match(r"(Norte|Sur|Este|Oeste)\s+(.+)", number)
+        if side:
+            number, zone, label = side[1], "La Plata", " ".join(x for x in (side[2], label) if x)
+        mixed = re.match(r"(\d+)(?:\s+|(?=\D))(.+)$", number)
+        if mixed:
+            number, label = mixed[1], " ".join(x for x in (mixed[2], label) if x)
+        drawn = chain([ways[x["ref"]] for x in r["members"] if x["type"] == "way" and x["ref"] in ways and not x["role"].startswith("platform")])
+        if not drawn:
+            skipped.append(t["name"])
+            continue
+        def at(kind):
+            return [x["ref"] for x in r["members"] if x["type"] == "node" and x["role"].startswith(kind) and x["ref"] in nodes]
+        stops = max(at("stop"), at("platform"), key=len)
+        line = lines.setdefault((number.strip(), zone), collections.OrderedDict())
+        branch = line.setdefault((t.get("ref") or label or str(r["id"]), label), [])
+        branch.append((t.get("to", ""), tidy(m[2] or (t["from"] + " – " + t["to"] if "from" in t and "to" in t else "")), [simplify(p, 7) for p in drawn], stops))
+    print("sin usar:", skipped)
     order = sorted(lines, key=lambda k: (int(re.match(r"\d*", k[0])[0] or 9999), k[0], k[1]))
-    used = sorted({s for l in lines.values() for _, _, w in l for x in w for s in x[3]}, key=lambda s: (round(stops[s][0], 2), stops[s][1]))
-    at = {s: i for i, s in enumerate(used)}
+    used = sorted({s for l in lines.values() for w in l.values() for x in w for s in x[3]}, key=lambda s: (round(nodes[s][0], 2), nodes[s][1]))
+    index = {s: i for i, s in enumerate(used)}
     out = Out()
-    out.spots([stops[s] for s in used])
+    out.spots([nodes[s] for s in used])
     out.num(len(order))
     for key in order:
         out.text(key[0])
         out.text(key[1])
         out.num(len(lines[key]))
-        for code, desc, way in sorted(lines[key]):
-            out.text("%s · %s" % (code, desc) if code and desc else desc or code)
-            out.num(len(way))
-            for _, head, pts, ids in way:
-                out.text(re.sub(r"^a ", "", head))
+        for (_, label), way in sorted(lines[key].items()):
+            desc = way[0][1]
+            out.text("%s · %s" % (label, desc) if label and desc else label or desc)
+            pieces = [(head, pts, ids if i == 0 else []) for head, _, drawn, ids in way for i, pts in enumerate(drawn)]
+            out.num(len(pieces))
+            for head, pts, ids in pieces:
+                out.text(head)
                 out.spots(pts)
                 out.num(len(ids))
                 last = 0
                 for s in ids:
-                    out.signed(at[s] - last)
-                    last = at[s]
-    print(len(order), "líneas,", sum(len(l) for l in lines.values()), "ramales,", len(used), "paradas,", sum(len(x[2]) for l in lines.values() for _, _, w in l for x in w), "puntos")
+                    out.signed(index[s] - last)
+                    last = index[s]
+    every = [x for l in lines.values() for w in l.values() for x in w]
+    print(len(order), "líneas,", sum(len(l) for l in lines.values()), "ramales,", len(every), "sentidos,", sum(len(x[2]) > 1 for x in every), "con huecos,",
+          sum(not x[3] for x in every), "sin paradas,", len(used), "paradas,", sum(len(p) for x in every for p in x[2]), "puntos")
+    print(" ".join(k[0] + ("(" + k[1] + ")" if k[1] else "") for k in order))
     return gzip.compress(out.getvalue(), 9, mtime=0)
 
 
