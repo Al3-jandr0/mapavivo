@@ -81,7 +81,11 @@ object Glyphs {
         R.drawable.l_smartphone to "del teléfono|abrir los fondos del teléfono|mapa vivo ya es tu fondo",
         R.drawable.l_music to "elegir otro|mapa vivo",
         // Ajustes y estilo
-        R.drawable.l_bus to "paradas de colectivo en el fondo",
+        R.drawable.l_bus to "paradas de colectivo en el fondo|colectivos que paran cerca|subte y colectivos",
+        R.drawable.l_train_front to "recorridos del subte",
+        R.drawable.l_navigation to "parada más cercana*",
+        R.drawable.l_search to "no encontré esa línea.|escribí el número*",
+        R.drawable.l_pin to "cerca de donde está el mapa",
         R.drawable.l_pen_line to "mostrar los nombres|nombres de calles|nombres de zonas y agua",
         R.drawable.l_layers to "edificios|edificios en 3d",
         R.drawable.l_route to "calles",

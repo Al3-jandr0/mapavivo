@@ -31,7 +31,7 @@ object ShopSheet {
     }
 
     /** Ficha del negocio. [saved] corre si se lo guardó como lugar o se le puso una misión. */
-    fun show(activity: Activity, shop: Shop, saved: () -> Unit) = Ui.sheet(activity, shop.title, 0.62f, dim = false, beside = true, head = head(activity, shop)) { dialog, box ->
+    fun show(activity: Activity, shop: Shop, transit: TransitSheet? = null, saved: () -> Unit) = Ui.sheet(activity, shop.title, 0.62f, dim = false, beside = true, head = head(activity, shop)) { dialog, box ->
         fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
         fun open(intent: Intent, sorry: String) = try { activity.startActivity(intent) } catch (_: Exception) { toast(sorry) }
         fun act(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
@@ -53,6 +53,7 @@ object ShopSheet {
             },
         )))
 
+        if (shop.subclass in STOPS) box.addView(TransitSheet.passing(activity, shop.lat, shop.lon) { line -> transit?.let { dialog.dismiss(); it.choose(line) } })
         val data = MiniUi.column(activity)
         box.addView(data, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 6) })
         if (!Prefs(activity).shopInfo) return@sheet
@@ -138,6 +139,8 @@ object ShopSheet {
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
     }
 
+    /** Donde paran colectivos. */
+    private val STOPS = setOf("bus_stop", "bus_station", "station", "halt", "subway")
     private val OPEN = 0xFF8FE39A.toInt()
     private val SHUT = 0xFFFFB0A0.toInt()
 }

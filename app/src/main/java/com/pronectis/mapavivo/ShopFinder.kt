@@ -56,7 +56,7 @@ data class Shop(val name: String, val subclass: String, val lat: Double, val lon
             doctors=Consultorio médico;hearing_aids=Audífonos;hospital=Hospital;dentist=Dentista;optician=Óptica
             veterinary=Veterinaria;bank=Banco;atm=Cajero automático;fuel=Estación de servicio;charging_station=Carga eléctrica
             car_repair=Taller mecánico;car_parts=Repuestos;bus_station=Terminal de colectivos;bus_stop=Parada de colectivo
-            taxi=Parada de taxis;station=Estación;halt=Apeadero;ferry_terminal=Terminal de ferry;hotel=Hotel;hostel=Hostel
+            taxi=Parada de taxis;station=Estación;subway=Estación de subte;halt=Apeadero;ferry_terminal=Terminal de ferry;hotel=Hotel;hostel=Hostel
             motel=Motel;guest_house=Hospedaje;bed_and_breakfast=Hospedaje;chalet=Cabañas;camp_site=Camping
             caravan_site=Casas rodantes;theatre=Teatro;arts_centre=Centro cultural;cinema=Cine;museum=Museo;gallery=Galería
             monument=Monumento;library=Biblioteca;attraction=Atracción;viewpoint=Mirador;zoo=Zoológico;aquarium=Acuario
