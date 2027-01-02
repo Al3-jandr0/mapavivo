@@ -74,6 +74,15 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_BUS, null)?.let { it.substringBeforeLast('|') to (it.substringAfterLast('|').toIntOrNull() ?: Transit.ALL) }
         set(v) = sp.edit().putString(KEY_BUS, v?.let { "${it.first}|${it.second}" }).putLong(KEY_TRANSIT_REV, System.nanoTime()).apply()
 
+    /** Niebla de guerra: tapa lo que todavía no se caminó, y cuánto lo tapa. */
+    var fog: Boolean
+        get() = sp.getBoolean(KEY_FOG, true)
+        set(v) = sp.edit().putBoolean(KEY_FOG, v).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
+
+    var fogDensity: Float
+        get() = sp.getFloat(KEY_FOG_DENSITY, 0.78f).coerceIn(MIN_FOG, MAX_FOG)
+        set(v) = sp.edit().putFloat(KEY_FOG_DENSITY, v).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
+
     /** Rubros que no se dibujan en el fondo. */
     fun hiddenOnWallpaper(): Set<String> = if (wallBusStops) emptySet() else setOf("bus_stop")
 
@@ -199,6 +208,10 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean(KEY_ICONS_LIST, v).apply()
 
     companion object {
+        const val KEY_FOG = "niebla"
+        const val KEY_FOG_DENSITY = "niebla_densidad"
+        const val MIN_FOG = 0.3f
+        const val MAX_FOG = 0.97f
         const val KEY_SHOP_INFO = "negocio_datos"
         const val KEY_WORLD = "world"
         const val KEY_ZOOM = "zoom"

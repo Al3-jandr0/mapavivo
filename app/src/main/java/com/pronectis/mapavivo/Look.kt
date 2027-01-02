@@ -58,13 +58,16 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
         val route = Skin.now.button
         Transit.sources(context, style.getJSONObject("sources"))
         var font: JSONArray? = null
+        val prefs = Prefs(context)
+        val fog = prefs.fog
+        if (fog) Fog.source(style.getJSONObject("sources"))
         for (i in 0 until source.length()) {
             val layer = source.getJSONObject(i)
             // Los edificios en 3D van debajo de los textos para no taparlos.
             if (!extruded && layer.getString("type") == "symbol" && !layer.getString("id").startsWith("road_")) {
                 extruded = true
                 if (shows(Part.BUILDINGS) && shows(Part.BUILDINGS_3D)) layers.put(extrusion())
-                Transit.lines(route).forEach(layers::put)
+                if (!fog) Transit.lines(route).forEach(layers::put)
             }
             if (layer.getString("type") == "fill-extrusion") continue
             restyle(layer)
@@ -76,8 +79,10 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
             val halo = if (android.graphics.Color.luminance(color(Tint.TEXT)) > 0.4f) "#14151a" else "#ffffff"
             layers.put(ShopGroup.layer(groups, font ?: JSONArray().put("Noto Sans Regular"), css(color(Tint.TEXT)), halo, Prefs(context).shopNames, hidden, near))
         }
+        // Tapa también negocios y nombres. Las líneas que se pidió ver quedan por encima.
+        if (fog) { Fog.layers(this, prefs.fogDensity).forEach(layers::put); Transit.lines(route).forEach(layers::put) }
         Transit.labels(font ?: JSONArray().put("Noto Sans Regular"), route).forEach(layers::put)
-        return style.put("layers", layers).toString()
+        return style.put("layers", layers).toString().let { if (fog) Fog.fill(context, it) else it }
     }
 
     private fun restyle(layer: JSONObject) {

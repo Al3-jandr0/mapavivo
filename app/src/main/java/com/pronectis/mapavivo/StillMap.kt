@@ -94,6 +94,7 @@ class StillMap(
         if (prefs.motion != Motion.QUIETO) compass.start()
         stopLocation = LocationHelper.watch(context) { location ->
             prefs.saveFix(location.latitude, location.longitude)
+            Fog.visit(context, location)
             here = location.latitude to location.longitude
             missions = MissionStore.sorted(missions, places, here)
             if (needsSheet()) load()
@@ -109,9 +110,12 @@ class StillMap(
         pingStart = entryStart + ENTRY_MS
         handler.postDelayed(ping, ENTRY_MS)
         refresh()
-        if (needsSheet()) load()
+        if (needsSheet() || fogTurn != Fog.turn) load()
         wake()
     }
+
+    /** Hasta dónde llega lo destapado en el mapa dibujado. */
+    private var fogTurn = 0
 
     fun stop() {
         if (!running) return
@@ -209,6 +213,7 @@ class StillMap(
         val zoom = prefs.zoom
         val tilt = prefs.tilt
         val bearing = prefs.bearing.toDouble()
+        fogTurn = Fog.turn
         loading = MapRenderer.render(context, prefs.world, lat, lon, zoom, tilt, bearing,
             (width * WIDER).toInt(), (height * TALLER).toInt(), Pin.of(context), prefs.hiddenOnWallpaper()) { result ->
             loading = null

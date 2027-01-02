@@ -174,6 +174,7 @@ class RunActivity : Activity() {
         val (lat, lon) = prefs.lastFix() ?: return
         overlay.fix = lat to lon
         overlay.invalidate()
+        shops?.fog()
         val m = map ?: return
         if (!following) return
         val update = CameraUpdateFactory.newCameraPosition(camera(LatLng(lat, lon), m.cameraPosition.zoom.coerceAtLeast(15.0)))

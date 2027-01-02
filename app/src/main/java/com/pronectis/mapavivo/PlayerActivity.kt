@@ -155,6 +155,9 @@ class PlayerActivity : Activity() {
         box.addView(MiniUi.label(this, "Estadísticas"), MiniUi.below(this, 28))
         player.levels(today, gains).forEach { (stat, level) -> box.addView(card(stat, level, today), MiniUi.below(this, 10)) }
 
+        box.addView(MiniUi.label(this, "Exploración"), MiniUi.below(this, 28))
+        box.addView(FogSheet.card(this, CARD) { FogSheet.show(this, null, ::paint) }, MiniUi.below(this, 10))
+
         Body.paint(this, box, ::paint)
         paintNumbers(gains)
         box.addView(MiniUi.label(this, "Lo último que ganaste"), MiniUi.below(this, 28))

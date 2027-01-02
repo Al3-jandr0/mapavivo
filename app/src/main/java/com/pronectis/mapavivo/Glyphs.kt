@@ -13,6 +13,11 @@ object Glyphs {
     private val map: Map<String, Int> = listOf(
         // Primeros pasos y tutorial
         R.drawable.l_play to "ver cómo se usa",
+        // Niebla de guerra
+        R.drawable.l_cloud to "tapar lo que no conozco|cuánto tapa|ver lo que conozco",
+        R.drawable.l_footprints to "exploración|del barrio (1 km)",
+        R.drawable.l_map to "de la zona (3 km)|km² en total",
+        R.drawable.l_rotate_ccw to "volver a tapar todo",
         R.drawable.l_map to "ir al mapa",
         R.drawable.l_navigation to "permitir ubicación|permitir todo el tiempo",
         R.drawable.l_settings to "abrir los permisos|abrir los ajustes de inicio",
