@@ -1,0 +1,150 @@
+01-02 19:37:48.781  3912  3912 D MapaVivo: suena GTA TAP
+01-02 19:37:49.391  3912  3912 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+01-02 19:37:50.517  4165  4165 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+01-02 19:37:54.955  5217  5217 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:37:54.960  5217  5217 I AndroidRuntime: Using default boot image
+01-02 19:37:54.960  5217  5217 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:37:55.294   484   539 W ActivityManager: Scheduling restart of crashed service com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionControllerServiceImpl in 1000ms for connection
+01-02 19:37:55.305   484   539 W ActivityManager: Scheduling restart of crashed service com.google.android.permissioncontroller/com.android.permissioncontroller.role.service.RoleControllerServiceImpl in 10988ms for connection
+01-02 19:37:58.556  5217  5217 D AndroidRuntime: Shutting down VM
+01-02 19:38:01.751  5527  5527 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:01.763  5527  5527 I AndroidRuntime: Using default boot image
+01-02 19:38:01.763  5527  5527 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:02.923   759   759 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+01-02 19:38:03.421  5527  5527 D AndroidRuntime: Shutting down VM
+01-02 19:38:05.751  5619  5619 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:05.759  5619  5619 I AndroidRuntime: Using default boot image
+01-02 19:38:05.759  5619  5619 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:07.158  5619  5619 D AndroidRuntime: Shutting down VM
+01-02 19:38:09.185  5716  5716 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:09.193  5716  5716 I AndroidRuntime: Using default boot image
+01-02 19:38:09.193  5716  5716 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:10.310  5716  5716 D AndroidRuntime: Shutting down VM
+01-02 19:38:17.393   484   691 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.inputmethod.latin; callingUid: 10133; uidState: IMPB; intent: Intent { cmp=com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService }; code:CURRENT_INPUT_METHOD; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null]
+01-02 19:38:17.844  1808  1808 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+01-02 19:38:18.607   759   759 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+01-02 19:38:22.077  5881  5881 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+01-02 19:38:25.601   484  1765 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.googlequicksearchbox; callingUid: 10119; uidState: BFGS; intent: Intent { cmp=com.google.android.googlequicksearchbox/com.google.android.libraries.mdi.download.foreground.sting.ForegroundDownloadService (has extras) }; code:ACTIVITY_STARTER; tempAllowListReason:<null>; targetSdkVersion:31; callerTargetSdkVersion:31; startForegroundCount:0; bindFromPackage:null]
+01-02 19:38:27.451  6129  6129 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:27.455  6129  6129 I AndroidRuntime: Using default boot image
+01-02 19:38:27.459  6129  6129 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:28.547  4746  4746 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:28.723  6153  6153 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:28.943  6171  6171 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:29.045  6188  6188 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:29.222  6129  6129 D AndroidRuntime: Shutting down VM
+01-02 19:38:29.514  6205  6205 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:29.980  6229  6229 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:30.286  5881  5881 D MapaVivo: suena GTA TAP
+01-02 19:38:30.378  5881  5881 D MapaVivo: suena GTA OPEN
+01-02 19:38:30.419  6250  6250 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:30.983  6276  6276 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:31.318  6294  6294 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:31.729  6311  6311 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:31.961  6328  6328 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:32.495  6352  6352 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:32.775  6370  6370 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:32.780  6370  6370 I AndroidRuntime: Using default boot image
+01-02 19:38:32.780  6370  6370 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:33.298  6372  6372 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:33.876  6404  6404 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:34.073  6422  6422 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:34.231  6442  6442 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:34.315  6370  6370 D AndroidRuntime: Shutting down VM
+01-02 19:38:34.553  6459  6459 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:34.889  6476  6476 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:35.261  5881  5881 D MapaVivo: suena GTA TAP
+01-02 19:38:35.486  5881  5881 D MapaVivo: suena GTA OPEN
+01-02 19:38:37.750  6544  6544 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:37.754  6544  6544 I AndroidRuntime: Using default boot image
+01-02 19:38:37.756  6544  6544 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:39.484  6544  6544 D AndroidRuntime: Shutting down VM
+01-02 19:38:40.472  5881  5881 D MapaVivo: suena GTA TAP
+01-02 19:38:40.799  5881  5881 D MapaVivo: suena GTA OPEN
+01-02 19:38:41.549   484   539 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 1000ms for connection
+01-02 19:38:41.549   484   539 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 11000ms for connection
+01-02 19:38:41.549   484   539 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 21000ms for connection
+01-02 19:38:42.937  6679  6679 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:42.941  6679  6679 I AndroidRuntime: Using default boot image
+01-02 19:38:42.941  6679  6679 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:44.536  6679  6679 D AndroidRuntime: Shutting down VM
+01-02 19:38:45.449  5881  5881 D MapaVivo: suena GTA TAP
+01-02 19:38:46.832  4165  4165 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+01-02 19:38:53.468   484  1062 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10116; uidState: RCVR; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null]
+01-02 19:38:53.618  6867  6867 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:53.735  6884  6884 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:54.542  6902  6902 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:54.868  6921  6921 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:55.171   759   759 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+01-02 19:38:57.140  6945  6945 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:57.145  6945  6945 I AndroidRuntime: Using default boot image
+01-02 19:38:57.145  6945  6945 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:58.398  6945  6945 D AndroidRuntime: Shutting down VM
+01-02 19:39:00.210  5881  5881 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:01.795   759   759 I Choreographer: Skipped 94 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:02.033  6992  6992 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:02.042  6992  6992 I AndroidRuntime: Using default boot image
+01-02 19:39:02.046  6992  6992 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:03.532  6992  6992 D AndroidRuntime: Shutting down VM
+01-02 19:39:05.745  7053  7053 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:05.749  7053  7053 I AndroidRuntime: Using default boot image
+01-02 19:39:05.750  7053  7053 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:06.900   484  1469 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.icing.service.AppIndexingService in 1000ms for connection
+01-02 19:39:06.901   484  1469 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.GmsBoundBrokerService in 11000ms for connection
+01-02 19:39:06.901   484  1469 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 21000ms for start-requested
+01-02 19:39:06.901   484  1469 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.icing.service.IndexService in 31000ms for connection
+01-02 19:39:06.901   484  1469 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.GmsApiService in 41000ms for connection
+01-02 19:39:06.901   484  1469 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.container.ExternalFileApkService in 50999ms for start-requested
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 1000ms for connection
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 60943ms for connection
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService in 70943ms for start-requested
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.deviceconnection.service.DeviceConnectionWatcherService in 80943ms for start-requested
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 90943ms for start-requested
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.presencemanager.service.PresenceManagerPresenceReportService in 100942ms for start-requested
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 110942ms for start-requested
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 120942ms for connection
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 130942ms for connection
+01-02 19:39:06.958   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.nearby.messages.service.NearbyMessagesService in 140942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.location.persistent.LocationPersistentService in 150942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 160942ms for connection
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 170942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.thunderbird.EmergencyPersistentService in 180942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 190942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService in 200942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.auth.setup.devicesignals.LockScreenService in 210942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.common.stats.GmsCoreStatsService in 220942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 230942ms for connection
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 240942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 250942ms for connection
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureMatchingService in 260942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 270942ms for start-requested
+01-02 19:39:06.959   484  1062 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 280941ms for connection
+01-02 19:39:07.041  7053  7053 D AndroidRuntime: Shutting down VM
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 10907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService in 20907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.deviceconnection.service.DeviceConnectionWatcherService in 30907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 40907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.presencemanager.service.PresenceManagerPresenceReportService in 50907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 60907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 70907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 80907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.nearby.messages.service.NearbyMessagesService in 90907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.location.persistent.LocationPersistentService in 100907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 110907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 120907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.thunderbird.EmergencyPersistentService in 130907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 140907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService in 150907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.auth.setup.devicesignals.LockScreenService in 160907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.common.stats.GmsCoreStatsService in 170907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 180907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 190907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 200907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureMatchingService in 210907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 220907ms for other
+01-02 19:39:07.051   484   516 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 230907ms for other
+01-02 19:39:09.115  7354  7354 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:09.122  7354  7354 I AndroidRuntime: Using default boot image
+01-02 19:39:09.122  7354  7354 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:10.287  7354  7354 D AndroidRuntime: Shutting down VM

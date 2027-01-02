@@ -1,0 +1,57 @@
+adb: error: failed to stat remote object '/sdcard/u.xml': No such file or directory
+tap Wait -> 
+Component {com.pronectis.mapavivo/com.pronectis.mapavivo.HomeActivity} new state: enabled
+tap Estilos y ajustes -> 645 2116
+tap Ajustes -> 115 232
+tap Mapa -> 207 1925
+tap Volver a Ajustes -> 104 1250
+tap Dock -> 539 1925
+tap Orden y tamaño de las apps -> 207 2116
+[al frente orden]
+      topResumedActivity=ActivityRecord{6300f27 u0 com.pronectis.mapavivo/.HomeActivity} t9}
+tap Ajustes -> 115 232
+tap Perfil -> 207 2116
+tap Mi perfil -> 290 2116
+[al frente perfil]
+    topResumedActivity=ActivityRecord{85be2c9 u0 com.pronectis.mapavivo/.PlayerActivity} t11}
+tap Ajustes -> 115 232
+tap Misiones -> 539 2116
+tap Abrir Misiones -> 540 1994
+[al frente misiones]
+    topResumedActivity=ActivityRecord{8fc5ff1 u0 com.pronectis.mapavivo/.MissionsActivity} t12}
+tap Ajustes -> 115 232
+tap Avanzada -> 872 2116
+tap Diagnóstico del fondo -> 872 1808
+tap Ajustes -> 115 232
+tap Mapa -> 207 1925
+tap Elegir estilo -> 207 1419
+tap Ajustes -> 115 232
+tap Mapa -> 207 1925
+tap Negocios en el mapa -> 539 1419
+tap Ajustes -> 115 232
+tap Mapa -> 207 1925
+tap Líneas de colectivo y subte -> 872 1419
+tap Ajustes -> 115 232
+tap Mapa -> 207 1925
+tap Clima -> 207 1610
+tap Ajustes -> 115 232
+tap Mapa -> 207 1925
+tap Niebla de guerra -> 539 1610
+tap Ajustes -> 115 232
+tap Mapa -> 207 1925
+tap Mapa sin internet -> 872 1610
+tap Ajustes -> 115 232
+tap Reloj -> 872 1925
+tap Mostrar el reloj -> 540 880
+tap Ajustes -> 115 232
+tap Tutorial -> 540 1743
+[al frente tutorial]
+    topResumedActivity=ActivityRecord{8084f13 u0 com.pronectis.mapavivo/.GuideActivity} t14}
+tap Clima -> 540 2303
+tap Elegir estilo -> 234 2086
+tap Personalizar este estilo -> 540 1438
+tap ^Color:  -> 540 2094
+tap Listo -> 540 2156
+sistema uptime            
+      06:06 / up 0 weeks, 0 days, 0 hours, 6 minutes,  load average: 3.84, 6.85, 3.77
+FATAL 0 ANR 0 caidas 0

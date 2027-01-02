@@ -1,0 +1,47 @@
+anr_2027-01-02-19-37-17-976
+"main" prio=5 tid=1 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72ca4f98 self=0x7154c4c66380
+  | sysTid=1329 nice=0 cgrp=foreground sched=0/0 handle=0x71558872b088
+  | state=S schedstat=( 907319895 9145553527 1161 ) utm=75 stm=15 core=0 HZ=100
+  | stack=0x7ffca2d41000-0x7ffca2d43000 stackSize=8188KB
+  | held mutexes=
+  native: #00 pc 0008f806  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+22) (BuildId: fcb82240218d1473de1e3d2137c0be35)
+  native: #01 pc 0046d6af  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+111) (BuildId: 108a321dc93c20580e74b855c407e975)
+  native: #02 pc 009a6dc6  /apex/com.android.art/lib64/libart.so (artJniMethodEnd+502) (BuildId: 108a321dc93c20580e74b855c407e975)
+  native: #03 pc 00210e67  /apex/com.android.art/lib64/libart.so (art_jni_method_end+23) (BuildId: 108a321dc93c20580e74b855c407e975)
+  at android.util.Log.println_native(Native method)
+  at android.util.Slog.w(Slog.java:142)
+  at android.app.ActivityThread.getPackageInfo(ActivityThread.java:3122)
+  - locked <@addr=0x72ccd488> (a android.app.ResourcesManager)
+  at android.app.ActivityThread.getPackageInfo(ActivityThread.java:3096)
+  at android.app.ActivityThread.getPackageInfoNoCheck(ActivityThread.java:3076)
+  at android.app.ActivityThread.handleReceiver(ActivityThread.java:4983)
+  at android.app.ActivityThread.-$$Nest$mhandleReceiver(unavailable:0)
+  at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2577)
+  at android.os.Handler.dispatchMessage(Handler.java:110)
+  at android.os.Looper.loopOnce(Looper.java:248)
+  at android.os.Looper.loop(Looper.java:338)
+  at android.app.ActivityThread.main(ActivityThread.java:9067)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)
+DumpLatencyMs: 0.32377
+
+"ReferenceQueueDaemon" daemon prio=5 tid=4 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000500 self=0x7154c4c61010
+  | sysTid=1343 nice=4 cgrp=foreground sched=0/0 handle=0x715242b37690
+  | state=S schedstat=( 2207842 177492084 37 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x715242a34000-0x715242a36000 stackSize=1037KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x0f76c0bb> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.Object.wait(Object.java:543)
+  at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:260)
+  - locked <0x0f76c0bb> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Daemons$Daemon.run(Daemons.java:132)
+  at java.lang.Thread.run(Thread.java:1119)
+DumpLatencyMs: 212.948
+
+"FinalizerDaemon" daemon prio=5 tid=5 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000590 self=0x7154c4c62be0

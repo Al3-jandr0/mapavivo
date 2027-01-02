@@ -1,0 +1,59 @@
+adb: error: failed to stat remote object '/sdcard/u.xml': No such file or directory
+adb: error: failed to stat remote object '/sdcard/u.xml': No such file or directory
+tap Wait -> 
+Component {com.pronectis.mapavivo/com.pronectis.mapavivo.HomeActivity} new state: enabled
+tap Todas las apps -> 963 2162
+tap Contactos -> 415 685
+[al frente contactos]
+    topResumedActivity=ActivityRecord{143477866 u0 com.pronectis.mapavivo/.ContactsActivity t9}
+tap Nuevo contacto -> 289 2169
+tap Nombre -> 540 1493
+tap Teléfono -> 540 897
+tap Guardar -> 540 2156
+[contactos nuevo]     <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"}]</string>    <string name="contacts_json">[{"id":1798918692923,"n":"Juan Perez","t":"1155550199","g":"AMIGO","x":""}]</string>
+tap Dirección (calle, número, ciudad) -> 540 1840
+tap Buscar -> 540 1242
+tap Marcar en el mapa -> 540 1935
+[al frente mira]
+    topResumedActivity=ActivityRecord{102882651 u0 com.pronectis.mapavivo/.SettingsActivity t9}
+tap Marcar acá -> 
+tap Guardar acá -> 735 2073
+[al frente vuelve]
+    topResumedActivity=ActivityRecord{143477866 u0 com.pronectis.mapavivo/.ContactsActivity t9}
+[contactos marcada]     <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"},{"id":1798918748364,"n":"Juan Perez","la":-34.60849830000002,"lo":-58.36449830000001,"k":"AMIGOS"}]</string>    <string name="contacts_json">[{"id":1798918692923,"n":"Juan Perez","t":"1155550199","g":"AMIGO","x":"","casa":1798918748364}]</string>
+tap Juan Perez -> 540 581
+tap Llamar a Juan Perez -> 166 1807
+[al frente llamar]
+    topResumedActivity=ActivityRecord{212386645 u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity t10}
+[al frente trasllamar]
+    topResumedActivity=ActivityRecord{212386645 u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity t10}
+tap Juan Perez -> 540 581
+tap WhatsApp a Juan Perez -> 415 1807
+tap Juan Perez -> 540 581
+tap Editar contacto -> 913 1807
+tap Familia -> 
+tap Guardar -> 540 1999
+[contactos familia]     <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"},{"id":1798918748364,"n":"Juan Perez","la":-34.60849830000002,"lo":-58.36449830000001,"k":"AMIGOS"}]</string>    <string name="contacts_json">[{"id":1798918692923,"n":"Juan Perez","t":"1155550199","g":"AMIGO","x":"","casa":1798918748364}]</string>
+tap De la agenda -> 790 2169
+[al frente agenda]
+    topResumedActivity=ActivityRecord{27019265 u0 com.google.android.contacts/com.google.android.apps.contacts.activities.leaf.ui.picker.ContactPickerActivity t9}
+tap ^Ana Lopez -> 290 577
+tap Guardar -> 
+[contactos traido]     <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"},{"id":1798918748364,"n":"Juan Perez","la":-34.60849830000002,"lo":-58.36449830000001,"k":"AMIGOS"}]</string>    <string name="contacts_json">[{"id":1798918692923,"n":"Juan Perez","t":"1155550199","g":"AMIGO","x":"","casa":1798918748364}]</string>
+tap Ver la casa de Juan Perez -> 
+[al frente mapa]
+    topResumedActivity=ActivityRecord{212386645 u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity t10}
+tap Contacto -> 
+tap Abrir contacto -> 710 2026
+[al frente desdepin]
+    topResumedActivity=ActivityRecord{194824027 u0 com.pronectis.mapavivo/.ContactsActivity t11}
+tap Buscar contacto -> 540 399
+tap Juan Perez -> 540 581
+tap Editar contacto -> 913 1807
+tap Borrar contacto -> 540 2156
+tap BORRAR -> 876 1333
+tap Borrar -> 
+[contactos borrado]     <string name="contacts_json">[]</string>    <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"}]</string>
+sistema uptime            
+      06:05 / up 0 weeks, 0 days, 0 hours, 6 minutes,  load average: 2.38, 8.83, 5.37
+FATAL 0 ANR 0 caidas 0

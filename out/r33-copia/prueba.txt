@@ -1,0 +1,40 @@
+adb: error: failed to stat remote object '/sdcard/u.xml': No such file or directory
+adb: error: failed to stat remote object '/sdcard/u.xml': No such file or directory
+tap Wait -> 
+[ent antes]
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="salidas">[{&quot;id&quot;:1798700000000,&quot;k&quot;:&quot;CORRER&quot;,&quot;s&quot;:1800,&quot;m&quot;:5020,&quot;g&quot;:5000,&quot;km&quot;:[350,360]}]</string><string name="rutinas">[{&quot;id&quot;:5,&quot;n&quot;:&quot;Piernas&quot;,&quot;e&quot;:[{&quot;n&quot;:&quot;Sentadillas&quot;,&quot;s&quot;:4,&quot;r&quot;:8,&quot;kg&quot;:42.5,&quot;d&quot;:90}]}]</string></map>_p~iF~ps|U_ulLnnqC
+
+sed: -e expression #1, char 545: unknown option to `s'
+[reloj antes] <map><int name="ultimo_id" value="2" /><string name="alarmas">[{"id":1,"h":7,"m":30,"dias":31,"nombre":"Trabajo","on":true,"vibra":true,"tono":"mapa-vivo","pos":15,"dia":0,"hasta":0,"sono":5},{"id":2,"h":9,"m":0,"dias":0,"nombre":"","on":false,"vibra":false,"tono":"","pos":10,"dia":20000,"hasta":0,"sono":5}]</string></map>
+tap Ajustes -> 115 232
+tap Avanzada -> 872 2179
+tap Copia de seguridad -> 539 1871
+tap Guardar una copia -> 540 2057
+tap SAVE -> 927 2274
+tap Save -> 
+[antes]
+name="places_json">[]<
+name="missions_json">[]<
+[borrado]
+name="world">vice_neon<
+name="zoom" value="16.0" 
+cat: /data/user_de/0/com.pronectis.mapavivo/shared_prefs/reloj.xml: No such file or directory
+[reloj borrado] 
+tap Ajustes -> 115 232
+tap Avanzada -> 872 2179
+tap Copia de seguridad -> 539 1871
+tap Recuperar una copia -> 540 2219
+tap RECUPERAR -> 843 1404
+tap Recuperar -> 
+[despues]
+name="places_json">[]<
+name="tilt3d" value="false" 
+name="world">leonida_misiones<
+name="missions_json">[]<
+[ent despues]
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>    <string name="gimnasio">[]</string>    <string name="rutinas">[{&quot;id&quot;:5,&quot;n&quot;:&quot;Piernas&quot;,&quot;e&quot;:[{&quot;n&quot;:&quot;Sentadillas&quot;,&quot;s&quot;:4,&quot;r&quot;:8,&quot;kg&quot;:42.5,&quot;d&quot;:90,&quot;t&quot;:0}]}]</string>    <string name="salidas">[{&quot;id&quot;:1798700000000,&quot;k&quot;:&quot;CORRER&quot;,&quot;s&quot;:1800,&quot;m&quot;:5020,&quot;g&quot;:5000,&quot;km&quot;:[350,3
+
+[reloj despues]     <string name="alarmas">[{"id":1,"h":7,"m":30,"dias":31,"nombre":"Trabajo","on":true,"vibra":true,"tono":"mapa-vivo","pos":15,"dia":20821,"hasta":0,"sono":1798918739455},{"id":2,"h":9,"m":0,"dias":0,"nombre":"","on":false,"vibra":false,"tono":"","pos":10,"dia":20000,"hasta":0,"sono":5}]</string>
+sistema uptime            
+      03:01 / up 0 weeks, 0 days, 0 hours, 3 minutes,  load average: 19.30, 11.38, 4.53
+FATAL 0 ANR 0 caidas 0

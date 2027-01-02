@@ -1,0 +1,150 @@
+01-02 19:41:09.442  3387  3387 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:09.906  6324  6324 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:41:09.912  6324  6324 I AndroidRuntime: Using default boot image
+01-02 19:41:09.912  6324  6324 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:41:11.632  6324  6324 D AndroidRuntime: Shutting down VM
+01-02 19:41:12.493  3387  3387 D MapaVivo: suena GTA TAP
+01-02 19:41:12.651  3387  3387 D MapaVivo: suena GTA OPEN
+01-02 19:41:13.527  3387  3387 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:17.404  6359  6359 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:41:17.418  6359  6359 I AndroidRuntime: Using default boot image
+01-02 19:41:17.418  6359  6359 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:41:18.586  6359  6359 D AndroidRuntime: Shutting down VM
+01-02 19:41:19.469  3387  3387 D MapaVivo: suena GTA TAP
+01-02 19:41:19.503  3387  3387 D MapaVivo: suena GTA OPEN
+01-02 19:41:20.373  3387  3387 I Choreographer: Skipped 51 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:21.526  3387  3387 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:21.927  6384  6384 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:41:21.935  6384  6384 I AndroidRuntime: Using default boot image
+01-02 19:41:21.935  6384  6384 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:41:22.649  3387  3387 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:23.999  6384  6384 D AndroidRuntime: Shutting down VM
+01-02 19:41:24.862  3387  3387 D MapaVivo: suena GTA TAP
+01-02 19:41:24.917  3387  3387 D MapaVivo: suena GTA OPEN
+01-02 19:41:26.337  3387  3387 I Choreographer: Skipped 84 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:26.997  3387  3387 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:27.809  6408  6408 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:41:27.814  6408  6408 I AndroidRuntime: Using default boot image
+01-02 19:41:27.814  6408  6408 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:41:29.549  6408  6408 D AndroidRuntime: Shutting down VM
+01-02 19:41:30.415  3387  3387 D MapaVivo: suena GTA TAP
+01-02 19:41:30.479  3387  3387 D MapaVivo: suena GTA OPEN
+01-02 19:41:31.311  3387  3387 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:34.895  6440  6440 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:41:34.898  6440  6440 I AndroidRuntime: Using default boot image
+01-02 19:41:34.898  6440  6440 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:41:36.014  6440  6440 D AndroidRuntime: Shutting down VM
+01-02 19:41:36.873  3387  3387 D MapaVivo: suena GTA TAP
+01-02 19:41:36.894  3387  3387 D MapaVivo: suena GTA OPEN
+01-02 19:41:37.677  3387  3387 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:39.317  3387  3387 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:39.643  6463  6463 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:41:39.648  6463  6463 I AndroidRuntime: Using default boot image
+01-02 19:41:39.648  6463  6463 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:41:41.134  6463  6463 D AndroidRuntime: Shutting down VM
+01-02 19:41:41.997  3387  3387 D MapaVivo: suena GTA TAP
+01-02 19:41:42.051  3387  3387 D MapaVivo: suena GTA OPEN
+01-02 19:41:43.346  3387  3387 I Choreographer: Skipped 77 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:44.699  3387  3387 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:45.064  6486  6486 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:41:45.070  6486  6486 I AndroidRuntime: Using default boot image
+01-02 19:41:45.070  6486  6486 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:41:46.333  6486  6486 D AndroidRuntime: Shutting down VM
+01-02 19:41:47.199  3387  3387 D MapaVivo: suena GTA TAP
+01-02 19:41:47.271  3387  3387 D MapaVivo: suena GTA OPEN
+01-02 19:41:48.121  3387  3387 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:49.987  3387  3387 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:53.069  2898  2997 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: UPDATE_STATUS. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]
+01-02 19:41:53.427  2898  3028 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]
+01-02 19:41:54.005  2898  2997 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.execute:294 Recoverable VVM error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+01-02 19:41:55.017  6526  6526 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:55.597  6526  6526 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:56.250  6526  6526 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+01-02 19:41:58.934  6617  6617 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:41:58.938  6617  6617 I AndroidRuntime: Using default boot image
+01-02 19:41:58.938  6617  6617 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:00.125  6617  6617 D AndroidRuntime: Shutting down VM
+01-02 19:42:01.053  6526  6526 D MapaVivo: suena GTA TAP
+01-02 19:42:01.087  6526  6526 D MapaVivo: suena GTA OPEN
+01-02 19:42:01.919  6526  6526 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:03.193  6526  6526 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:03.542  6655  6655 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:03.549  6655  6655 I AndroidRuntime: Using default boot image
+01-02 19:42:03.549  6655  6655 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:05.850  6655  6655 D AndroidRuntime: Shutting down VM
+01-02 19:42:06.717  6526  6526 D MapaVivo: suena GTA TAP
+01-02 19:42:06.922  6526  6526 D MapaVivo: suena GTA OPEN
+01-02 19:42:08.678  6526  6526 I Choreographer: Skipped 105 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:09.289  6526  6526 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:09.356  6718  6718 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:09.367  6718  6718 I AndroidRuntime: Using default boot image
+01-02 19:42:09.367  6718  6718 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:10.868  6718  6718 D AndroidRuntime: Shutting down VM
+01-02 19:42:15.317  6751  6751 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:15.320  6751  6751 I AndroidRuntime: Using default boot image
+01-02 19:42:15.320  6751  6751 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:16.484  6751  6751 D AndroidRuntime: Shutting down VM
+01-02 19:42:17.346  6526  6526 D MapaVivo: suena GTA TAP
+01-02 19:42:17.372  6526  6526 D MapaVivo: suena GTA OPEN
+01-02 19:42:19.097  6526  6526 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:19.886  6777  6777 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:19.891  6777  6777 I AndroidRuntime: Using default boot image
+01-02 19:42:19.892  6777  6777 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:20.449  6526  6526 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:22.004  6777  6777 D AndroidRuntime: Shutting down VM
+01-02 19:42:22.872  6526  6526 D MapaVivo: suena GTA TAP
+01-02 19:42:23.500  1027  1154 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:24.104  6526  6526 I Choreographer: Skipped 59 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:27.994  6842  6842 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:27.998  6842  6842 I AndroidRuntime: Using default boot image
+01-02 19:42:27.998  6842  6842 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:29.109  6842  6842 D AndroidRuntime: Shutting down VM
+01-02 19:42:30.757  6526  6526 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+01-02 19:42:36.021  6884  6884 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:36.024  6884  6884 I AndroidRuntime: Using default boot image
+01-02 19:42:36.024  6884  6884 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:37.132  6884  6884 D AndroidRuntime: Shutting down VM
+01-02 19:42:39.060  6930  6930 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:39.064  6930  6930 I AndroidRuntime: Using default boot image
+01-02 19:42:39.064  6930  6930 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:40.182  6930  6930 D AndroidRuntime: Shutting down VM
+01-02 19:42:42.105  6946  6946 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:42.110  6946  6946 I AndroidRuntime: Using default boot image
+01-02 19:42:42.110  6946  6946 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:43.242  6946  6946 D AndroidRuntime: Shutting down VM
+01-02 19:42:48.186  6964  6964 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:48.189  6964  6964 I AndroidRuntime: Using default boot image
+01-02 19:42:48.189  6964  6964 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:49.298  6964  6964 D AndroidRuntime: Shutting down VM
+01-02 19:42:51.221  6980  6980 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:51.224  6980  6980 I AndroidRuntime: Using default boot image
+01-02 19:42:51.224  6980  6980 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:52.334  6980  6980 D AndroidRuntime: Shutting down VM
+01-02 19:42:54.264  6996  6996 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:42:54.267  6996  6996 I AndroidRuntime: Using default boot image
+01-02 19:42:54.267  6996  6996 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:42:55.384  6996  6996 D AndroidRuntime: Shutting down VM
+01-02 19:43:05.359  7028  7028 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:43:05.364  7028  7028 I AndroidRuntime: Using default boot image
+01-02 19:43:05.365  7028  7028 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:43:06.504  7028  7028 D AndroidRuntime: Shutting down VM
+01-02 19:43:08.426  7044  7044 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:43:08.428  7044  7044 I AndroidRuntime: Using default boot image
+01-02 19:43:08.428  7044  7044 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:43:09.544  7044  7044 D AndroidRuntime: Shutting down VM
+01-02 19:43:11.469  7061  7061 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:43:11.472  7061  7061 I AndroidRuntime: Using default boot image
+01-02 19:43:11.472  7061  7061 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:43:12.573  7061  7061 D AndroidRuntime: Shutting down VM
+01-02 19:43:17.991  7085  7085 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:43:17.994  7085  7085 I AndroidRuntime: Using default boot image
+01-02 19:43:17.994  7085  7085 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:43:19.117  7085  7085 D AndroidRuntime: Shutting down VM
+01-02 19:43:21.044  7101  7101 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:43:21.047  7101  7101 I AndroidRuntime: Using default boot image
+01-02 19:43:21.047  7101  7101 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:43:22.166  7101  7101 D AndroidRuntime: Shutting down VM
+01-02 19:43:24.090  7117  7117 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:43:24.094  7117  7117 I AndroidRuntime: Using default boot image
+01-02 19:43:24.094  7117  7117 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:43:25.206  7117  7117 D AndroidRuntime: Shutting down VM

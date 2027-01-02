@@ -1,0 +1,150 @@
+01-02 19:38:06.769  5046  5046 I AndroidRuntime: Using default boot image
+01-02 19:38:06.770  5046  5046 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:08.001  5046  5046 D AndroidRuntime: Shutting down VM
+01-02 19:38:08.051  1591  1591 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.google.android.gms. Reason: package android.intent.action.PACKAGE_CHANGED
+01-02 19:38:12.514  5105  5105 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:12.517  5105  5105 I AndroidRuntime: Using default boot image
+01-02 19:38:12.517  5105  5105 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:12.608  2752  2828 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]
+01-02 19:38:13.657  5105  5105 D AndroidRuntime: Shutting down VM
+01-02 19:38:14.516  3316  3316 D MapaVivo: suena GTA TAP
+01-02 19:38:16.606  5129  5129 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:16.610  5129  5129 I AndroidRuntime: Using default boot image
+01-02 19:38:16.610  5129  5129 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:17.728  5129  5129 D AndroidRuntime: Shutting down VM
+01-02 19:38:18.618  3316  3316 D MapaVivo: suena GTA OPEN
+01-02 19:38:22.046  5161  5161 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:22.049  5161  5161 I AndroidRuntime: Using default boot image
+01-02 19:38:22.049  5161  5161 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:23.182  5161  5161 D AndroidRuntime: Shutting down VM
+01-02 19:38:27.177  5187  5187 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:27.180  5187  5187 I AndroidRuntime: Using default boot image
+01-02 19:38:27.180  5187  5187 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:28.300  5187  5187 D AndroidRuntime: Shutting down VM
+01-02 19:38:30.596  5213  5213 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:30.599  5213  5213 I AndroidRuntime: Using default boot image
+01-02 19:38:30.599  5213  5213 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:31.713  5213  5213 D AndroidRuntime: Shutting down VM
+01-02 19:38:32.577  3316  3316 D MapaVivo: suena GTA TAP
+01-02 19:38:36.046  3316  3316 D MapaVivo: suena GTA OPEN
+01-02 19:38:36.329  5256  5256 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:36.340  5256  5256 I AndroidRuntime: Using default boot image
+01-02 19:38:36.340  5256  5256 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:38.175  5256  5256 D AndroidRuntime: Shutting down VM
+01-02 19:38:40.105  5275  5275 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:40.108  5275  5275 I AndroidRuntime: Using default boot image
+01-02 19:38:40.108  5275  5275 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:41.225  5275  5275 D AndroidRuntime: Shutting down VM
+01-02 19:38:43.149  5291  5291 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:43.152  5291  5291 I AndroidRuntime: Using default boot image
+01-02 19:38:43.152  5291  5291 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:44.268  5291  5291 D AndroidRuntime: Shutting down VM
+01-02 19:38:49.546  5315  5315 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:49.550  5315  5315 I AndroidRuntime: Using default boot image
+01-02 19:38:49.550  5315  5315 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:50.670  5315  5315 D AndroidRuntime: Shutting down VM
+01-02 19:38:52.592  5337  5337 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:52.595  5337  5337 I AndroidRuntime: Using default boot image
+01-02 19:38:52.595  5337  5337 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:53.713  5337  5337 D AndroidRuntime: Shutting down VM
+01-02 19:38:55.636  5354  5354 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:55.639  5354  5354 I AndroidRuntime: Using default boot image
+01-02 19:38:55.639  5354  5354 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:56.751  5354  5354 D AndroidRuntime: Shutting down VM
+01-02 19:38:58.599   608   709 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 1000ms for connection
+01-02 19:38:58.599   608   709 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService in 11000ms for connection
+01-02 19:38:59.213  2752  2874 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: UPDATE_STATUS. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]
+01-02 19:38:59.321  2752  2828 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]
+01-02 19:38:59.368  2752  2828 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: ACTIVATE. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]
+01-02 19:39:02.036  5693  5693 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:02.039  5693  5693 I AndroidRuntime: Using default boot image
+01-02 19:39:02.039  5693  5693 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:03.160  5693  5693 D AndroidRuntime: Shutting down VM
+01-02 19:39:05.085  5711  5711 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:05.087  5711  5711 I AndroidRuntime: Using default boot image
+01-02 19:39:05.087  5711  5711 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:06.194  5711  5711 D AndroidRuntime: Shutting down VM
+01-02 19:39:08.117  5731  5731 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:08.120  5731  5731 I AndroidRuntime: Using default boot image
+01-02 19:39:08.120  5731  5731 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:09.241  5731  5731 D AndroidRuntime: Shutting down VM
+01-02 19:39:14.524  5752  5752 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:14.527  5752  5752 I AndroidRuntime: Using default boot image
+01-02 19:39:14.527  5752  5752 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:15.642  5752  5752 D AndroidRuntime: Shutting down VM
+01-02 19:39:17.585  5768  5768 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:17.587  5768  5768 I AndroidRuntime: Using default boot image
+01-02 19:39:17.588  5768  5768 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:18.706  5768  5768 D AndroidRuntime: Shutting down VM
+01-02 19:39:20.633  5787  5787 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:20.636  5787  5787 I AndroidRuntime: Using default boot image
+01-02 19:39:20.636  5787  5787 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:21.752  5787  5787 D AndroidRuntime: Shutting down VM
+01-02 19:39:25.678  5803  5803 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:25.680  5803  5803 I AndroidRuntime: Using default boot image
+01-02 19:39:25.680  5803  5803 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:26.802  5803  5803 D AndroidRuntime: Shutting down VM
+01-02 19:39:28.727  5819  5819 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:28.730  5819  5819 I AndroidRuntime: Using default boot image
+01-02 19:39:28.730  5819  5819 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:29.853  5819  5819 D AndroidRuntime: Shutting down VM
+01-02 19:39:31.774  5836  5836 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:31.777  5836  5836 I AndroidRuntime: Using default boot image
+01-02 19:39:31.777  5836  5836 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:32.889  5836  5836 D AndroidRuntime: Shutting down VM
+01-02 19:39:36.816  5901  5901 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:36.819  5901  5901 I AndroidRuntime: Using default boot image
+01-02 19:39:36.819  5901  5901 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:37.941  5901  5901 D AndroidRuntime: Shutting down VM
+01-02 19:39:39.893  5933  5933 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:39.896  5933  5933 I AndroidRuntime: Using default boot image
+01-02 19:39:39.896  5933  5933 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:41.018  5933  5933 D AndroidRuntime: Shutting down VM
+01-02 19:39:42.979  5949  5949 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:42.981  5949  5949 I AndroidRuntime: Using default boot image
+01-02 19:39:42.982  5949  5949 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:44.097  5949  5949 D AndroidRuntime: Shutting down VM
+01-02 19:39:51.856  3316  3316 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:52.828  3316  3316 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:53.791  3316  3316 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:55.926  5991  5991 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:55.930  5991  5991 I AndroidRuntime: Using default boot image
+01-02 19:39:55.930  5991  5991 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:57.077  5991  5991 D AndroidRuntime: Shutting down VM
+01-02 19:39:57.949  3316  3316 D MapaVivo: suena GTA TAP
+01-02 19:40:00.777  2752  2874 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]
+01-02 19:40:02.083  6060  6060 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:40:02.087  6060  6060 I AndroidRuntime: Using default boot image
+01-02 19:40:02.088  6060  6060 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:40:03.237  6060  6060 D AndroidRuntime: Shutting down VM
+01-02 19:40:05.155  6076  6076 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:40:05.158  6076  6076 I AndroidRuntime: Using default boot image
+01-02 19:40:05.158  6076  6076 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:40:06.268  6076  6076 D AndroidRuntime: Shutting down VM
+01-02 19:40:08.191  6092  6092 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:40:08.194  6092  6092 I AndroidRuntime: Using default boot image
+01-02 19:40:08.194  6092  6092 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:40:09.313  6092  6092 D AndroidRuntime: Shutting down VM
+01-02 19:40:17.242  6159  6159 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:40:17.245  6159  6159 I AndroidRuntime: Using default boot image
+01-02 19:40:17.245  6159  6159 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:40:18.357  6159  6159 D AndroidRuntime: Shutting down VM
+01-02 19:40:21.348  6189  6189 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:40:21.352  6189  6189 I AndroidRuntime: Using default boot image
+01-02 19:40:21.352  6189  6189 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:40:22.927  6189  6189 D AndroidRuntime: Shutting down VM
+01-02 19:40:23.859   608  1739 V WallpaperManagerService: setWallpaperComponent name=ComponentInfo{com.pronectis.mapavivo/com.pronectis.mapavivo.MapWallpaperService}, which = 1
+01-02 19:40:23.862   608  1739 I WallpaperManagerService: Migrating current wallpaper to be lock-only beforeupdating system wallpaper
+01-02 19:40:23.862   608  1739 V WallpaperManagerService: bindWallpaperComponentLocked: componentName=ComponentInfo{com.pronectis.mapavivo/com.pronectis.mapavivo.MapWallpaperService}
+01-02 19:40:24.490   608   696 W system_server: Long monitor contention with owner WallpaperManagerService (6209) at void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.onServiceConnected(android.content.ComponentName, android.os.IBinder)(WallpaperManagerService.java:1104) waiters=0 in com.android.server.wallpaper.WallpaperData com.android.server.wallpaper.WallpaperManagerService$WallpaperObserver.dataForEvent(boolean) for 606ms
+01-02 19:40:24.490   608  1739 W system_server: Long monitor contention with owner WallpaperManagerService (6209) at void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.onServiceConnected(android.content.ComponentName, android.os.IBinder)(WallpaperManagerService.java:1104) waiters=1 in android.app.wallpaper.WallpaperInstance com.android.server.wallpaper.WallpaperManagerService.getWallpaperInstance(int, int, boolean) for 619ms
+01-02 19:40:24.491   608  2130 W system_server: Long monitor contention with owner WallpaperManagerService (6209) at void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.onServiceConnected(android.content.ComponentName, android.os.IBinder)(WallpaperManagerService.java:1104) waiters=2 in boolean com.android.server.wallpaper.WallpaperManagerService.lockScreenWallpaperExists() for 618ms
+01-02 19:40:24.491   608  1108 W system_server: Long monitor contention with owner WallpaperManagerService (6209) at void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.onServiceConnected(android.content.ComponentName, android.os.IBinder)(WallpaperManagerService.java:1104) waiters=3 in android.app.wallpaper.WallpaperInstance com.android.server.wallpaper.WallpaperManagerService.getWallpaperInstance(int, int, boolean) for 613ms
+01-02 19:40:24.491   608  2087 W system_server: Long monitor contention with owner WallpaperManagerService (6209) at void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.onServiceConnected(android.content.ComponentName, android.os.IBinder)(WallpaperManagerService.java:1104) waiters=4 in int com.android.server.wallpaper.WallpaperManagerService.getWallpaperIdForUser(int, int) for 614ms
+01-02 19:40:24.492   608  1109 W system_server: Long monitor contention with owner WallpaperManagerService (6209) at void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.onServiceConnected(android.content.ComponentName, android.os.IBinder)(WallpaperManagerService.java:1104) waiters=5 in int com.android.server.wallpaper.WallpaperManagerService.getWidthHint(int) for 584ms
+01-02 19:40:24.492   608  1264 W system_server: Long monitor contention with owner WallpaperManagerService (6209) at void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.onServiceConnected(android.content.ComponentName, android.os.IBinder)(WallpaperManagerService.java:1104) waiters=7 in android.app.wallpaper.WallpaperInstance com.android.server.wallpaper.WallpaperManagerService.getWallpaperInstance(int, int, boolean) for 352ms
+01-02 19:40:24.492   608  1221 W system_server: Long monitor contention with owner WallpaperManagerService (6209) at void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.onServiceConnected(android.content.ComponentName, android.os.IBinder)(WallpaperManagerService.java:1104) waiters=6 in void com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection.attachEngine(android.service.wallpaper.IWallpaperEngine, int) for 579ms
+01-02 19:40:26.493  1015  1015 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+01-02 19:40:27.716  3316  3316 I Choreographer: Skipped 73 frames!  The application may be doing too much work on its main thread.
+01-02 19:40:28.959   608   679 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+01-02 19:40:29.615  6015  6015 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.

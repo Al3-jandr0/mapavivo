@@ -1,0 +1,31 @@
+adb: error: failed to stat remote object '/sdcard/u.xml': No such file or directory
+adb: error: failed to stat remote object '/sdcard/u.xml': No such file or directory
+tap Wait -> 
+Component {com.pronectis.mapavivo/com.pronectis.mapavivo.HomeActivity} new state: enabled
+tap Orden y tamaño de las apps -> 256 2116
+tap Fondo -> 693 1493
+tap Fondo: Sin fondo -> 331 1629
+tap Fondo: azul noche -> 795 1629
+tap Hora -> 159 1493
+tap Hora: blanco -> 432 1629
+tap Minutos -> 420 1493
+tap Minutos: elegir otro color -> 291 1629
+tap #35ece2 -> 845 1315
+tap Listo -> 540 2156
+[reloj elegidos]     <string name="clock_ink_leonida_misiones">BLANCO</string>    <string name="clock_ink_min_leonida_misiones">#28B3AB</string>    <string name="clock_ink_back_leonida_misiones">AZUL</string>
+tap Semana -> 
+tap Fecha -> 
+tap Chico -> 
+tap Minutos -> 
+tap Minutos: Auto -> 
+tap Gigante -> 
+[reloj minauto]     <string name="clock_ink_leonida_misiones">BLANCO</string>    <string name="clock_ink_min_leonida_misiones">#28B3AB</string>    <string name="clock_ink_back_leonida_misiones">AZUL</string>
+tap Usar como fondo -> 540 232
+tap Elegirlo otra vez (inicio o bloqueo) -> 
+tap Set wallpaper -> 540 2185
+tap Home screen -> 540 1134
+pid 3316
+  mWallpaperComponent=ComponentInfo{com.pronectis.mapavivo/com.pronectis.mapavivo.MapWallpaperService}
+sistema uptime            
+      04:31 / up 0 weeks, 0 days, 0 hours, 4 minutes,  load average: 5.48, 9.67, 4.91
+FATAL 0 ANR 0 caidas 0

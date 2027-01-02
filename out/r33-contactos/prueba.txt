@@ -1,0 +1,58 @@
+adb: unable to connect for root: closed
+tap Wait -> 
+Component {com.pronectis.mapavivo/com.pronectis.mapavivo.HomeActivity} new state: enabled
+tap Todas las apps -> 963 2162
+tap Contactos -> 415 685
+[al frente contactos]
+    topResumedActivity=ActivityRecord{119deb5 u0 com.pronectis.mapavivo/.ContactsActivity} t10}
+tap Nuevo contacto -> 289 2169
+tap Nombre -> 540 1493
+tap Teléfono -> 540 897
+tap Guardar -> 540 2156
+[contactos nuevo]     <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"}]</string>    <string name="contacts_json">[{"id":1798918710772,"n":"Juan Perez","t":"1155550199","g":"AMIGO","x":""}]</string>
+tap Dirección (calle, número, ciudad) -> 540 1840
+tap Buscar -> 540 1242
+tap Marcar en el mapa -> 540 1935
+[al frente mira]
+    topResumedActivity=ActivityRecord{b806b93 u0 com.pronectis.mapavivo/.SettingsActivity} t10}
+tap Marcar acá -> 
+tap Guardar acá -> 735 2073
+[al frente vuelve]
+    topResumedActivity=ActivityRecord{119deb5 u0 com.pronectis.mapavivo/.ContactsActivity} t10}
+[contactos marcada]     <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"},{"id":1798918768284,"n":"Juan Perez","la":-34.60849830000002,"lo":-58.36449830000001,"k":"AMIGOS"}]</string>    <string name="contacts_json">[{"id":1798918710772,"n":"Juan Perez","t":"1155550199","g":"AMIGO","x":"","casa":1798918768284}]</string>
+tap Juan Perez -> 540 581
+tap Llamar a Juan Perez -> 166 1807
+[al frente llamar]
+    topResumedActivity=ActivityRecord{77da9a6 u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity} t11}
+[al frente trasllamar]
+    topResumedActivity=ActivityRecord{77da9a6 u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity} t11}
+tap Juan Perez -> 540 581
+tap WhatsApp a Juan Perez -> 415 1807
+tap Juan Perez -> 540 581
+tap Editar contacto -> 913 1807
+tap Familia -> 
+tap Guardar -> 540 1999
+[contactos familia]     <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"},{"id":1798918768284,"n":"Juan Perez","la":-34.60849830000002,"lo":-58.36449830000001,"k":"AMIGOS"}]</string>    <string name="contacts_json">[{"id":1798918710772,"n":"Juan Perez","t":"1155550199","g":"AMIGO","x":"","casa":1798918768284}]</string>
+tap De la agenda -> 790 2169
+[al frente agenda]
+    topResumedActivity=ActivityRecord{93e2486 u0 com.google.android.contacts/com.google.android.apps.contacts.activities.ContactSelectionActivity} t10}
+tap ^Ana Lopez -> 664 386
+tap Guardar -> 540 2156
+[contactos traido]     <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"},{"id":1798918768284,"n":"Juan Perez","la":-34.60849830000002,"lo":-58.36449830000001,"k":"AMIGOS"}]</string>    <string name="contacts_json">[{"id":1798918710772,"n":"Juan Perez","t":"1155550199","g":"AMIGO","x":"","casa":1798918768284},{"id":1798918836473,"n":"Ana Lopez","t":"+541155550101","g":"AMIGO","x":""}]</string>
+tap Ver la casa de Juan Perez -> 833 783
+[al frente mapa]
+    topResumedActivity=ActivityRecord{4d225f5 u0 com.pronectis.mapavivo/.SettingsActivity} t10}
+tap Contacto -> 
+tap Abrir contacto -> 710 2026
+[al frente desdepin]
+    topResumedActivity=ActivityRecord{119deb5 u0 com.pronectis.mapavivo/.ContactsActivity} t10}
+tap Buscar contacto -> 540 399
+tap Juan Perez -> 540 783
+tap Editar contacto -> 913 1807
+tap Borrar contacto -> 540 2156
+tap BORRAR -> 876 1333
+tap Borrar -> 
+[contactos borrado]     <string name="contacts_json">[{"id":1798918836473,"n":"Ana Lopez","t":"+541155550101","g":"AMIGO","x":""}]</string>    <string name="places_json">[{"id":1,"n":"Cafe del puerto","la":-34.607,"lo":-58.366,"k":"CAFE"}]</string>
+sistema uptime            
+      05:53 / up 0 weeks, 0 days, 0 hours, 6 minutes,  load average: 1.84, 5.98, 3.44
+FATAL 0 ANR 0 caidas 0

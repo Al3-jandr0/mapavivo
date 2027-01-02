@@ -1,0 +1,99 @@
+Downloading https://services.gradle.org/distributions/gradle-8.14.6-bin.zip
+.............10%.............20%.............30%..............40%.............50%.............60%..............70%.............80%.............90%.............100%
+
+Welcome to Gradle 8.14.6!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.6/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.6/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata
+> Task :app:processDebugNavigationResources
+> Task :app:generateDebugResValues
+> Task :app:compileDebugNavigationResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebug
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:desugarDebugFileDependencies
+> Task :app:processDebugResources
+> Task :app:compressDebugAssets
+> Task :app:checkDebugDuplicateClasses
+> Task :app:compileDebugKotlin
+> Task :app:mergeExtDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeLibDexDebug
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeDebugNativeLibs
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libmaplibre.so. Run with --info option to learn more.
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/Charts.kt:44:90 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/ClockActivity.kt:249:68 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/ClockPainter.kt:263:26 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/ContactsActivity.kt:104:95 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/HomeActivity.kt:209:17 No cast needed.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/MapRenderer.kt:195:46 The corresponding parameter in the supertype 'Observer' is named 'imageName'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/Missions.kt:62:74 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/MissionsActivity.kt:298:18 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/OfflineMap.kt:321:66 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/OfflineMap.kt:322:52 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/PlayerActivity.kt:408:18 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/ProgressTab.kt:143:18 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/RingService.kt:111:53 'fun vibrate(p0: VibrationEffect!, p1: AudioAttributes!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/RingService.kt:262:134 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/TrainActivity.kt:61:117 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/TrainActivity.kt:273:75 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/TrainCalendar.kt:80:41 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/Transit.kt:111:41 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Pair<Int, Float>'.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/TransitSheet.kt:162:63 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/Ui.kt:252:17 'fun setDecorFitsSystemWindows(p0: Boolean): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/Ui.kt:261:57 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/WeatherSheet.kt:17:22 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/mapavivo/mapavivo/app/src/main/java/com/pronectis/mapavivo/Workouts.kt:226:22 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeProjectDexDebug
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+
+BUILD SUCCESSFUL in 2m 34s
+43 actionable tasks: 43 executed

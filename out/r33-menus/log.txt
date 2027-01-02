@@ -1,0 +1,150 @@
+01-02 19:37:57.018  5920  5920 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:57.108  5944  5944 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:57.270  4710  4710 D MapaVivo: suena GTA OPEN
+01-02 19:37:57.764  5970  5970 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:58.240  4710  4710 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+01-02 19:37:58.357  5998  5998 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:58.555  6023  6023 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:58.708  6043  6043 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.010  6060  6060 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.327  6080  6080 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.479  6103  6103 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.620  6120  6120 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.725  6137  6137 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.795  6155  6155 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.869  6173  6173 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.940  6191  6191 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:37:59.970   473  1800 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.inputmethod.latin; callingUid: 10133; uidState: IMPB; intent: Intent { cmp=com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService }; code:CURRENT_INPUT_METHOD; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null]
+01-02 19:37:59.999  6208  6208 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:00.213  6224  6224 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:00.354  6247  6247 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:00.929  6272  6272 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:00.933  6272  6272 I AndroidRuntime: Using default boot image
+01-02 19:38:00.933  6272  6272 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:02.101  6272  6272 D AndroidRuntime: Shutting down VM
+01-02 19:38:03.034  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:38:05.812  6457  6457 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:05.816  6457  6457 I AndroidRuntime: Using default boot image
+01-02 19:38:05.816  6457  6457 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:06.050   473   539 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 1000ms for connection
+01-02 19:38:06.054   473   539 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 10996ms for connection
+01-02 19:38:06.054   473   539 W ActivityManager: Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 20996ms for connection
+01-02 19:38:06.250   473   515 W ActivityManager: Rescheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 9800ms for mem-pressure-event
+01-02 19:38:06.250   473   515 W ActivityManager: Rescheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 29800ms for mem-pressure-event
+01-02 19:38:06.250   473   515 W ActivityManager: Rescheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 49800ms for mem-pressure-event
+01-02 19:38:07.119  6457  6457 D AndroidRuntime: Shutting down VM
+01-02 19:38:11.513  6541  6541 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:11.519  6541  6541 I AndroidRuntime: Using default boot image
+01-02 19:38:11.519  6541  6541 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:12.412  6562  6562 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:12.505  6582  6582 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:12.569  6599  6599 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:12.657  6541  6541 D AndroidRuntime: Shutting down VM
+01-02 19:38:12.693  6616  6616 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:12.855  6640  6640 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:16.660  6797  6797 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:16.663  6797  6797 I AndroidRuntime: Using default boot image
+01-02 19:38:16.663  6797  6797 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:17.785  6797  6797 D AndroidRuntime: Shutting down VM
+01-02 19:38:18.690  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:38:20.768  6889  6889 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:20.771  6889  6889 I AndroidRuntime: Using default boot image
+01-02 19:38:20.771  6889  6889 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:21.877  6889  6889 D AndroidRuntime: Shutting down VM
+01-02 19:38:26.207  6927  6927 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:26.210  6927  6927 I AndroidRuntime: Using default boot image
+01-02 19:38:26.210  6927  6927 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:27.327  6927  6927 D AndroidRuntime: Shutting down VM
+01-02 19:38:28.049  6959  6959 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:28.130  6976  6976 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:28.199  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:38:28.206  6994  6994 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:28.313  7018  7018 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:28.453  7035  7035 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:30.290  7087  7087 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:30.295  7087  7087 I AndroidRuntime: Using default boot image
+01-02 19:38:30.295  7087  7087 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:31.391  7087  7087 D AndroidRuntime: Shutting down VM
+01-02 19:38:32.305  4710  4710 D MapaVivo: suena GTA OPEN
+01-02 19:38:35.699  7160  7160 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:35.701  7160  7160 I AndroidRuntime: Using default boot image
+01-02 19:38:35.701  7160  7160 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:36.807  7160  7160 D AndroidRuntime: Shutting down VM
+01-02 19:38:40.802  7208  7208 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:40.807  7208  7208 I AndroidRuntime: Using default boot image
+01-02 19:38:40.809  7208  7208 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:41.976  7208  7208 D AndroidRuntime: Shutting down VM
+01-02 19:38:42.101  7223  7223 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:42.229  7241  7241 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:42.354  7258  7258 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 19:38:44.407  7328  7328 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:44.409  7328  7328 I AndroidRuntime: Using default boot image
+01-02 19:38:44.409  7328  7328 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:45.514  7328  7328 D AndroidRuntime: Shutting down VM
+01-02 19:38:46.371  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:38:49.816  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:38:49.992  7382  7382 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:50.001  7382  7382 I AndroidRuntime: Using default boot image
+01-02 19:38:50.002  7382  7382 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:51.380  7382  7382 D AndroidRuntime: Shutting down VM
+01-02 19:38:52.239  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:38:55.626  7421  7421 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:38:55.628  7421  7421 I AndroidRuntime: Using default boot image
+01-02 19:38:55.628  7421  7421 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:38:56.742  7421  7421 D AndroidRuntime: Shutting down VM
+01-02 19:38:57.625  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:39:01.004  7454  7454 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:01.006  7454  7454 I AndroidRuntime: Using default boot image
+01-02 19:39:01.007  7454  7454 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:02.125  7454  7454 D AndroidRuntime: Shutting down VM
+01-02 19:39:02.988  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:39:06.364  7487  7487 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:06.367  7487  7487 I AndroidRuntime: Using default boot image
+01-02 19:39:06.367  7487  7487 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:07.501  7487  7487 D AndroidRuntime: Shutting down VM
+01-02 19:39:08.359  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:39:10.428  7512  7512 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:10.431  7512  7512 I AndroidRuntime: Using default boot image
+01-02 19:39:10.431  7512  7512 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:11.534  7512  7512 D AndroidRuntime: Shutting down VM
+01-02 19:39:14.474  7538  7538 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:14.477  7538  7538 I AndroidRuntime: Using default boot image
+01-02 19:39:14.477  7538  7538 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:15.601  7538  7538 D AndroidRuntime: Shutting down VM
+01-02 19:39:16.453  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:39:26.313  7594  7594 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:26.316  7594  7594 I AndroidRuntime: Using default boot image
+01-02 19:39:26.316  7594  7594 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:27.421  7594  7594 D AndroidRuntime: Shutting down VM
+01-02 19:39:28.280  4710  4710 D MapaVivo: suena GTA TAP
+01-02 19:39:29.633  7618  7618 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:32.362  7671  7671 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:32.365  7671  7671 I AndroidRuntime: Using default boot image
+01-02 19:39:32.365  7671  7671 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:33.479  7671  7671 D AndroidRuntime: Shutting down VM
+01-02 19:39:35.422  7716  7716 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:35.425  7716  7716 I AndroidRuntime: Using default boot image
+01-02 19:39:35.425  7716  7716 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:36.533  7716  7716 D AndroidRuntime: Shutting down VM
+01-02 19:39:38.434  7740  7740 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:38.437  7740  7740 I AndroidRuntime: Using default boot image
+01-02 19:39:38.437  7740  7740 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:39.535  7740  7740 D AndroidRuntime: Shutting down VM
+01-02 19:39:47.446  7760  7760 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:47.449  7760  7760 I AndroidRuntime: Using default boot image
+01-02 19:39:47.449  7760  7760 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:48.539  7760  7760 D AndroidRuntime: Shutting down VM
+01-02 19:39:51.525  7788  7788 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-02 19:39:51.528  7788  7788 I AndroidRuntime: Using default boot image
+01-02 19:39:51.528  7788  7788 I AndroidRuntime: Leaving lock profiling enabled
+01-02 19:39:52.904  7788  7788 D AndroidRuntime: Shutting down VM
+01-02 19:39:53.819   473  1529 V WallpaperManagerService: setWallpaperComponent name=ComponentInfo{com.pronectis.mapavivo/com.pronectis.mapavivo.MapWallpaperService}
+01-02 19:39:53.819   473  1529 I WallpaperManagerService: Migrating current wallpaper to be lock-only beforeupdating system wallpaper
+01-02 19:39:53.824   473  1529 E WallpaperManagerService: Can't migrate system wallpaper: rename failed: ENOENT (No such file or directory)
+01-02 19:39:53.828   473  1529 V WallpaperManagerService: bindWallpaperComponentLocked: componentName=ComponentInfo{com.pronectis.mapavivo/com.pronectis.mapavivo.MapWallpaperService}
+01-02 19:39:54.701  1027  1027 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:55.178   764   764 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:57.189  4710  4710 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:57.851  4710  4710 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:58.581   473   509 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+01-02 19:39:58.765   764   764 I Choreographer: Skipped 100 frames!  The application may be doing too much work on its main thread.

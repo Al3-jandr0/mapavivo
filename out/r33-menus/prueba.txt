@@ -1,0 +1,29 @@
+tap Wait -> 
+Component {com.pronectis.mapavivo/com.pronectis.mapavivo.HomeActivity} new state: enabled
+tap Orden y tamaño de las apps -> 256 2116
+tap Fondo -> 693 1556
+tap Fondo: Sin fondo -> 331 1692
+tap Fondo: azul noche -> 795 1692
+tap Hora -> 159 1556
+tap Hora: blanco -> 432 1692
+tap Minutos -> 420 1556
+tap Minutos: elegir otro color -> 291 1692
+tap #35ece2 -> 845 1315
+tap Listo -> 540 2156
+[reloj elegidos]     <string name="clock_ink_leonida_misiones">BLANCO</string>    <string name="clock_ink_min_leonida_misiones">#28B3AB</string>    <string name="clock_ink_back_leonida_misiones">AZUL</string>
+tap Semana -> 185 1194
+tap Fecha -> 456 1194
+tap Chico -> 676 1194
+tap Minutos -> 420 1556
+tap Minutos: Auto -> 124 1692
+tap Gigante -> 877 1194
+[reloj minauto]     <string name="clock_ink_leonida_misiones">BLANCO</string>    <string name="clock_ink_back_leonida_misiones">AZUL</string>
+tap Usar como fondo -> 540 167
+tap Elegirlo otra vez (inicio o bloqueo) -> 
+tap Set wallpaper -> 540 2185
+tap Home screen -> 540 1164
+pid 4710
+  mWallpaperComponent=ComponentInfo{com.pronectis.mapavivo/com.pronectis.mapavivo.MapWallpaperService}
+sistema uptime            
+      03:37 / up 0 weeks, 0 days, 0 hours, 3 minutes,  load average: 3.96, 4.50, 2.07
+FATAL 0 ANR 0 caidas 0

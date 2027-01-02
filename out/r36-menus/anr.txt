@@ -1,0 +1,47 @@
+anr_2027-01-02-19-36-46-817
+"main" prio=5 tid=1 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x73608f98 self=0x7580c7011010
+  | sysTid=1337 nice=0 cgrp=foreground sched=0/0 handle=0x7582b08b6088
+  | state=R schedstat=( 760852339 9113019829 1071 ) utm=62 stm=13 core=0 HZ=100
+  | stack=0x7ffee6cc2000-0x7ffee6cc4000 stackSize=8188KB
+  | held mutexes=
+  native: #00 pc 0008f808  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+24) (BuildId: fcb82240218d1473de1e3d2137c0be35)
+  native: #01 pc 0046d6af  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+111) (BuildId: 108a321dc93c20580e74b855c407e975)
+  native: #02 pc 009a6dc6  /apex/com.android.art/lib64/libart.so (artJniMethodEnd+502) (BuildId: 108a321dc93c20580e74b855c407e975)
+  native: #03 pc 00210e67  /apex/com.android.art/lib64/libart.so (art_jni_method_end+23) (BuildId: 108a321dc93c20580e74b855c407e975)
+  at java.lang.Thread.nativeGetStatus(Native method)
+  at java.lang.Thread.getState(Thread.java:2252)
+  at java.lang.Thread.getThreadGroup(Thread.java:1521)
+  at java.util.concurrent.Executors$DefaultThreadFactory.<init>(Executors.java:640)
+  at java.util.concurrent.Executors.defaultThreadFactory(Executors.java:397)
+  at java.util.concurrent.ThreadPoolExecutor.<init>(ThreadPoolExecutor.java:1210)
+  at azpk.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+  at azpk.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+  at cheb.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):3)
+  at cheb.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+  at com.google.android.gms.scheduler.SchedulerChimeraBoundService.<init>(:com.google.android.gms@252635038@25.26.35 (260800-783060121):11)
+  at java.lang.Class.newInstance(Native method)
+  at vvh.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):8)
+  at vxw.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):12)
+  at aulh.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):42)
+  at vxw.b(:com.google.android.gms@252635038@25.26.35 (260800-783060121):5)
+  at vxj.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):11)
+  at vxj.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):2)
+  at com.google.android.gms.chimera.container.boundservice.GmsBoundBrokerChimeraService.a(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+  at vxi.onBind(:com.google.android.gms@252635038@25.26.35 (260800-783060121):105)
+  at com.google.android.gms.chimera.container.boundservice.GmsApiChimeraService.f(:com.google.android.gms@252635038@25.26.35 (260800-783060121):7)
+  at com.google.android.gms.chimera.container.boundservice.GmsApiChimeraService.onBind(:com.google.android.gms@252635038@25.26.35 (260800-783060121):1)
+  at augn.onBind(:com.google.android.gms@252635038@25.26.35 (260800-783060121):43)
+  at android.app.ActivityThread.handleBindService(ActivityThread.java:5312)
+  at android.app.ActivityThread.-$$Nest$mhandleBindService(unavailable:0)
+  at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2617)
+  at android.os.Handler.dispatchMessage(Handler.java:110)
+  at android.os.Looper.loopOnce(Looper.java:248)
+  at android.os.Looper.loop(Looper.java:338)
+  at android.app.ActivityThread.main(ActivityThread.java:9067)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)
+DumpLatencyMs: 309.139
+
+"binder:1337_5" prio=5 tid=29 Blocked
