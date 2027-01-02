@@ -62,6 +62,8 @@ class SettingsActivity : Activity() {
     private lateinit var tiltBar: LinearLayout
     private lateinit var tiltSlider: SeekBar
     private lateinit var credit: TextView
+    private lateinit var weather: WeatherView
+    private val sky = { weather.start(); overlay.invalidate() }
 
     private var map: MapLibreMap? = null
     private var shops: ShopView? = null
@@ -98,6 +100,8 @@ class SettingsActivity : Activity() {
         val root = FrameLayout(this)
         root.setBackgroundColor(look().color(Tint.GROUND))
         root.addView(mapView, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        weather = WeatherView(this)
+        root.addView(weather, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         root.addView(overlay, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         crosshair = CrosshairView(this).apply { visibility = View.GONE }
         root.addView(crosshair, FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER))
@@ -301,6 +305,7 @@ class SettingsActivity : Activity() {
             OFFLINE -> OfflineSheet.show(this)
             SOUNDS -> SoundSheet.show(this)
             FOG -> FogSheet.show(this, map, ::onLookChanged)
+            WEATHER -> WeatherSheet.show(this)
             else -> return
         }
         intent.removeExtra(EXTRA_PANEL)
@@ -647,13 +652,14 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_grid, "Íconos", "Íconos de las apps") { IconSheet.show(this, changed = ::onLookChanged) },
                 action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
                 action(R.drawable.l_cloud, "Niebla", "Niebla de guerra") { FogSheet.show(this, map, ::onLookChanged) },
+                action(R.drawable.l_cloud_rain, "Clima", "Clima") { WeatherSheet.show(this) },
                 action(R.drawable.l_map, "Sin internet", "Mapa sin internet") { OfflineSheet.show(this) },
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
                 action(R.drawable.l_book_open, "Tutorial", "Tutorial") { startActivity(Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                 action(R.drawable.l_volume_2, "Sonidos", "Sonidos") { SoundSheet.show(this) },
                 action(R.drawable.l_flag, "Misiones", "Misiones") { startActivity(MiniApp.MISIONES.intent(this)) },
                 action(R.drawable.l_info, "Diagnóstico", "Diagnóstico del fondo", ::showReport),
-            ).chunked(3).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
+            ).chunked(4).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).skin().apply {
                 text = label
                 Ui.lead(this, text)
@@ -970,6 +976,9 @@ class SettingsActivity : Activity() {
     override fun onStart() {
         super.onStart()
         mapView.onStart()
+        weather.start()
+        Weather.watch(sky)
+        Weather.refresh(this)
         DayCycle.apply(this)
         // También pudo cambiarla el inicio o el fondo mientras esta pantalla no se veía.
         if (map != null && shownWorld != prefs.world) showWorld()
@@ -982,7 +991,7 @@ class SettingsActivity : Activity() {
         shops?.fog()
     }
     override fun onPause() { mapView.onPause(); super.onPause() }
-    override fun onStop() { mapView.onStop(); super.onStop() }
+    override fun onStop() { Weather.unwatch(sky); weather.stop(); mapView.onStop(); super.onStop() }
     override fun onLowMemory() { super.onLowMemory(); mapView.onLowMemory() }
     override fun onDestroy() {
         photo?.cancel()
@@ -1030,6 +1039,7 @@ class SettingsActivity : Activity() {
         const val ICONS = "iconos"
         const val OFFLINE = "sin_internet"
         const val FOG = "niebla"
+        const val WEATHER = "clima"
         const val SOUNDS = "sonidos"
         /** Id de la misión o rutina a la que le falta el punto en el mapa. */
         const val EXTRA_SPOT = "punto"

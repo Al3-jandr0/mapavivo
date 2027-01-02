@@ -643,6 +643,37 @@ for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
  n=20; for c in "DERECHA GIGANTE DERECHA 1.25 true false" "DERECHA SEMANA IZQUIERDA 1.25 true false" "CENTRO SEMANA DERECHA 1 false false" "CENTRO FECHA IZQUIERDA 0.8 true true" "BARRA COSTADO DERECHA 1 true false" "GRILLA COSTADO IZQUIERDA 1 false true" "RUEDA FECHA DERECHA 0.8 true false"; do set -- $c; pon apps_layout=$1 clock_style=$2 clock_side=$3 clock_size=$4 tools_top=$5 tools_fold=$6; shot $n-$1-$2-$3; n=$((n+1)); done
  pon apps_layout=CENTRO apps_size=1.4 world=green_terminal; shot 30-centro-grande; pon apps_layout=CENTRO apps_size=0.7; shot 31-centro-chico
  pon clock=true clock_style=GIGANTE clock_side=DERECHA; fijar "" "Home screen"; sleep 6; shot 32-fondo
+elif [ "$MODO" = clima ]; then
+ pon(){ adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; python3 - "$@" <<'Q'
+import sys,re
+s=open('v.xml').read()
+for a in sys.argv[1:]:
+    k,v=a.split('='); s=re.sub(r'\s*<(string|boolean|float) name="%s"[^\n]*'%k,'',s)
+    t='<boolean name="%s" value="%s" />' if v in('true','false') else '<float name="%s" value="%s" />' if re.match(r'^[0-9.]+$',v) else '<string name="%s">%s</string>'
+    s=s.replace('<map>','<map>\n'+t%(k,v),1)
+open('v.xml','w').write(s)
+Q
+ adb push -q v.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; adb shell input keyevent HOME; sleep 11; }
+ menu(){ adb shell input swipe 620 900 620 900 900; sleep 2; }
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ mundo leonida_misiones 15.6 -34.6085 -58.3645; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 22; shot 00-real
+ echo "real $(adb shell run-as $P cat files/clima.json | head -c 700)"; adb logcat -d | grep " Clima" | tail -3
+ cielo(){ python3 - "$1" "$2" <<'Q'
+import json,sys,time,datetime as d
+c=int(sys.argv[1]); day=int(sys.argv[2]); n=d.datetime.utcnow().replace(minute=0,second=0,microsecond=0)
+hs=[n+d.timedelta(hours=i) for i in range(30)]; ds=[n.date()+d.timedelta(days=i) for i in range(7)]; codes=[c,c,61,80,3,2,0,1,95,45,71]
+json.dump({'cuando':int(time.time()*1000),'lat':-34.6085,'lon':-58.3645,'datos':{'utc_offset_seconds':0,
+'current':{'temperature_2m':23.6,'apparent_temperature':25,'relative_humidity_2m':78,'is_day':day,'weather_code':c,'wind_speed_10m':19},
+'hourly':{'time':[h.strftime('%Y-%m-%dT%H:%M') for h in hs],'temperature_2m':[24-i%9 for i in range(30)],'weather_code':[codes[i%11] for i in range(30)],'precipitation_probability':[(i*13)%100 for i in range(30)],'is_day':[int(6<h.hour<20) for h in hs]},
+'daily':{'time':[str(x) for x in ds],'weather_code':[c,61,3,0,2,95,80],'temperature_2m_max':[29,26,24,30,33,31,27],'temperature_2m_min':[19,18,15,16,20,22,19],'precipitation_probability_max':[80,60,10,0,5,90,40]}}},open('cl.json','w'))
+Q
+ adb push -q cl.json /data/local/tmp/cl.json; adb shell am force-stop $P; adb shell "run-as $P sh -c 'cat > files/clima.json' < /data/local/tmp/cl.json"; adb shell input keyevent HOME; sleep ${3:-11}; }
+ cielo 63 1; shot 01-lluvia; sleep 20; shot 01b-quieta; cielo 3 1; shot 02-nublado; cielo 45 1; shot 03-neblina
+ adb shell input tap 540 470; sleep 2; shot 04-panel; adb shell input swipe 540 1900 540 1000 400; sleep 1; shot 05-panel-abajo; tap "Nieve"; sleep 2; shot 06-nieve; tap "Tormenta"; sleep 2; shot 07-tormenta; adb shell input keyevent BACK; sleep 1; shot 08-real
+ menu; shot 09-menu; tap "Clima"; tap "~Mostrar el clima"; shot 10-apagado; adb shell input keyevent BACK; sleep 1; shot 11-sin; menu; tap "Clima"; tap "~Mostrar el clima"; adb shell input keyevent BACK; sleep 1; cpu lluvia
+ i=20; for e in SEMANA:CENTRO:0 FECHA:IZQUIERDA:0 COSTADO:DERECHA:0 GIGANTE:IZQUIERDA:0 GIGANTE:DERECHA:0 COSTADO:IZQUIERDA:1; do IFS=: read a b c <<<"$e"; W=$([ $c = 1 ] && echo false || echo true); mundo leonida_noche 15.6 -34.6085 -58.3645; pon clock_style=$a clock_side=$b clock_week=$W; cielo 95 0; shot $i-$a-$b; i=$((i+1)); done
+ for m in green_terminal mojave pixel leonida_misiones; do mundo $m 15.6 -34.6085 -58.3645; cielo 65 1 9; shot 3-$m; done
+ abrir 8; shot 40-app; tap "Ajustes"; shot 41-ajustes; adb shell input keyevent BACK; sleep 1; pon clock=true; fijar "" "Home screen"; adb shell pm disable-user --user 0 $P/.HomeActivity >/dev/null 2>&1; sleep 7; shot 42-fondo
 elif [ "$MODO" = sonidos ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
  mundo green_terminal 15.6 -34.6085 -58.3645; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15

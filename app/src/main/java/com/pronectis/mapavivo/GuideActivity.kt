@@ -47,6 +47,10 @@ class GuideActivity : Activity() {
             R.drawable.l_pencil to "Marcá las secciones que ya conocés: las tocás o las pintás, también en otra ciudad.",
             R.drawable.l_star to "Cada sección nueva suma respeto. Con Casa anotada, ves cuánto conocés de tu barrio.",
         ), "Ver lo que conozco") { panel(it, SettingsActivity.FOG) },
+        Part(R.drawable.l_cloud_rain, "Clima", listOf(
+            R.drawable.l_thermometer to "La temperatura va junto al reloj. Tocala para ver las próximas horas y la semana.",
+            R.drawable.l_sparkles to "El mapa se nubla o se llueve según el tiempo real. Ahí mismo elegís cuánto se nota y probás cómo queda cada uno.",
+        ), "Ver el clima") { panel(it, SettingsActivity.WEATHER) },
         Part(R.drawable.l_palette, "Estilos", listOf(
             R.drawable.l_cloud_sun to "Con Cambiar según la hora, el mapa pasa solo de día a atardecer y noche.",
             R.drawable.l_sliders to "Personalizar cambia cada color y elige qué se ve: calles, edificios, nombres.",

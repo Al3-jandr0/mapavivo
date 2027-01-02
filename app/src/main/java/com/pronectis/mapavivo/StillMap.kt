@@ -43,6 +43,8 @@ class StillMap(
     private val density = context.resources.displayMetrics.density
     private val painter = PinPainter(context)
     private val clock = ClockPainter(context)
+    private val weather = WeatherPainter(context)
+    private val sky = { draw(); wake() }
     private val smooth = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val matrix = Matrix()
     private val point = FloatArray(2)
@@ -96,6 +98,7 @@ class StillMap(
             prefs.saveFix(location.latitude, location.longitude)
             Fog.visit(context, location)
             here = location.latitude to location.longitude
+            Weather.refresh(context)
             missions = MissionStore.sorted(missions, places, here)
             if (needsSheet()) load()
             wake()
@@ -106,6 +109,8 @@ class StillMap(
             addAction(Intent.ACTION_USER_PRESENT)
         })
         DayCycle.apply(context)
+        Weather.watch(sky)
+        Weather.refresh(context)
         entryStart = SystemClock.uptimeMillis()
         pingStart = entryStart + ENTRY_MS
         handler.postDelayed(ping, ENTRY_MS)
@@ -122,6 +127,7 @@ class StillMap(
         running = false
         ticking = false
         context.unregisterReceiver(clockChanges)
+        Weather.unwatch(sky)
         compass.stop()
         stopLocation?.invoke()
         stopLocation = null
@@ -158,6 +164,11 @@ class StillMap(
             return
         }
         pick(null)
+        if (clock.weatherSpot?.contains(x, y) == true && clockShown != null) {
+            try { context.startActivity(Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(SettingsActivity.EXTRA_PANEL, SettingsActivity.WEATHER)) }
+            catch (_: RuntimeException) { }
+            return
+        }
         if (clockShown?.contains(x, y) == true) { try { ClockActivity.start(context) } catch (_: RuntimeException) { }; return }
         painter.pinAt(x, y)?.let { pin ->
             try { context.startActivity(Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(SettingsActivity.EXTRA_PIN, pin.key)) }
@@ -283,7 +294,8 @@ class StillMap(
             val walking = abs(x - walkX) > 0.5f || abs(y - walkY) > 0.5f
             if (walking) { walkX += (x - walkX) * 0.12f; walkY += (y - walkY) * 0.12f }
             val entering = now - entryStart < ENTRY_MS + FRAME_MS
-            if (!swaying && !walking && !entering) return
+            val raining = prefs.motion != Motion.QUIETO && now - entryStart < WeatherPainter.SHOW_MS + WeatherPainter.FADE_MS + FRAME_MS && WeatherPainter.sky(context, prefs) != null
+            if (!swaying && !walking && !entering && !raining) return
             draw()
             ticking = true
             handler.postDelayed(this, FRAME_MS)
@@ -293,6 +305,7 @@ class StillMap(
     /** El sistema avisa cada minuto, si se cambia la hora y al desbloquear. */
     private val clockChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            Weather.refresh(context)
             DayCycle.apply(context) // Si cambia, vuelve a dibujar solo por el aviso de los ajustes.
             val day = LocalDate.now()
             if (day != shownDay) { shownDay = day; refresh(); handler.post(reload) } else if (prefs.clock) draw()
@@ -346,6 +359,10 @@ class StillMap(
         matrix.postScale(scale, scale)
         matrix.postTranslate(meX, meY)
         canvas.drawBitmap(sheet.image, matrix, smooth)
+        WeatherPainter.sky(context, prefs)?.let { (sky, amount) ->
+            val still = prefs.motion == Motion.QUIETO || !running
+            weather.draw(canvas, look, sky, amount, prefs.weatherForce, if (still) 0 else now - entryStart, !still, width, height)
+        }
         painter.drawPins(canvas, sheet.pins.map { pin ->
             point[0] = pin.x
             point[1] = pin.y
@@ -378,6 +395,7 @@ class StillMap(
                 }
                 draw()
             }
+            Prefs.KEY_WEATHER, Prefs.KEY_WEATHER_CLOCK, Prefs.KEY_WEATHER_MAP, Prefs.KEY_WEATHER_FORCE,
             Prefs.KEY_SHOW_HUD, Prefs.KEY_PARALLAX, Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_STYLE, Prefs.KEY_CLOCK_SIDE, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> draw()
             Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_TILT, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_WALL_BUS, Prefs.KEY_TRANSIT_REV, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
             Prefs.KEY_SHOW_PLACES -> {

@@ -19,6 +19,17 @@ object Glyphs {
         R.drawable.l_arrow_up to "arriba",
         R.drawable.l_arrow_down to "abajo",
         R.drawable.l_layers to "botones del mapa|plegarlos",
+        // Clima
+        R.drawable.l_cloud_rain to "clima|mostrar el clima|ver el clima|clima sobre el mapa|lluvia|cuánto se nota",
+        R.drawable.l_thermometer to "temperatura junto al reloj",
+        R.drawable.l_sparkles to "ver cómo queda",
+        R.drawable.l_sun to "real",
+        R.drawable.l_cloud_sun to "algo nublado",
+        R.drawable.l_cloud to "nublado",
+        R.drawable.l_cloud_drizzle to "llovizna",
+        R.drawable.l_cloud_lightning to "tormenta",
+        R.drawable.l_cloud_fog to "neblina",
+        R.drawable.l_snowflake to "nieve",
         // Niebla de guerra
         R.drawable.l_cloud to "tapar lo que no conozco|cuánto tapa|ver lo que conozco|tapar",
         R.drawable.l_pencil to "marcar lo que ya conozco|destapar|destapar secciones",
