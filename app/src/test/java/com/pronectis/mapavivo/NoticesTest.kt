@@ -9,15 +9,15 @@ class NoticesTest {
     private val minute = 60_000L
 
     @Test fun cuentaSinElResumenDelGrupo() {
-        val counts = Notices.count(listOf(one("chat"), one("chat"), one("chat", summary = true), one("correo", summary = true), one("descarga", counts = false)))
+        val counts = NoticeRules.count(listOf(one("chat"), one("chat"), one("chat", summary = true), one("correo", summary = true), one("descarga", counts = false)))
         assertEquals(mapOf("chat" to 2, "correo" to 1), counts)
     }
 
     @Test fun eligeLaQueSuena() {
         val now = 100 * minute
-        assertEquals(1, Notices.pick(listOf(2 to now, 3 to 0L), now)) // 2: en pausa, 3: sonando
-        assertEquals(0, Notices.pick(listOf(2 to now - 9 * minute), now))
-        assertNull(Notices.pick(listOf(2 to now - 11 * minute, 1 to now, 0 to now), now))
+        assertEquals(1, NoticeRules.pick(listOf(2 to now, 3 to 0L), now)) // 2: en pausa, 3: sonando
+        assertEquals(0, NoticeRules.pick(listOf(2 to now - 9 * minute), now))
+        assertNull(NoticeRules.pick(listOf(2 to now - 11 * minute, 1 to now, 0 to now), now))
     }
 
     private fun song(playing: Boolean, length: Long, from: Long) = Song("x", "", "", null, playing, length, from, 1_000, 1f, back = true, next = true)
