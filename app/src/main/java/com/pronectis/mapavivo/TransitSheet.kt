@@ -14,12 +14,20 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.geojson.Point
 import kotlin.concurrent.thread
+import kotlin.math.PI
+import kotlin.math.atan
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.ln
+import kotlin.math.log2
+import kotlin.math.pow
+import kotlin.math.sinh
+import kotlin.math.tan
 
 /**
  * Subte y colectivos de una pantalla con mapa: prender el subte, buscar una línea y ver por dónde pasa.
@@ -145,6 +153,7 @@ class TransitSheet(private val activity: Activity, private val view: ShopView, p
             }
             box.addView(field, MiniUi.below(activity, 10))
             box.addView(list)
+            list.addView(Ui.text(activity, "Cargando las líneas…", 13f, Ui.MUTED).apply { setPadding(0, dp(12), 0, 0) })
             thread {
                 val all = Transit.buses(activity)
                 activity.runOnUiThread { if (!activity.isDestroyed) { net = all; paint(field.text.toString()) } }
@@ -206,12 +215,32 @@ class TransitSheet(private val activity: Activity, private val view: ShopView, p
 
     // --- Piezas ---
 
-    /** Encuadra esos puntos en lo que queda del mapa por encima del panel, que tapa [covered] del alto. */
+    /**
+     * Encuadra esos puntos en lo que queda del mapa entre el reloj y el panel, que tapa [covered] del alto. Se calcula acá
+     * porque los márgenes de newLatLngBounds quedan puestos en el mapa, y después todo lo que se centra sale corrido.
+     */
     private fun fit(spots: List<Pair<Double, Double>>, covered: Double) {
         if (spots.isEmpty()) return
-        val box = LatLngBounds.Builder().apply { spots.forEach { include(LatLng(it.first, it.second)) } }.build()
+        val density = activity.resources.displayMetrics.density
+        val home = activity is Home
+        val top = if (home) 150.0 else 90.0
+        val bottom = map.height / density * covered + 110
+        val wide = map.width / density - if (home) 120.0 else 72.0
+        val high = (map.height / density - top - bottom).coerceAtLeast(120.0)
+        // Mercator, con el mundo entero de 0 a 1.
+        fun y(lat: Double) = (1 - ln(tan(Math.toRadians(lat)) + 1 / cos(Math.toRadians(lat))) / PI) / 2
+        val west = spots.minOf { it.second }
+        val east = spots.maxOf { it.second }
+        val north = y(spots.maxOf { it.first })
+        val south = y(spots.minOf { it.first })
+        val zoom = minOf(log2(wide / (512 * ((east - west) / 360).coerceAtLeast(1e-6))), log2(high / (512 * (south - north).coerceAtLeast(1e-6)))).coerceIn(8.5, 15.5)
+        val world = 512 * 2.0.pow(zoom)
+        val middle = (north + south) / 2 + (bottom - top) / 2 / world
+        // Las apps del inicio ocupan un costado: el dibujo se corre hacia el otro.
+        val side = if (home) (activity as Home).room.let { (it.right - it.left) / density / 4 / world * 360 } else 0.0
         moved()
-        map.animateCamera(CameraUpdateFactory.newLatLngBounds(box, 0.0, 0.0, dp(36), dp(64), dp(36), (map.height * covered).toInt() + dp(30)), 900)
+        map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
+            .target(LatLng(Math.toDegrees(atan(sinh(PI * (1 - 2 * middle)))), (west + east) / 2 + side)).zoom(zoom).tilt(0.0).bearing(0.0).build()), 900)
     }
 
     private fun row(name: String, detail: String, lead: View, tap: () -> Unit) = MiniUi.row(activity).apply {
