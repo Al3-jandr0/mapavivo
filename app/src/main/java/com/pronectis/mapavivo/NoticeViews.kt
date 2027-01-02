@@ -151,8 +151,8 @@ object NoticeSheet {
                 say("Android pide un permiso para eso. Mapa Vivo solo cuenta los avisos: no guarda ni manda lo que dicen.")
                 button(if (tried) "Probar de nuevo" else "Dar el permiso", true) { tried = true; open(*Notices.askIntents(activity).toTypedArray()) }
                 if (tried && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    content.addView(Ui.iconText(activity, "Si dice Ajuste restringido", 16f, bold = true), gap(22))
-                    say("Pasa con las apps que no vienen de Play Store. Abrí la información de la app, tocá los tres puntos de arriba y elegí Permitir ajustes restringidos. Después probá de nuevo.", 14f)
+                    content.addView(Ui.iconText(activity, "Si Android no te deja", 16f, bold = true), gap(22))
+                    say("Frena a las apps que no vienen de Play Store, con un cartel de ajuste restringido o acceso denegado. Cerralo, abrí la información de la app, tocá los tres puntos de arriba y elegí Permitir ajustes restringidos. Después probá de nuevo.", 14f)
                     button("Abrir la información de la app", false) { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))) }
                 }
                 return
