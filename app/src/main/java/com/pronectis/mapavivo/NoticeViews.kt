@@ -175,7 +175,14 @@ object NoticeSheet {
 
         val dialog = Ui.sheet(activity, "Avisos y música", 0.66f, dim = false) { _, box -> box.addView(content); paint() }
         // Al volver de la pantalla de Android, el permiso puede haber cambiado.
-        dialog.window?.decorView?.viewTreeObserver?.addOnWindowFocusChangeListener { if (it) { Notices.wake(activity); paint(force = tried) } }
+        // Se espera a que termine la transición: si el panel cambia de alto en el medio, puede quedar a la vista el dibujo viejo.
+        dialog.window?.decorView?.let { decor ->
+            val again = Runnable { paint(force = tried) }
+            decor.viewTreeObserver.addOnWindowFocusChangeListener { focused ->
+                decor.removeCallbacks(again)
+                if (focused) { Notices.wake(activity); decor.postDelayed(again, 400); decor.postDelayed({ decor.requestLayout(); decor.invalidate() }, 1100) }
+            }
+        }
         return dialog
     }
 }
