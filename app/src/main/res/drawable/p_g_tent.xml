@@ -1,0 +1,5 @@
+<!-- Pixelarticons, MIT. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FF000000" android:pathData="M1 19H23V21H1Z" />
+    <path android:fillColor="#FF000000" android:pathData="M3 17H5V20H3ZM5 14H7V17H5ZM7 11H9V14H7ZM9 8H11V11H9ZM11 5H13V8H11ZM9 3H11V5H9ZM13 8H15V11H13ZM15 11H17V14H15ZM17 14H19V17H17ZM19 17H21V20H19ZM9 17H11V19H9ZM13 17H15V19H13ZM11 15H13V17H11ZM13 3H15V5H13Z" />
+</vector>

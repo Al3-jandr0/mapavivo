@@ -89,6 +89,7 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
             MiniApp.ENTRENAR -> ENTRENAR
             MiniApp.MISIONES -> MISIONES
             MiniApp.RELOJ -> RELOJ
+            MiniApp.NOTAS -> NOTAS
             MiniApp.CONFIG -> CONFIG
             null -> of(app.component.packageName)
         }
@@ -139,6 +140,8 @@ class AppIcons(private val context: Context) {
         typeface = Typeface.createFromAsset(context.assets, "fonts/BarlowCondensed-Bold.ttf")
     }
     private var choices = readChoices()
+    /** El juego de íconos de la paleta puesta. */
+    private val pack get() = prefs.pack(prefs.world)
 
     /** Cambió la paleta, el estilo de íconos o una elección. */
     fun reset() {
@@ -234,21 +237,21 @@ class AppIcons(private val context: Context) {
         val kind = choice?.kind ?: AppKind.of(app)
         // Sin función conocida, cada app tiene siempre el mismo color.
         val tone = kind?.tone ?: SPARE[Math.floorMod(app.component.packageName.hashCode(), SPARE.size)]
-        val own = if (kind == null || twin || choice?.own == true) silhouette(app.icon) else null
-        return disc(choice?.tone, choice?.ink, tone) { canvas, front, full ->
+        val own = if (kind == null || twin || choice?.own == true) silhouette(app.icon)?.let { if (pack.set == GlyphSet.PIXEL) pixels(it) else it } else null
+        return disc(choice?.tone, choice?.ink, tone) { canvas, front, full, room ->
             when {
                 own != null -> own.let {
-                    val scale = full * 0.54f / maxOf(it.width, it.height)
+                    val scale = room * 0.96f / maxOf(it.width, it.height)
                     val w = it.width * scale / 2f
                     val h = it.height * scale / 2f
-                    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                    val paint = if (pack.set == GlyphSet.PIXEL) Paint() else Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
                     paint.colorFilter = PorterDuffColorFilter(front, PorterDuff.Mode.SRC_IN)
                     canvas.drawBitmap(it, null, RectF(full / 2f - w, full / 2f - h, full / 2f + w, full / 2f + h), paint)
                 }
-                kind != null -> icons.glyph(canvas, kind.glyph, front, full / 2f, full / 2f, full * 0.56f)
+                kind != null -> icons.glyph(canvas, pack.glyph(context, kind.glyph), front, full / 2f, full / 2f, room)
                 else -> {
                     letter.color = front
-                    letter.textSize = full * 0.6f
+                    letter.textSize = room * 1.07f
                     val text = app.label.trim().take(1).uppercase()
                     canvas.drawText(text, full / 2f, full / 2f - (letter.ascent() + letter.descent()) / 2f, letter)
                 }
@@ -258,7 +261,21 @@ class AppIcons(private val context: Context) {
 
     /** El dibujo de un rubro, para elegirlo de la lista. */
     fun sample(kind: AppKind, tone: IconTone?, ink: IconTone?): Drawable =
-        disc(tone, ink, kind.tone) { canvas, front, full -> icons.glyph(canvas, kind.glyph, front, full / 2f, full / 2f, full * 0.56f) }
+        disc(tone, ink, kind.tone) { canvas, front, full, room -> icons.glyph(canvas, pack.glyph(context, kind.glyph), front, full / 2f, full / 2f, room) }
+
+    /** Una muestra de otro juego de íconos, con los colores de ahora. */
+    fun sample(other: IconPack): Drawable =
+        disc(null, null, AppKind.TELEFONO.tone, other) { canvas, front, full, room -> icons.glyph(canvas, other.glyph(context, AppKind.TELEFONO.glyph), front, full / 2f, full / 2f, room) }
+
+    /** La silueta en cuadritos, para los juegos de píxeles. */
+    private fun pixels(art: Bitmap): Bitmap {
+        val side = maxOf(art.width, art.height)
+        val small = Bitmap.createScaledBitmap(art, (16 * art.width / side).coerceAtLeast(1), (16 * art.height / side).coerceAtLeast(1), true)
+        val colors = IntArray(small.width * small.height)
+        small.getPixels(colors, 0, small.width, 0, 0, small.width, small.height)
+        for (i in colors.indices) colors[i] = if (colors[i] ushr 24 > 120) Color.BLACK else 0
+        return Bitmap.createBitmap(colors, small.width, small.height, Bitmap.Config.ARGB_8888)
+    }
 
     private fun swatch(tone: ShopGroup): Int = Skin.tone(prefs.world, tone.color, tone.nightColor)
 
@@ -271,21 +288,23 @@ class AppIcons(private val context: Context) {
     private fun alike(a: Int, b: Int) =
         abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b)) < 60
 
-    /** Círculo liso, como en los bocetos: azul con dibujo blanco si el mapa es claro, y al revés si es oscuro. */
-    private fun disc(back: IconTone?, ink: IconTone?, usual: ShopGroup, draw: (Canvas, Int, Float) -> Unit): Drawable {
+    /** La placa del juego de íconos. La de GTA 6 es un círculo liso, como en los bocetos: azul con dibujo blanco si el mapa es claro, y al revés si es oscuro. */
+    private fun disc(back: IconTone?, ink: IconTone?, usual: ShopGroup, pack: IconPack = this.pack, draw: (Canvas, Int, Float, Float) -> Unit): Drawable {
         val look = Look.of(context, prefs.world)
         val dark = Color.luminance(look.color(Tint.GROUND)) < 0.2f
         val ground = (back ?: prefs.iconBack)?.color(prefs.world) ?: when {
+            pack.lit && prefs.iconStyle != IconStyle.ACENTO -> Skin.now.base
             prefs.iconStyle == IconStyle.COLORES -> swatch(usual)
             prefs.iconStyle == IconStyle.ACENTO -> look.color(Tint.ME)
             else -> if (dark) Skin.now.disc else Skin.now.base
         }
-        val front = inkOn(ground, ink)
+        // En los juegos de placa oscura el color lo lleva el dibujo.
+        val own = if (!pack.lit || (ink ?: prefs.iconInk) != null) null else if (prefs.iconStyle == IconStyle.COLORES) swatch(usual) else Skin.now.accent
+        val front = own?.takeIf { contrast(it, ground) > 3f } ?: inkOn(ground, ink)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val full = size.toFloat()
-        canvas.drawCircle(full / 2f, full / 2f, full / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ground })
-        draw(canvas, front, full)
+        draw(canvas, front, full, pack.plate(canvas, full, ground, front))
         return BitmapDrawable(context.resources, bitmap)
     }
 

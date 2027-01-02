@@ -1,0 +1,4 @@
+<!-- Material Symbols, Apache 2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FF000000" android:pathData="M12 17.5Q13.88 17.5 15.19 16.19T16.5 13 15.19 9.81 12 8.5 8.81 9.81 7.5 13 8.81 16.19 12 17.5M12 15.5Q10.95 15.5 10.22 14.78T9.5 13 10.22 11.22 12 10.5 13.78 11.22 14.5 13 13.78 14.78 12 15.5M2 21V5H7.15L9 3H15L16.85 5H22V21Z" />
+</vector>

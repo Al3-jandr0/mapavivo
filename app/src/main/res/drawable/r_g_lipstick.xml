@@ -1,0 +1,4 @@
+<!-- Game-icons.net, CC BY 3.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#FF000000" android:pathData="M166.8 112.3C124.8 150.9 69 187.4 19.3 198.4 58.4 212.8 108.3 217.1 154 207.5 207.3 238.9 282.1 239.7 338.9 207.5 383.9 222.8 435.3 220.7 488.6 198.2 429 188.6 363.6 146.6 333.3 112.3 277.8 152 222.3 144.5 166.8 112.3ZM33.1 226.4C50.5 255.9 81.6 305.6 122.9 357.4 150.1 391.6 199.5 388.5 252.8 388.5 302.1 388.5 355.1 389.2 380.5 357.4 418.2 310.1 449.1 265.3 468.7 235.4 343.8 320 151.9 328.6 33.1 226.4Z" />
+</vector>

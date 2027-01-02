@@ -112,6 +112,7 @@ object Skin {
     /** Toma los colores de la paleta puesta, con los retoques de quien la usa. */
     fun refresh(context: Context) {
         val look = Look.of(context, Prefs(context).world)
+        IconPack.now = Prefs(context).pack(look.world)
         val next = look.world.file + look.color(Tint.ME)
         if (next == key) return
         key = next

@@ -180,9 +180,18 @@ class Prefs(context: Context) {
         get() = IconTone.of(sp.getString(KEY_CLOCK_INK + "_" + world.file, null))
         set(v) = sp.edit().putString(KEY_CLOCK_INK + "_" + world.file, v?.name).apply()
 
+    /** Aparte para cada paleta. Hasta la 0.25 era uno solo: ese vale donde no se eligió otro. */
     var iconStyle: IconStyle
-        get() = IconStyle.entries.firstOrNull { it.name == sp.getString(KEY_ICON_STYLE, null) } ?: IconStyle.MAPA
-        set(v) = sp.edit().putString(KEY_ICON_STYLE, v.name).apply()
+        get() = (sp.getString(KEY_ICON_STYLE + "_" + world.file, null) ?: sp.getString(KEY_ICON_STYLE, null)).let { name -> IconStyle.entries.firstOrNull { it.name == name } } ?: IconStyle.MAPA
+        set(v) = sp.edit().putString(KEY_ICON_STYLE + "_" + world.file, v.name).apply()
+
+    /** El juego de íconos elegido para la paleta puesta; null es el que le toca. También cambia los del mapa, que se dibuja de nuevo. */
+    var iconPack: IconPack?
+        get() = chosenPack(world)
+        set(v) = sp.edit().putString(KEY_ICON_PACK + "_" + world.file, v?.name).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
+
+    private fun chosenPack(world: World) = sp.getString(KEY_ICON_PACK + "_" + world.file, null)?.let { name -> IconPack.entries.firstOrNull { it.name == name } }
+    fun pack(world: World): IconPack = chosenPack(world) ?: IconPack.of(world)
 
     /** Los mismos íconos también en la lista de todas las apps. */
     var iconsInList: Boolean
@@ -216,6 +225,7 @@ class Prefs(context: Context) {
         const val KEY_SIDE_APPS = "side_apps"
         const val KEY_APP_ICONS = "app_icons"
         const val KEY_ICON_STYLE = "icon_style"
+        const val KEY_ICON_PACK = "icon_pack"
         /** Paletas según la hora ([DayCycle]). */
         const val KEY_CYCLE = "day_cycle"
         const val KEY_CLOCK_INK = "clock_ink"
@@ -227,6 +237,7 @@ class Prefs(context: Context) {
         const val KEY_CLOCK_PLACE = "clock_place"
         const val KEY_TWEAKS = "tweaks_"
         /** Cambia cada vez que se retoca un estilo. */
+        const val KEY_NOTES = "notes_json"
         const val KEY_TWEAKS_REV = "tweaks_rev"
         const val KEY_PLACES = "places_json"
         const val KEY_MISSIONS = "missions_json"

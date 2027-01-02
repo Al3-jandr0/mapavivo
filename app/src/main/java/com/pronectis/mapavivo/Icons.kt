@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -15,6 +16,7 @@ import kotlin.math.roundToInt
 
 /**
  * Íconos del mapa: una silueta dentro de un cuadrado redondeado con borde oscuro, como en el mapa de GTA.
+ * Esa es la forma de GTA 6; las demás paletas ponen la suya ([IconPack]).
  * Los negocios llevan silueta negra sobre color claro; lo tuyo, silueta de color sobre fondo oscuro.
  */
 class Icons(private val context: Context) {
@@ -34,9 +36,22 @@ class Icons(private val context: Context) {
     }
 
     /** Cuadrado completo, de [size] píxeles de lado contando el borde. */
-    fun tile(canvas: Canvas, res: Int, back: Int, front: Int, edge: Int, cx: Float, cy: Float, size: Float, alpha: Int = 255) {
+    fun tile(canvas: Canvas, res: Int, back: Int, front: Int, edge: Int, cx: Float, cy: Float, size: Float, alpha: Int = 255, pack: IconPack = IconPack.now) {
         val half = size / 2f
         val line = size * 0.065f
+        if (pack != IconPack.GTA_6) {
+            canvas.save()
+            canvas.translate(cx - half, cy - half)
+            paint.color = edge
+            paint.alpha = alpha
+            canvas.drawPath(shape(pack.plate, size, 0f), paint)
+            paint.color = back
+            paint.alpha = alpha
+            canvas.drawPath(shape(pack.plate, size, line), paint)
+            canvas.restore()
+            glyph(canvas, pack.glyph(context, res), front, cx, cy, size * (pack.fill + 0.08f), alpha)
+            return
+        }
         box.set(cx - half, cy - half, cx + half, cy + half)
         paint.color = edge
         paint.alpha = alpha
@@ -48,8 +63,12 @@ class Icons(private val context: Context) {
         glyph(canvas, res, front, cx, cy, size * 0.7f, alpha)
     }
 
+    /** Se guardan: las marcas se dibujan en cada cuadro. */
+    private val shapes = HashMap<Triple<Plate, Float, Float>, Path>()
+    private fun shape(plate: Plate, size: Float, inset: Float) = shapes.getOrPut(Triple(plate, size, inset)) { IconPack.shape(plate, RectF(inset, inset, size - inset, size - inset)) }
+
     fun shop(kind: ShopKind, sizeDp: Float, world: World): Bitmap = bitmap(sizeDp) { canvas, size ->
-        tile(canvas, kind.glyph, kind.color(world), INK, INK, size / 2f, size / 2f, size)
+        tile(canvas, kind.glyph, kind.color(world), INK, INK, size / 2f, size / 2f, size, pack = Prefs(context).pack(world))
     }
 
     fun mine(glyph: Int, color: Int, sizeDp: Float): Bitmap = bitmap(sizeDp) { canvas, size ->
