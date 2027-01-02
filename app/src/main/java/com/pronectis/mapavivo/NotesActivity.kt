@@ -73,8 +73,8 @@ class NotesActivity : Activity() {
                 setPadding(dp(20), 0, dp(20), dp(16))
                 addView(empty)
                 addView(LinearLayout(context).apply {
-                    addView(left, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                    addView(right, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(10) })
+                    addView(this@NotesActivity.left, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                    addView(this@NotesActivity.right, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(10) })
                 })
             })
         }, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
