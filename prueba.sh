@@ -496,7 +496,7 @@ elif [ "$MODO" = arranque ] || [ "$MODO" = arranque2 ]; then
  fi
 elif [ "$MODO" = packs ] || [ "$MODO" = packs2 ] || [ "$MODO" = packs3 ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 2
- L="los_santos old_west night_city pixel green_terminal san_andreas heat rivia vice_coast liberty ctos hyrule skyrim lands_between"; [ "$MODO" = packs3 ] && L="leonida_noche pixel green_terminal mojave"; [ "$MODO" = packs2 ] && L="horizon assassin far_cry ghost bridges horizon_wilds spider hogwarts starfield kingdom saints just_cause mafia"
+ L="los_santos old_west night_city pixel green_terminal san_andreas heat rivia vice_coast liberty ctos hyrule skyrim lands_between"; [ "$MODO" = packs3 ] && L="leonida_noche green_terminal mojave"; [ "$MODO" = packs2 ] && L="horizon assassin far_cry ghost bridges horizon_wilds spider hogwarts starfield kingdom saints just_cause mafia"
  for w in $L; do adb shell am force-stop $P; mundo $w; adb shell input keyevent HOME; sleep 11; shot p-$w; done
  tap "Todas las apps"; sleep 1; shot q1-cajon; adb shell input keyevent BACK; sleep 1; adb shell input swipe 540 1250 540 1250 900; sleep 2; tap "Íconos de las apps"; sleep 2; shot q2-panel; tap "Íconos de GTA 5"; tap "Íconos de GTA 6"; sleep 5; shot q3-gta6; tap "Colores"; sleep 3; shot q4-colores; tap "~, los de esta paleta"; sleep 5; shot q5-propio; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep icon_
 elif [ "$MODO" = notas ] || [ "$MODO" = notas2 ]; then
