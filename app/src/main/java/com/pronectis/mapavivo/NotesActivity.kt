@@ -262,7 +262,7 @@ class NoteActivity : Activity() {
     private fun remove(at: Int) {
         change(note.copy(items = note.items.orEmpty().filterIndexed { i, _ -> i != at }))
         paint()
-        rows.getOrNull((at - 1).coerceAtLeast(0))?.let { it.requestFocus(); it.setSelection(it.text.length) }
+        rows.getOrNull((at - 1).coerceAtLeast(0))?.let { focus(it); it.setSelection(it.text.length) }
     }
 
     private fun row(at: Int, item: NoteItem): View = MiniUi.row(this).apply {
