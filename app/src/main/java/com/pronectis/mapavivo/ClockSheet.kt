@@ -3,6 +3,11 @@ package com.pronectis.mapavivo
 import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Switch
@@ -50,13 +55,15 @@ object ClockSheet {
         sides()
         val color = LinearLayout(activity)
         val scroll = IntArray(1)
+        var part = ClockPart.HORA
         fun paint() {
             color.removeAllViews()
-            color.addView(IconSheet.tones(activity, "Color del reloj (paleta ${prefs.world.title})", prefs.clockInk, scroll) { prefs.clockInk = it; changed(); paint() },
-                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            color.addView(swatches(activity, prefs, part, scroll) { value -> prefs.setClockColor(part, value); changed(); paint() }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         }
         paint()
-        box.addView(color, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 14) })
+        box.addView(Ui.iconText(activity, "Colores (paleta ${prefs.world.title})", 14f, Ui.MUTED), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 14); bottomMargin = Ui.dp(activity, 8) })
+        box.addView(Ui.chips(activity, ClockPart.entries.map { it.title }, 0) { part = ClockPart.entries[it]; scroll[0] = 0; paint() })
+        box.addView(color, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 12) })
         toggle("Mostrar la fecha", prefs.clockWeek) { prefs.clockWeek = it }
         slider("Tamaño", 0.6f, 1.25f, prefs.clockSize) { prefs.clockSize = it }
         slider("Altura en la pantalla", 0f, 1f, prefs.clockPlace) { prefs.clockPlace = it }
@@ -64,5 +71,44 @@ object ClockSheet {
             else "Al tocar el reloj se abren las alarmas, el cronómetro y el temporizador. Si lo mantenés apretado, volvés acá.", 13f, Ui.MUTED).apply { setPadding(0, Ui.dp(activity, 8), 0, 0) })
         if (switch) box.addView(Ui.wideButton(activity, "Abrir alarmas y temporizador", Ui.FIELD, Color.WHITE) { ClockActivity.start(activity) },
             LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 14) })
+    }
+
+    /** Automático, ninguno (solo el fondo), los de la paleta y uno propio. Lo elegido se guarda como en [Prefs.clockColor]. */
+    private fun swatches(activity: Activity, prefs: Prefs, part: ClockPart, scroll: IntArray, picked: (String?) -> Unit) = HorizontalScrollView(activity).apply {
+        fun dp(value: Int) = Ui.dp(activity, value)
+        val now = prefs.clockColor(part)
+        val name = "${part.title}:"
+        val own = now?.let(ClockPart::parse)
+        val row = LinearLayout(context)
+        fun ring(shape: GradientDrawable, on: Boolean) = shape.apply { setStroke(dp(if (on) 3 else 1), if (on) Color.WHITE else Skin.now.edge) }
+        fun word(label: String, on: Boolean, value: String?) = row.addView(Ui.text(context, label, 13f, bold = true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(14), 0, dp(14), 0)
+            contentDescription = "$name $label"
+            background = ring(Ui.rounded(Ui.FIELD, dp(18).toFloat()), on)
+            setOnClickListener { picked(value) }
+        }, LinearLayout.LayoutParams(Ui.WRAP, dp(36)).apply { marginEnd = dp(10) })
+        word("Auto", now == null, null)
+        if (part == ClockPart.FONDO) word("Sin fondo", now == ClockPart.NONE, ClockPart.NONE)
+        row.addView(ImageView(context).apply {
+            setImageResource(R.drawable.l_palette)
+            setColorFilter(if (own == null || Color.luminance(own) < 0.3f) Color.WHITE else Ui.DARK)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            contentDescription = "$name elegir otro color"
+            background = ring(Ui.rounded(own ?: Ui.FIELD, dp(18).toFloat()), own != null)
+            setOnClickListener { ColorPicker.show(activity, "Color: ${part.title.lowercase()}", part.color(prefs) ?: Ui.PINK) { picked(ClockPart.write(it)) } }
+        }, LinearLayout.LayoutParams(dp(52), dp(36)).apply { marginEnd = dp(10) })
+        IconTone.entries.forEach { tone ->
+            row.addView(View(context).apply {
+                background = ring(Ui.rounded(tone.color(prefs.world), dp(18).toFloat()), now == tone.name)
+                contentDescription = "$name ${tone.title}"
+                setOnClickListener { picked(tone.name) }
+            }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) })
+        }
+        isHorizontalScrollBarEnabled = false
+        addView(row)
+        setOnScrollChangeListener { _, x, _, _, _ -> scroll[0] = x }
+        val x = scroll[0]
+        post { scrollTo(x, 0) }
     }
 }

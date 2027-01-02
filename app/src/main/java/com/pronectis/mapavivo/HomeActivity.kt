@@ -287,18 +287,11 @@ open class HomeActivity : Activity(), Home {
         box.addView(Ui.actions(this, listOf(
             action(R.drawable.l_pin, "Guardar", "Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } },
             action(R.drawable.l_flag, "Misiones", "Misiones", ::openMissions),
-            action(R.drawable.l_bus, "Líneas", "Líneas de colectivo y subte") { transit?.search() },
             action(R.drawable.l_cloud_rain, "Clima", "Clima") { WeatherSheet.show(this) },
         )))
         box.addView(Ui.actions(this, listOf(
-            action(R.drawable.l_sliders, "Cámara", "Ajustar la cámara", ::cameraSheet),
-            action(R.drawable.l_cloud, "Niebla", "Niebla de guerra") { FogSheet.show(this, map) },
+            action(R.drawable.l_grid, "Dock", "Orden y tamaño de las apps", ::layoutSheet),
             action(R.drawable.l_settings, "Ajustes", "Estilos y ajustes") { startActivity(MiniApp.CONFIG.intent(this)) },
-        )), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
-        box.addView(Ui.actions(this, listOf(
-            action(R.drawable.l_grid, "Apps", "Orden y tamaño de las apps", ::layoutSheet),
-            action(R.drawable.l_palette, "Íconos", "Íconos de las apps") { IconSheet.show(this) },
-            action(R.drawable.l_clock, "Reloj", "Reloj") { clockSettings() },
         )), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
     }
 
@@ -941,6 +934,10 @@ open class HomeActivity : Activity(), Home {
     // --- Recorrido ---
 
     private fun startTour(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_ORDER, false)) {
+            intent.removeExtra(EXTRA_ORDER)
+            handler.postDelayed({ if (!isDestroyed && !isFinishing && tour == null) layoutSheet() }, 900)
+        }
         if (!intent.getBooleanExtra(EXTRA_TOUR, false)) return
         intent.removeExtra(EXTRA_TOUR)
         // Recién abierta, las apps del costado y el mapa tardan un momento.
@@ -966,13 +963,13 @@ open class HomeActivity : Activity(), Home {
         fun drawer(open: Boolean): () -> Unit = { if (!open) closeDrawer() else if (drawer.visibility != View.VISIBLE) openDrawer() }
         return listOf(
             TourStep(R.drawable.l_map, "Tu mapa", "Movelo con un dedo y acercalo con dos. Tocá un negocio o una parada para ver qué es.", before = drawer(false)),
-            TourStep(R.drawable.l_hand, "Mantené apretado el mapa", "Ahí guardás un lugar, y cambiás la cámara, el orden de las apps, los íconos y el reloj."),
+            TourStep(R.drawable.l_hand, "Mantené apretado el mapa", "Ahí guardás un lugar, ves tus misiones y el clima, y acomodás el dock. Lo demás está en Ajustes."),
             TourStep(R.drawable.l_clock, "La hora", "Tocala para tus alarmas. Mantenela apretada para cambiar el reloj. Debajo va el clima: tocalo para ver la semana.", { hud.clockSpot() }),
             TourStep(R.drawable.l_flag, "Tu próxima misión", "Las misiones son tus pendientes. Cuando tengas una aparece abajo: tocala para verlas todas.", { hud.cardSpot() }),
             TourStep(R.drawable.l_grid, "Tus apps", "Tocá para abrir. Mantené apretada una para moverla, sacarla o cambiarle el ícono.", { Tour.area(root, *Array(side.childCount) { side.getChildAt(it) }) }),
             TourStep(R.drawable.l_bus, "Cámara, subte y colectivos", "Con las perillas acercás e inclinás el mapa. El del subte muestra las líneas y el del colectivo busca por dónde pasa una.", { inside(tools) }, { closeDrawer(); unfold(true) }),
             TourStep(R.drawable.l_search, "Todas las apps", "Acá están todas, con buscador. Mantené apretada una para ponerla en el inicio.", { inside(drawerButton) }, drawer(false)),
-            TourStep(R.drawable.l_house_cog, "Miniapps y Configuración", "Ficha, Entrenar, Misiones, Reloj y Notas son de Mapa Vivo. En Configuración cambiás el estilo y todo lo demás, y el tutorial completo está en sus Ajustes.", { inside(minis) }, drawer(true)),
+            TourStep(R.drawable.l_house_cog, "Miniapps y Configuración", "Perfil, Entrenar, Misiones, Reloj y Notas son de Mapa Vivo. En Configuración cambiás el estilo y todo lo demás, y el tutorial completo está en sus Ajustes.", { inside(minis) }, drawer(true)),
         )
     }
 
@@ -1074,11 +1071,12 @@ open class HomeActivity : Activity(), Home {
         private const val LIFT = 330
         private const val FOLD_MS = 8000L
         private const val EXTRA_TOUR = "recorrido"
+        private const val EXTRA_ORDER = "orden"
 
-        /** Abre el inicio, o su vista previa si el teléfono usa otro. Con [tour], empieza el recorrido. */
-        fun open(context: Context, tour: Boolean = false) = context.startActivity(
+        /** Abre el inicio, o su vista previa si el teléfono usa otro. Con [tour], empieza el recorrido; con [order], abre el orden de las apps. */
+        fun open(context: Context, tour: Boolean = false, order: Boolean = false) = context.startActivity(
             Intent(context, if (HomeSetup.isDefault(context)) HomeActivity::class.java else HomePreview::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_TOUR, tour))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_TOUR, tour).putExtra(EXTRA_ORDER, order))
     }
 
     override fun onLowMemory() { super.onLowMemory(); mapView?.onLowMemory() }

@@ -5,9 +5,11 @@ import android.os.Handler
 import android.os.Looper
 import android.util.AtomicFile
 import android.util.Log
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
@@ -33,6 +35,9 @@ enum class Sky(val title: String, val glyph: Int, val night: Int = glyph) {
     TORMENTA("Tormenta", R.drawable.l_cloud_lightning);
 
     fun glyph(day: Boolean) = if (day) glyph else night
+
+    /** Un código de ese cielo, para cuando se corrige a mano. */
+    val code get() = when (this) { DESPEJADO -> 0; ALGO_NUBLADO -> 2; NUBLADO -> 3; NEBLINA -> 45; LLOVIZNA -> 53; LLUVIA -> 63; NIEVE -> 73; TORMENTA -> 95 }
 
     companion object {
         /** Los códigos de la Organización Meteorológica Mundial que usa Open-Meteo. */
@@ -62,6 +67,35 @@ enum class Sky(val title: String, val glyph: Int, val night: Int = glyph) {
     }
 }
 
+/** El pronóstico para un punto erra seguido con las lluvias y tormentas sueltas: antes de mostrar que llueve ahora, se confirma. */
+object RainCheck {
+    private const val WET = 0.1
+    private val MODELS = listOf("ecmwf_ifs025", "gfs_seamless", "icon_seamless", "gem_seamless")
+    val QUERY = MODELS.joinToString(",")
+
+    /**
+     * El código que queda. [water]: los milímetros del mismo pronóstico; [models]: los de cada modelo por separado.
+     * Llueve si lo dice más de la mitad; sin al menos dos modelos, si el pronóstico trae agua. Si no llueve, el cielo sale de las nubes.
+     */
+    fun settle(code: Int, water: Double?, clouds: Double?, models: List<Double>): Int {
+        if (Sky.amount(code) == 0f) return code
+        val falls = if (models.size >= 2) models.count { it >= WET } * 2 > models.size else water == null || water >= WET
+        return when {
+            falls -> code
+            clouds == null -> 3
+            clouds < 25 -> 1
+            clouds < 60 -> 2
+            else -> 3
+        }
+    }
+
+    /** Lo que dice cada modelo ahora. El que no cubre la zona viene vacío. */
+    fun read(answer: JSONObject): List<Double> {
+        val now = answer.optJSONObject("current") ?: return emptyList()
+        return MODELS.map { now.optDouble("precipitation_$it") }.filter { !it.isNaN() }
+    }
+}
+
 /** El tiempo en una hora. [rain]: probabilidad de lluvia, en %. */
 data class WeatherHour(val at: Long, val label: String, val temp: Int, val code: Int, val rain: Int, val day: Boolean) { val sky get() = Sky.of(code) }
 data class WeatherDay(val date: LocalDate, val code: Int, val max: Int, val min: Int, val rain: Int) { val sky get() = Sky.of(code) }
@@ -74,6 +108,12 @@ class Forecast(val at: Long, val lat: Double, val lon: Double, val raw: JSONObje
     val humidity = current.getDouble("relative_humidity_2m").roundToInt()
     /** En km/h. */
     val wind = current.getDouble("wind_speed_10m").roundToInt()
+
+    /** El cielo de ahora, ya confirmado. */
+    private val code = RainCheck.settle(current.getInt("weather_code"), current.number("precipitation"), current.number("cloud_cover"),
+        raw.optJSONArray(MODELS)?.let { a -> (0 until a.length()).map { a.getDouble(it) } } ?: emptyList())
+
+    private fun JSONObject.number(name: String) = optDouble(name).takeIf { !it.isNaN() }
 
     val hours: List<WeatherHour> = raw.getJSONObject("hourly").let { h ->
         val times = h.getJSONArray("time")
@@ -96,7 +136,7 @@ class Forecast(val at: Long, val lat: Double, val lon: Double, val raw: JSONObje
 
     /** Lo de ahora. Si hace rato que no hay internet se usa lo que se esperaba para esta hora; pasado eso, nada. */
     fun now(time: Long): WeatherHour? {
-        if (time - at in -CLOCK_SLIP..FRESH) return WeatherHour(at, "", current.getDouble("temperature_2m").roundToInt(), current.getInt("weather_code"), 0, current.optInt("is_day", 1) == 1)
+        if (time - at in -CLOCK_SLIP..FRESH) return WeatherHour(at, "", current.getDouble("temperature_2m").roundToInt(), code, 0, current.optInt("is_day", 1) == 1)
         if (time < at || time - at > OLDEST) return null
         return hours.lastOrNull { it.at <= time && time - it.at < 3_600_000 }
     }
@@ -106,6 +146,7 @@ class Forecast(val at: Long, val lat: Double, val lon: Double, val raw: JSONObje
     fun toJson(): JSONObject = JSONObject().put("cuando", at).put("lat", lat).put("lon", lon).put("datos", raw)
 
     companion object {
+        const val MODELS = "modelos"
         private const val CLOCK_SLIP = 60_000L
         const val FRESH = 75 * 60_000L
         private const val OLDEST = 12 * 60 * 60_000L
@@ -120,6 +161,7 @@ class Forecast(val at: Long, val lat: Double, val lon: Double, val raw: JSONObje
 object Weather {
     private const val EVERY = 30 * 60_000L
     private const val RETRY = 5 * 60_000L
+    private const val FIX_MS = 2 * 60 * 60_000L
     private const val FAR = 10_000f
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -151,7 +193,24 @@ object Weather {
         return forecast
     }
 
-    fun now(context: Context, prefs: Prefs): WeatherHour? = if (prefs.weather) last(context)?.now(System.currentTimeMillis()) else null
+    fun now(context: Context, prefs: Prefs): WeatherHour? {
+        if (!prefs.weather) return null
+        val now = last(context)?.now(System.currentTimeMillis()) ?: return null
+        return fixed(prefs)?.let { now.copy(code = it.code) } ?: now
+    }
+
+    /** El cielo que se corrigió a mano, mientras dura. */
+    fun fixed(prefs: Prefs): Sky? {
+        val (name, until) = prefs.skyFixed?.split('|')?.takeIf { it.size == 2 } ?: return null
+        if ((until.toLongOrNull() ?: 0) - System.currentTimeMillis() !in 1..FIX_MS) return null
+        return Sky.entries.firstOrNull { it.name == name }
+    }
+
+    /** null vuelve al pronóstico. */
+    fun fix(prefs: Prefs, sky: Sky?) {
+        prefs.skyFixed = sky?.let { "${it.name}|${System.currentTimeMillis() + FIX_MS}" }
+        tell()
+    }
 
     /** Pide el clima si el que hay quedó viejo o de otro lugar. Se puede llamar seguido. */
     fun refresh(context: Context) {
@@ -183,16 +242,26 @@ object Weather {
 
     private fun ask(lat: Double, lon: Double): Forecast {
         fun round(value: Double) = "%.2f".format(Locale.ROOT, value)
-        val url = "https://api.open-meteo.com/v1/forecast".toHttpUrl().newBuilder()
+        fun base() = "https://api.open-meteo.com/v1/forecast".toHttpUrl().newBuilder()
             .addQueryParameter("latitude", round(lat)).addQueryParameter("longitude", round(lon))
-            .addQueryParameter("current", "temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m")
+        val url = base()
+            .addQueryParameter("current", "temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,precipitation,cloud_cover")
             .addQueryParameter("hourly", "temperature_2m,weather_code,precipitation_probability,is_day")
             .addQueryParameter("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max")
             .addQueryParameter("timezone", "auto").addQueryParameter("forecast_days", "7").addQueryParameter("forecast_hours", "30").build()
-        http.newCall(Request.Builder().url(url).header("User-Agent", OfflineMap.AGENT).build()).execute().use {
-            if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
-            return Forecast(System.currentTimeMillis(), lat, lon, JSONObject(it.body!!.string()))
-        }
+        val raw = get(url)
+        // Solo si dice que llueve: se pregunta a cada modelo. Si eso falla, alcanza con el agua del pronóstico.
+        if (Sky.amount(raw.getJSONObject("current").getInt("weather_code")) > 0) try {
+            val models = RainCheck.read(get(base().addQueryParameter("current", "precipitation").addQueryParameter("models", RainCheck.QUERY).build()))
+            Log.i("Clima", "Lluvia según cada modelo: $models")
+            raw.put(Forecast.MODELS, JSONArray(models))
+        } catch (e: IOException) { Log.i("Clima", "Sin confirmar: $e") } catch (e: JSONException) { Log.w("Clima", "Modelos raros", e) }
+        return Forecast(System.currentTimeMillis(), lat, lon, raw)
+    }
+
+    private fun get(url: HttpUrl): JSONObject = http.newCall(Request.Builder().url(url).header("User-Agent", OfflineMap.AGENT).build()).execute().use {
+        if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
+        JSONObject(it.body!!.string())
     }
 
     private fun save(context: Context, forecast: Forecast) {

@@ -60,7 +60,7 @@ class PlayerActivity : Activity() {
         val rank = Rank.of(respect)
         box.removeAllViews()
         box.addView(MiniUi.row(this).apply {
-            addView(MiniUi.title(context, "FICHA", 40f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            addView(MiniUi.title(context, "PERFIL", 40f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(ImageView(context).apply {
                 setImageResource(R.drawable.l_pencil)
                 setColorFilter(MiniUi.SUB)
@@ -304,7 +304,7 @@ class PlayerActivity : Activity() {
     }
 
     private fun askRest() = Ui.sheet(this, "Refugio", 0.5f, dim = true) { dialog, sheet ->
-        sheet.addView(Ui.text(this, "Mientras estés en el Refugio no aparecen estrellas y las estadísticas no bajan. Lo que hagas suma igual. Salís cuando quieras desde la ficha.", 15f, Ui.MUTED))
+        sheet.addView(Ui.text(this, "Mientras estés en el Refugio no aparecen estrellas y las estadísticas no bajan. Lo que hagas suma igual. Salís cuando quieras desde tu perfil.", 15f, Ui.MUTED))
         sheet.addView(Ui.wideButton(this, "Entrar al Refugio", Ui.PINK, Ui.DARK) { player.resting = true; dialog.dismiss(); paint() }, gap(16))
     }
 

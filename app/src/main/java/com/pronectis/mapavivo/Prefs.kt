@@ -235,10 +235,14 @@ class Prefs(context: Context) {
         get() = IconTone.of(sp.getString(KEY_ICON_INK + "_" + world.file, null))
         set(v) = sp.edit().putString(KEY_ICON_INK + "_" + world.file, v?.name).apply()
 
-    /** Color del reloj, aparte para cada paleta; null deja el de la paleta. */
-    var clockInk: IconTone?
-        get() = IconTone.of(sp.getString(KEY_CLOCK_INK + "_" + world.file, null))
-        set(v) = sp.edit().putString(KEY_CLOCK_INK + "_" + world.file, v?.name).apply()
+    /** Color de una parte del reloj, aparte para cada paleta: el nombre de un [IconTone] o un color escrito como #RRGGBB; null es el automático. */
+    fun clockColor(part: ClockPart): String? = sp.getString(part.key(world), null)
+    fun setClockColor(part: ClockPart, value: String?) = sp.edit().putString(part.key(world), value).apply()
+
+    /** El cielo corregido a mano y hasta cuándo vale. */
+    var skyFixed: String?
+        get() = sp.getString(KEY_SKY_FIXED, null)
+        set(v) = sp.edit().putString(KEY_SKY_FIXED, v).apply()
 
     /** Aparte para cada paleta. Hasta la 0.25 era uno solo: ese vale donde no se eligió otro. */
     var iconStyle: IconStyle
@@ -308,6 +312,7 @@ class Prefs(context: Context) {
         /** Paletas según la hora ([DayCycle]). */
         const val KEY_CYCLE = "day_cycle"
         const val KEY_CLOCK_INK = "clock_ink"
+        const val KEY_SKY_FIXED = "weather_fixed"
         const val KEY_ICON_BACK = "icon_back"
         const val KEY_ICON_INK = "icon_ink"
         const val KEY_ICONS_LIST = "icons_list"
