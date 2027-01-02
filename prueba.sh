@@ -504,7 +504,7 @@ elif [ "$MODO" = transporte ]; then
 elif [ "$MODO" = marcas ]; then
  python3 - <<'Q'
 import json,html,re
-pl=[{"id":11,"n":"Casa de Juan","la":-34.6085,"lo":-58.3635,"k":"AMIGOS"},{"id":12,"n":"Trabajo","la":-34.55,"lo":-58.3645,"k":"TRABAJO"}]
+pl=[{"id":11,"n":"Casa de Juan","la":-34.6085,"lo":-58.3635,"k":"AMIGOS"},{"id":12,"n":"Trabajo","la":-34.55,"lo":-58.3645,"k":"TRABAJO"},{"id":13,"n":"Lejos","la":-27.4692,"lo":-58.8306,"k":"FAMILIA"}]
 ms=[{"id":1,"t":"Devolver el taladro","p":2,"done":False,"place":11},{"id":2,"t":"Comprar pintura","p":3,"done":False,"la":-34.6075,"lo":-58.3645}]
 q=lambda o:html.escape(json.dumps(o))
 s=open('p.xml').read(); s=re.sub(r'<string name="places_json">.*?</string>','',s)
@@ -512,7 +512,7 @@ open('m.xml','w').write(s.replace('<map>','<map><string name="places_json">%s</s
 Q
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
  da(){ echo "[datos $1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | sed 's/&quot;/"/g' | grep -oE 'name="(places_json|missions_json)">[^<]*')"; }
- adb shell am force-stop $P; seed m.xml; abrir 12; shot 00-mapa; adb shell input tap 785 1200; sleep 2; shot 01-lugar; tap "Editar lugar"; sleep 1; shot 02-editar; tap "~Familia"; tap "Guardar lugar"; da editado
+ adb shell am force-stop $P; seed m.xml; abrir 12; shot 00-mapa; tap "Inclinar el mapa"; sleep 3; shot 00b-3d; tap "Inclinar el mapa"; sleep 3; adb shell input tap 785 1200; sleep 2; shot 01-lugar; tap "Editar lugar"; sleep 1; shot 02-editar; tap "~Familia"; tap "Guardar lugar"; da editado
  adb shell input tap 785 1200; sleep 2; tap "Nueva misión acá"; adb shell input text "Llevar facturas"; tap "Guardar"; sleep 1; da nueva; adb shell input tap 785 1200; sleep 2; shot 03-dos; tap "Cumplir Devolver el taladro"; sleep 1; shot 04-cumplida; da cumplida; adb shell input keyevent BACK; sleep 1
  adb shell input tap 540 845; sleep 2; shot 05-mision; tap "Cumplir misión"; sleep 1; shot 06-sin; da mision; adb shell input tap 540 75; sleep 2; shot 07-borde; adb shell input keyevent BACK; sleep 1
  adb shell input tap 300 1500; sleep 2; shot 08-vacio; adb shell input keyevent BACK; sleep 1
