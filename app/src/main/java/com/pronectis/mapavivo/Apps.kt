@@ -37,6 +37,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
     ENTRENAR("Entrenar", R.drawable.l_run, "TrainActivity"),
     MISIONES("Misiones", R.drawable.l_flag, "Misiones"),
     RELOJ("Reloj", R.drawable.l_clock, "ClockActivity"),
+    NOTAS("Notas", R.drawable.l_note, "NotesActivity"),
     /** Abre la app Mapa Vivo. El nombre es propio para no confundirla con su ícono común, que sigue en la lista. */
     CONFIG("Configuración", R.drawable.l_house_cog, "Configuracion"),
     ;
@@ -48,6 +49,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
         ENTRENAR -> Intent(context, TrainActivity::class.java)
         MISIONES -> Intent(context, MissionsActivity::class.java)
         RELOJ -> Intent(context, ClockActivity::class.java)
+        NOTAS -> Intent(context, NotesActivity::class.java)
         // Igual que tocar el ícono de la app: si ya estaba abierta, vuelve a esa y no abre otra encima.
         CONFIG -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(context, SettingsActivity::class.java))
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -63,7 +65,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             canvas.drawColor(MiniUi.PINK)
-            Icons(context).glyph(canvas, mini.glyph, MiniUi.NAVY, size / 2f, size / 2f, size * 0.6f)
+            Icons(context).glyph(canvas, IconPack.now.glyph(context, mini.glyph), MiniUi.NAVY, size / 2f, size / 2f, size * 0.6f)
             return BitmapDrawable(context.resources, bitmap)
         }
     }

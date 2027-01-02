@@ -297,7 +297,7 @@ class SettingsActivity : Activity() {
             PLACES -> showMyPlaces()
             LINES -> transit?.search()
             STYLES -> showWorlds()
-            ICONS -> IconSheet.show(this)
+            ICONS -> IconSheet.show(this, changed = ::onLookChanged)
             OFFLINE -> OfflineSheet.show(this)
             else -> return
         }
@@ -641,7 +641,7 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_clock, "Reloj", "Reloj del inicio", ::showClock),
                 action(R.drawable.l_cloud_sun, "Según la hora", "Paletas según la hora") { DayCycleSheet.show(this, ::showWorld) },
                 action(R.drawable.l_palette, "Estilo", "Personalizar el estilo") { StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show() },
-                action(R.drawable.l_grid, "Íconos", "Íconos de las apps") { IconSheet.show(this) },
+                action(R.drawable.l_grid, "Íconos", "Íconos de las apps") { IconSheet.show(this, changed = ::onLookChanged) },
                 action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
                 action(R.drawable.l_book_open, "Tutorial", "Tutorial") { startActivity(Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
@@ -682,7 +682,7 @@ class SettingsActivity : Activity() {
                 setOnClickListener { dialog.dismiss(); showReport() }
             })
             box.addView(Ui.text(this,
-                "${MapRenderer.ATTRIBUTION}. ${TransitSheet.CREDIT}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0) y Lucide (ISC). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
+                "${MapRenderer.ATTRIBUTION}. ${TransitSheet.CREDIT}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons y Material Symbols (Apache 2.0), Lucide (ISC), Phosphor y Pixelarticons (MIT), y Game-icons.net, de Lorc, Delapouite y otros (CC BY 3.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
         }
     }
@@ -721,7 +721,7 @@ class SettingsActivity : Activity() {
     // --- Copia de seguridad ---
 
     private fun showBackup() = Ui.sheet(this, "Copia de seguridad", 0.6f, dim = true) { dialog, box ->
-        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, entrenamientos, ficha, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
+        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, notas, entrenamientos, ficha, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
         box.addView(Ui.wideButton(this, "Guardar una copia", Ui.PINK, Ui.DARK) {
             dialog.dismiss()
             openFile(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, Backup.fileName()), REQ_EXPORT)

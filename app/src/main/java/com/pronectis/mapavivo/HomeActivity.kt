@@ -330,7 +330,7 @@ open class HomeActivity : Activity(), Home {
         if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) { styleChanged = true; if (started) handler.post(restyle) }
         if (key == Prefs.KEY_TRANSIT_REV) { shops?.transit(); paintTransit() }
         if (key == Prefs.KEY_SIDE_APPS || key == Prefs.KEY_APPS_LAYOUT || key == Prefs.KEY_APPS_SIZE) showSide()
-        if (key == Prefs.KEY_APP_ICONS || key == Prefs.KEY_ICON_STYLE || key?.startsWith(Prefs.KEY_ICON_BACK) == true || key?.startsWith(Prefs.KEY_ICON_INK) == true || key == Prefs.KEY_ICONS_LIST) showIcons()
+        if (key == Prefs.KEY_APP_ICONS || key?.startsWith(Prefs.KEY_ICON_STYLE) == true || key?.startsWith(Prefs.KEY_ICON_BACK) == true || key?.startsWith(Prefs.KEY_ICON_INK) == true || key == Prefs.KEY_ICONS_LIST) showIcons()
     }
 
     // --- Apps ---
@@ -613,21 +613,21 @@ open class HomeActivity : Activity(), Home {
                 setOnClickListener { plan.sheet(this@HomeActivity) { grid.filter(search.text.toString()) } }
             }, LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginStart = dp(8) })
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        minis = LinearLayout(context)
-        // El nombre más largo decide la letra de todas, para que entren en un renglón.
-        val wide = (resources.displayMetrics.widthPixels - dp(32)) / MiniApp.entries.size - dp(6)
+        minis = MiniUi.column(context)
+        // El nombre más largo decide la letra de todas.
+        val wide = (resources.displayMetrics.widthPixels - dp(32)) / 4 - dp(6)
         val ink = Paint().apply { typeface = Typeface.DEFAULT_BOLD; textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics) }
         val letter = 13f * minOf(1f, wide / MiniApp.entries.maxOf { ink.measureText(it.title) })
-        MiniApp.entries.forEach { mini ->
-            minis.addView(MiniUi.column(context).apply {
+        MiniApp.entries.chunked(4).forEachIndexed { i, part -> minis.addView(LinearLayout(context).apply { part.forEach { mini ->
+            addView(MiniUi.column(context).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                addView(MiniUi.square(context, mini.glyph, 56), LinearLayout.LayoutParams(dp(56), dp(56)))
+                addView(MiniUi.square(context, IconPack.now.glyph(context, mini.glyph), 56), LinearLayout.LayoutParams(dp(56), dp(56)))
                 addView(Ui.text(context, mini.title, letter, bold = true).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, dp(6), 0, 0) })
                 contentDescription = mini.title
                 setOnClickListener { startActivity(mini.intent(context)) }
                 setOnLongClickListener { all.firstOrNull { MiniApp.of(it) == mini }?.let(::appMenu); true }
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        }
+        }; repeat(4 - part.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f)) } }, MiniUi.below(context, if (i == 0) 0 else 12)) }
         addView(minis, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(18) })
         addView(ListView(context).apply {
             divider = null
@@ -827,7 +827,7 @@ open class HomeActivity : Activity(), Home {
             TourStep(R.drawable.l_grid, "Tus apps", "Tocá para abrir. Mantené apretada una para moverla, sacarla o cambiarle el ícono.", { Tour.area(root, *Array(side.childCount) { side.getChildAt(it) }) }),
             TourStep(R.drawable.l_bus, "Cámara, subte y colectivos", "El primero acerca e inclina el mapa. El del subte muestra las líneas y el del colectivo busca por dónde pasa una.", { inside(tools) }, drawer(false)),
             TourStep(R.drawable.l_search, "Todas las apps", "Acá están todas, con buscador. Mantené apretada una para ponerla en el inicio.", { inside(drawerButton) }, drawer(false)),
-            TourStep(R.drawable.l_house_cog, "Miniapps y Configuración", "Ficha, Entrenar, Misiones y Reloj son de Mapa Vivo. En Configuración cambiás el estilo y todo lo demás, y el tutorial completo está en sus Ajustes.", { inside(minis) }, drawer(true)),
+            TourStep(R.drawable.l_house_cog, "Miniapps y Configuración", "Ficha, Entrenar, Misiones, Reloj y Notas son de Mapa Vivo. En Configuración cambiás el estilo y todo lo demás, y el tutorial completo está en sus Ajustes.", { inside(minis) }, drawer(true)),
         )
     }
 

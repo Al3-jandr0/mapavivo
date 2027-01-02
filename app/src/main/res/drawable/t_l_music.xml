@@ -1,0 +1,4 @@
+<!-- Phosphor Icons, MIT. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="256" android:viewportHeight="256">
+    <path android:fillColor="#FF000000" android:pathData="M211.7 19.3A6 6 0 0 0 206.5 18.2L78.5 50.2A6 6 0 0 0 74 56V170.1A34 34 0 1 0 86 196V108.7L202 79.7V138.1A34 34 0 1 0 214 164V24A6 6 0 0 0 211.7 19.3ZM52 218A22 22 0 1 1 74 196 22 22 0 0 1 52 218ZM86 96.3V60.7L202 31.7V67.3ZM180 186A22 22 0 1 1 202 164 22 22 0 0 1 180 186Z" />
+</vector>

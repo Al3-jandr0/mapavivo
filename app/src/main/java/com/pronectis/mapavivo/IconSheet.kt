@@ -43,8 +43,35 @@ object IconSheet {
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
     }
 
-    /** [onlyDrawer]: abre con los colores del botón del cajón, aparte de los demás. */
-    fun show(activity: Activity, onlyDrawer: Boolean = false) {
+    /** Los juegos de íconos, con el de la paleta adelante. */
+    private fun packs(activity: Activity, icons: AppIcons, prefs: Prefs, scroll: IntArray, picked: (IconPack?) -> Unit) = HorizontalScrollView(activity).apply {
+        fun dp(value: Int) = Ui.dp(activity, value)
+        val own = IconPack.of(prefs.world)
+        val now = prefs.iconPack
+        isHorizontalScrollBarEnabled = false
+        addView(LinearLayout(context).apply {
+            (listOf(null) + (IconPack.entries - own)).forEach { pack ->
+                val on = pack == now || pack == null && now == own
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(dp(4), dp(8), dp(4), dp(8))
+                    background = Ui.pressable(if (on) Ui.FIELD else Ui.SHEET, dp(14).toFloat())
+                    isSelected = on
+                    contentDescription = "Íconos de ${(pack ?: own).title}" + if (pack == null) ", los de esta paleta" else ""
+                    addView(ImageView(context).apply { setImageDrawable(icons.sample(pack ?: own)) }, LinearLayout.LayoutParams(dp(44), dp(44)))
+                    addView(Ui.text(context, (pack ?: own).title, 11f, if (on) Color.WHITE else Ui.MUTED, bold = on).apply { gravity = Gravity.CENTER; maxLines = 2; setPadding(0, dp(6), 0, 0) })
+                    setOnClickListener { picked(pack) }
+                }, LinearLayout.LayoutParams(dp(72), dp(94)).apply { marginEnd = dp(4) })
+            }
+        })
+        setOnScrollChangeListener { _, x, _, _, _ -> scroll[0] = x }
+        val x = scroll[0]
+        post { scrollTo(x, 0) }
+    }
+
+    /** [onlyDrawer]: abre con los colores del botón del cajón, aparte de los demás. [changed]: cambió el juego de íconos, que también es el del mapa. */
+    fun show(activity: Activity, onlyDrawer: Boolean = false, changed: () -> Unit = {}) {
         val prefs = Prefs(activity)
         val icons = AppIcons(activity)
         fun dp(value: Int) = Ui.dp(activity, value)
@@ -56,6 +83,7 @@ object IconSheet {
             var alone = onlyDrawer
             val inkScroll = IntArray(1)
             val backScroll = IntArray(1)
+            val packScroll = IntArray(1)
             fun preview() {
                 icons.reset()
                 sample.removeAllViews()
@@ -83,12 +111,13 @@ object IconSheet {
                     content.addView(tones(activity, "Color del fondo", own.tone, backScroll) { icons.drawer = own.copy(tone = it); paint() }, below(14))
                     return
                 }
+                content.addView(packs(activity, icons, prefs, packScroll) { prefs.iconPack = it; changed(); paint() }, below(14))
                 // Un fondo elegido a mano le gana al del estilo, así que ninguno queda marcado.
                 content.addView(Ui.chips(activity, IconStyle.entries.map { it.title }, if (prefs.iconBack == null) prefs.iconStyle.ordinal else -1) {
                     icons.paintAll(prefs.iconInk, null)
                     prefs.iconStyle = IconStyle.entries[it]
                     paint()
-                }, below(10))
+                }, below(14))
                 content.addView(tones(activity, "Color del ícono", prefs.iconInk, inkScroll) { icons.paintAll(it, prefs.iconBack); paint() }, below(16))
                 content.addView(tones(activity, "Color del fondo", prefs.iconBack, backScroll) { icons.paintAll(prefs.iconInk, it); paint() }, below(14))
             }
@@ -104,7 +133,7 @@ object IconSheet {
                 isChecked = prefs.iconsInList
                 setOnCheckedChangeListener { _, on -> prefs.iconsInList = on }
             }, below(8))
-            box.addView(Ui.text(activity, "Estos colores son para la paleta ${prefs.world.title}.", 13f, Ui.MUTED))
+            box.addView(Ui.text(activity, "Lo que elijas queda para la paleta ${prefs.world.title}. Cada paleta guarda sus íconos y sus colores.", 13f, Ui.MUTED))
             thread {
                 val apps = Apps(activity)
                 val side = apps.side(apps.load())
