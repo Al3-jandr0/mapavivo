@@ -121,6 +121,9 @@ class WeatherPainter(context: Context) {
         private const val FLASH_AT = 2_500L
         private const val FLASH_MS = 320L
 
+        /** Con las animaciones apagadas en el teléfono, queda solo el color del cielo. */
+        fun moves() = android.animation.ValueAnimator.areAnimatorsEnabled()
+
         /** Qué cielo va en el mapa y cuánto cae; null si no va ninguno. */
         fun sky(context: Context, prefs: Prefs): Pair<Sky, Float>? {
             Weather.preview?.let { return it to when (it) { Sky.LLOVIZNA -> 0.32f; Sky.LLUVIA, Sky.NIEVE -> 0.75f; Sky.TORMENTA -> 1f; else -> 0f } }
@@ -144,7 +147,7 @@ class WeatherView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val (sky, amount) = WeatherPainter.sky(context, prefs) ?: return
-        val still = prefs.motion == Motion.QUIETO
+        val still = !WeatherPainter.moves()
         val ms = if (still) 0 else SystemClock.uptimeMillis() - since
         painter.draw(canvas, look, sky, amount, prefs.weatherForce, ms, !still, width, height)
         if (on && !still && sky != Sky.DESPEJADO && ms < WeatherPainter.SHOW_MS + WeatherPainter.FADE_MS) postInvalidateDelayed(WeatherPainter.FRAME_MS)
