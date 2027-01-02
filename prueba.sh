@@ -9,7 +9,7 @@ for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
         a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 Q
 ); [ -n "$c" ] && break; sleep 1; done; echo "tap $1 -> $c"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
-seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shared_prefs; run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do adb shell pm grant $P android.permission.$p; done; }
+seed(){ adb push -q $1 /data/local/tmp/p.xml; adb shell "run-as $P mkdir -p shared_prefs; run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml; run-as $P mkdir -p no_backup; run-as $P touch no_backup/primeros_pasos"; for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do adb shell pm grant $P android.permission.$p; done; }
 
 python3 -c "
 import struct,zlib
@@ -478,6 +478,22 @@ elif [ "$MODO" = toque ]; then
  adb shell input keyevent HOME; sleep 4; adb shell input tap 256 1342; sleep 2; shot 07-otro; adb shell input tap 560 1300; sleep 2; shot 08-cierra
  abrir 4; tap "Inclinar el mapa"; adb shell input keyevent HOME; sleep 14; shot 09-incl; adb shell input tap 256 1240; sleep 2; shot 10-incl-toque
  adb logcat -d | grep -E "Background activity|BAL_BLOCK|apps.maps.*START|START.*apps.maps|MapaVivo:" | tail -15; adb shell pm list packages | grep apps.maps; adb shell "run-as $P cat shared_prefs/registro_fondo.xml"
+elif [ "$MODO" = arranque ] || [ "$MODO" = arranque2 ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell pm clear $P; for p in ACCESS_BACKGROUND_LOCATION ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm revoke $P android.permission.$p; done; sleep 2; quien antes
+ adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.SettingsActivity >/dev/null; sleep 7; shot 00-primera; frente primera
+ if [ "$MODO" = arranque ]; then
+  tap "Permitir ubicación"; shot 01-permiso; tap "While using the app"; sleep 3; shot 02-inicio; tap "Usarlo como mi inicio"; sleep 3; shot 03-cartel; tap "Mapa Vivo"; tap "Set as default"; sleep 6; quien elegido; frente elegido; shot 04-estilo
+  tap "GTA 6: Noche"; shot 05-noche; tap "Me quedo con este"; shot 06-fondo; tap "Usar como fondo"; sleep 6; shot 07-vista; tap "Set wallpaper"; tap "Home screen and lock screen"; sleep 6; frente fondo; shot 08-siempre; tap "Permitir todo el tiempo"; sleep 3; shot 09-todo; tap "Allow all the time"; adb shell input keyevent BACK; sleep 4; shot 10-listo; frente listo
+  tap "Ver cómo se usa"; sleep 9; for n in 1 2 3 4 5 6 7 8; do shot 1$n-paso; [ $n = 8 ] && tap "Listo" || tap "Siguiente"; done; shot 20-fin; frente fin
+  tap "Todas las apps"; sleep 1; shot 21-cajon; tap "Configuración"; sleep 7; shot 22-config; frente config; tap "Ajustes"; sleep 1; shot 23-ajustes; tap "Tutorial"; sleep 3; shot 24-tutorial; tap "Misiones"; shot 25-misiones; tap "Abrir Misiones"; sleep 3; frente misiones; adb shell input keyevent BACK; sleep 2; frente vuelta; tap "Subte y colectivos"; tap "Buscar una línea"; sleep 6; shot 26-linea; frente linea; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 3; frente atras; shot 27-atras
+  tap "Recorrido por el inicio"; sleep 4; shot 28-otra; tap "Siguiente"; adb shell input keyevent HOME; sleep 2; shot 29-corte; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.SettingsActivity >/dev/null; sleep 5; frente reabrir
+ else
+  tap "Permitir ubicación"; tap "Don’t allow"; sleep 1; shot 01-no; tap "Permitir ubicación"; tap "Don’t allow"; sleep 1; shot 02-bloqueado; tap "Abrir los permisos"; sleep 3; frente permisos; adb shell input keyevent BACK; sleep 2; tap "Ahora no"; shot 03-inicio
+  tap "Usarlo como mi inicio"; sleep 3; tap "Cancel"; sleep 2; shot 04-cancelado; tap "Abrir los ajustes de inicio"; sleep 4; shot 05-sistema; adb shell input keyevent BACK; sleep 2; tap "Ahora no"; tap "Me quedo con este"; tap "Ahora no"; sleep 1; shot 06-listo; quien nada
+  tap "Ver cómo se usa"; sleep 9; frente vista; for n in 1 2 3 4 5 6 7 8; do shot 1$n-paso; [ $n = 5 ] && { adb shell input keyevent POWER; sleep 2; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 4; }; [ $n = 8 ] && tap "Listo" || tap "Siguiente"; done; adb shell input keyevent BACK; sleep 3; frente atras; shot 20-atras; quien nada2
+  adb shell input keyevent HOME; sleep 3; frente home; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.SettingsActivity >/dev/null; sleep 6; frente segunda; shot 21-segunda
+  tap "Ajustes"; tap "Primeros pasos"; sleep 2; shot 22-otra; tap "Ahora no"; tap "Usarlo como mi inicio"; sleep 3; tap "Mapa Vivo"; tap "Set as default"; sleep 6; quien elegido; frente elegido; adb shell input keyevent BACK; sleep 2; adb shell input keyevent HOME; sleep 4; frente final; shot 23-final
+ fi
 elif [ "$MODO" = transporte ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell am force-stop $P; [ "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 33 ] && PAL=leonida_noche; mundo ${PAL:-leonida_misiones}; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 2; adb shell input keyevent HOME; sleep 14; shot 00-inicio
  tap "Recorridos del subte"; sleep 3; shot 01-subte; tap "Líneas de colectivo"; sleep 2; shot 02-buscador; tap "Buscar línea o lugar"; adb shell input keyevent 13; sleep 1; adb shell input keyevent 7; sleep 2; shot 03-busca; tap "Línea 60"; sleep 5; shot 04-entera; tap "^Directo"; sleep 4; shot 05-ramal; tap "Ir a la parada más cercana"; sleep 5; shot 06-parada; adb shell input keyevent BACK; sleep 2; shot 07-mapa

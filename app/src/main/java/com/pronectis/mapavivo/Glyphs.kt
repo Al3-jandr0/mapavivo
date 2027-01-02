@@ -11,6 +11,22 @@ import android.widget.TextView
 object Glyphs {
     /** Se busca el nombre entero; los que terminan en * valen para lo que empieza así. */
     private val map: Map<String, Int> = listOf(
+        // Primeros pasos y tutorial
+        R.drawable.l_play to "ver cómo se usa",
+        R.drawable.l_map to "ir al mapa",
+        R.drawable.l_navigation to "permitir ubicación|permitir todo el tiempo",
+        R.drawable.l_settings to "abrir los permisos|abrir los ajustes de inicio",
+        R.drawable.l_rotate_ccw to "probar de nuevo",
+        R.drawable.l_clock to "ahora no|abrir reloj",
+        R.drawable.l_check to "me quedo con este",
+        R.drawable.l_img to "usar como fondo",
+        R.drawable.l_list_checks to "primeros pasos",
+        R.drawable.l_pin to "ver mis lugares",
+        R.drawable.l_flag to "abrir misiones",
+        R.drawable.l_run to "abrir entrenar",
+        R.drawable.l_user to "abrir ficha",
+        R.drawable.l_palette to "elegir un estilo|cambiar los íconos",
+        R.drawable.l_download to "descargar mi zona",
         // Acciones
         R.drawable.l_play to "empezar|empezar la historia|para empezar|seguir*|verlo sin cambiar nada|probar con el mapa",
         R.drawable.l_pause to "pausar|en pausa",

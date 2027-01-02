@@ -21,7 +21,7 @@ enum class AppGroup(val title: String, val glyph: Int, private vararg val kinds:
     VIAJES("Mapas y viajes", R.drawable.l_map, AppKind.MAPAS, AppKind.VIAJES, AppKind.AUTO, AppKind.COLECTIVO, AppKind.CLIMA),
     SALUD("Salud y deporte", R.drawable.l_heart_pulse, AppKind.ENTRENAR, AppKind.SALUD),
     TRABAJO("Trabajo y estudio", R.drawable.l_briefcase, AppKind.CALENDARIO, AppKind.NOTAS, AppKind.NUBE, AppKind.TRABAJO, AppKind.ESTUDIO, AppKind.LIBROS, AppKind.TRADUCTOR, AppKind.ASISTENTE),
-    HERRAMIENTAS("Herramientas", R.drawable.l_wrench, AppKind.WEB, AppKind.AJUSTES, AppKind.RELOJ, AppKind.CALCULADORA, AppKind.ARCHIVOS, AppKind.TIENDA, AppKind.SEGURIDAD, AppKind.GRABADORA,
+    HERRAMIENTAS("Herramientas", R.drawable.l_wrench, AppKind.WEB, AppKind.AJUSTES, AppKind.CONFIG, AppKind.RELOJ, AppKind.CALCULADORA, AppKind.ARCHIVOS, AppKind.TIENDA, AppKind.SEGURIDAD, AppKind.GRABADORA,
         AppKind.BUSCAR, AppKind.LINTERNA, AppKind.DESCARGAS, AppKind.WIDGETS, AppKind.CHIP, AppKind.HERRAMIENTAS, AppKind.MAPA_VIVO),
     OTRAS("Otras", R.drawable.l_box),
     ;
