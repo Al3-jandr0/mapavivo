@@ -190,6 +190,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
             ok = HabitStore.put(activity, Habit(id, text, rule, start, priority, stat, placeId, spot?.first, spot?.second, routine?.done.orEmpty(), routine?.skipped.orEmpty()))
             if (ok && old != null && old.routine == null) MissionStore.remove(activity, old.id)
         }
+        if (ok && old == null && routine == null) Sfx.play(Cue.NEW)
         if (ok) saved(id.takeIf { pick }) else Toast.makeText(activity, "Llegaste al máximo de misiones.", Toast.LENGTH_LONG).show()
         return ok
     }

@@ -76,12 +76,29 @@ class Prefs(context: Context) {
 
     /** Niebla de guerra: tapa lo que todavía no se caminó, y cuánto lo tapa. */
     var fog: Boolean
-        get() = sp.getBoolean(KEY_FOG, true)
+        get() = sp.getBoolean(KEY_FOG, false)
         set(v) = sp.edit().putBoolean(KEY_FOG, v).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
 
     var fogDensity: Float
         get() = sp.getFloat(KEY_FOG_DENSITY, 0.78f).coerceIn(MIN_FOG, MAX_FOG)
         set(v) = sp.edit().putFloat(KEY_FOG_DENSITY, v).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
+
+    /** Sonidos de la app: si van, si también los hay al tocar botones, a qué volumen y de qué juego (null: el de la paleta). */
+    var sounds: Boolean
+        get() = sp.getBoolean(KEY_SOUNDS, true)
+        set(v) = sp.edit().putBoolean(KEY_SOUNDS, v).apply()
+
+    var soundTaps: Boolean
+        get() = sp.getBoolean(KEY_SOUND_TAPS, true)
+        set(v) = sp.edit().putBoolean(KEY_SOUND_TAPS, v).apply()
+
+    var soundVolume: Float
+        get() = sp.getFloat(KEY_SOUND_VOLUME, 0.6f).coerceIn(0.05f, 1f)
+        set(v) = sp.edit().putFloat(KEY_SOUND_VOLUME, v).apply()
+
+    var soundSet: SoundSet?
+        get() = sp.getString(KEY_SOUND_SET, null)?.let { name -> SoundSet.entries.firstOrNull { it.name == name } }
+        set(v) = sp.edit().putString(KEY_SOUND_SET, v?.name).apply()
 
     /** Rubros que no se dibujan en el fondo. */
     fun hiddenOnWallpaper(): Set<String> = if (wallBusStops) emptySet() else setOf("bus_stop")
@@ -209,6 +226,10 @@ class Prefs(context: Context) {
 
     companion object {
         const val KEY_FOG = "niebla"
+        const val KEY_SOUNDS = "sonidos"
+        const val KEY_SOUND_TAPS = "sonidos_toques"
+        const val KEY_SOUND_VOLUME = "sonidos_volumen"
+        const val KEY_SOUND_SET = "sonidos_juego"
         const val KEY_FOG_DENSITY = "niebla_densidad"
         const val MIN_FOG = 0.3f
         const val MAX_FOG = 0.97f

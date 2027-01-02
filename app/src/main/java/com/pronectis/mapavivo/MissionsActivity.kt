@@ -64,6 +64,7 @@ class MissionsActivity : Activity() {
         missions = MissionStore.all(this)
         routines = HabitStore.all(this)
         places = PlaceStore.all(this)
+        Sfx.stars(this)
         paint()
     }
 

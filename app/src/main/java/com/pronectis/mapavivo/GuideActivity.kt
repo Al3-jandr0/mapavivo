@@ -43,13 +43,18 @@ class GuideActivity : Activity() {
             R.drawable.l_search to "El del colectivo busca una línea y te lleva a la parada más cercana.",
         ), "Buscar una línea") { panel(it, SettingsActivity.LINES) },
         Part(R.drawable.l_cloud, "Niebla de guerra", listOf(
-            R.drawable.l_footprints to "El mapa arranca tapado y se destapa donde vas a pie o en bici, con el mapa a la vista o una salida en marcha.",
+            R.drawable.l_footprints to "Viene apagada. Al prenderla, el mapa se tapa y se destapa donde vas a pie o en bici, con el mapa a la vista o una salida en marcha.",
+            R.drawable.l_pencil to "Pintá con el dedo lo que ya conocés, para no arrancar de cero.",
             R.drawable.l_star to "Cada zona nueva suma respeto. Con Casa anotada, ves cuánto conocés de tu barrio.",
         ), "Ver lo que conozco") { panel(it, SettingsActivity.FOG) },
         Part(R.drawable.l_palette, "Estilos", listOf(
             R.drawable.l_cloud_sun to "Con Cambiar según la hora, el mapa pasa solo de día a atardecer y noche.",
             R.drawable.l_sliders to "Personalizar cambia cada color y elige qué se ve: calles, edificios, nombres.",
         ), "Elegir un estilo") { panel(it, SettingsActivity.STYLES) },
+        Part(R.drawable.l_volume_2, "Sonidos", listOf(
+            R.drawable.l_gamepad_2 to "Cada paleta suena como su juego. También podés dejar fijo el que más te guste.",
+            R.drawable.l_sliders to "Ahí cambiás el volumen y elegís si suenan los botones. Con el teléfono en silencio no suena nada.",
+        ), "Escuchar los sonidos") { panel(it, SettingsActivity.SOUNDS) },
         Part(R.drawable.l_grid, "Apps e íconos", listOf(
             R.drawable.l_palette to "Cada paleta trae sus propios íconos. Podés ponerle los de otro juego y cambiarles el color.",
             R.drawable.l_plus to "En la lista de apps, mantené apretada una para ponerla en el inicio.",

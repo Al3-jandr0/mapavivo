@@ -126,6 +126,7 @@ class PlayerActivity : Activity() {
 
         val open = MissionStore.open(this)
         val stars = Stars.of(open, player.rests(), today)
+        Sfx.stars(this, stars)
         if (player.resting) {
             box.addView(MiniUi.item(this, R.drawable.l_home, "Estás en el Refugio", "Las estrellas y las estadísticas no se mueven. Tocá para salir.") { player.resting = false; paint() }, MiniUi.below(this, 16))
         } else if (stars > 0) {
@@ -156,7 +157,8 @@ class PlayerActivity : Activity() {
         player.levels(today, gains).forEach { (stat, level) -> box.addView(card(stat, level, today), MiniUi.below(this, 10)) }
 
         box.addView(MiniUi.label(this, "Exploración"), MiniUi.below(this, 28))
-        box.addView(FogSheet.card(this, CARD) { FogSheet.show(this, null, ::paint) }, MiniUi.below(this, 10))
+        box.addView(if (Prefs(this).fog) FogSheet.card(this, CARD) { FogSheet.show(this, null, ::paint) }
+            else MiniUi.item(this, R.drawable.l_cloud, "Niebla de guerra", "Tapá el mapa y destapalo caminando") { FogSheet.show(this, null, ::paint) }, MiniUi.below(this, 10))
 
         Body.paint(this, box, ::paint)
         paintNumbers(gains)

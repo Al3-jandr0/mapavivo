@@ -53,9 +53,18 @@ object Ui {
     fun rounded(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radius }
 
     /** Fondo redondeado que responde al toque. */
-    fun pressable(color: Int, radius: Float) = RippleDrawable(
+    fun pressable(color: Int, radius: Float): RippleDrawable = object : RippleDrawable(
         ColorStateList.valueOf(Color.argb(60, 128, 128, 128)), rounded(color, radius), null,
-    )
+    ) {
+        // Todo lo que se toca pasa por acá: es el único lugar donde poner el sonido de los botones.
+        private var down = false
+        override fun onStateChange(states: IntArray): Boolean {
+            val now = android.R.attr.state_pressed in states
+            if (now && !down) Sfx.play(Cue.TAP)
+            down = now
+            return super.onStateChange(states)
+        }
+    }
 
     fun roundButton(context: Context, icon: Int, label: String, action: () -> Unit) = ImageButton(context).apply {
         setImageResource(icon)
@@ -261,6 +270,7 @@ object Ui {
         }
         activity.currentFocus?.let { activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
         dialog.show()
+        Sfx.play(Cue.OPEN)
         return dialog
     }
 }
