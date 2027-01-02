@@ -125,7 +125,7 @@ No sirve para publicar en Play Store.
 | `IconSheet.kt` | Panel con el estilo y los colores de todos los íconos y del botón del cajón de apps |
 | `ShopSheet.kt` | Ficha de un negocio en un mapa interactivo |
 | `PinPainter.kt` | Dibuja los blips y el aviso del lugar más cercano |
-| `Worlds.kt` | Los 32 mundos, con sus colores |
+| `Worlds.kt` | Los 33 mundos, con sus colores |
 | `assets/styles`, `assets/glyphs` | Estilos de mapa y fuentes copiados de Waypoint |
 
 ## Ideas para seguir

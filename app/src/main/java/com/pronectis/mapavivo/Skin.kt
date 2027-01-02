@@ -234,7 +234,7 @@ object Skin {
     private val SECOND: Map<World, Int> by lazy {
         mapOf(
             World.VICE_SUNSET to 0xFFD483, World.VICE_NEON to 0xFF4FAE, World.LEONIDA to 0xFFC987, World.LOS_SANTOS to 0xF2C14E,
-            World.OLD_WEST to 0xD9694A, World.NIGHT_CITY to 0xFF5A5F, World.PIXEL to 0xF0C05A, World.GREEN_TERMINAL to 0xE2F58A,
+            World.OLD_WEST to 0xD9694A, World.NIGHT_CITY to 0xFF5A5F, World.PIXEL to 0xF0C05A, World.GREEN_TERMINAL to 0xE2F58A, World.MOJAVE to 0xF07A4A,
             World.SAN_ANDREAS to 0x8FC46A, World.HEAT to 0x7FB2FF, World.RIVIA to 0xD98A5B, World.VICE_COAST to 0x7FE0B0,
             World.LIBERTY to 0x9FC3D6, World.CTOS to 0xFFD166, World.HYRULE to 0xE6C65C, World.SKYRIM to 0xE0B870,
             World.LANDS_BETWEEN to 0xE0895A, World.HORIZON to 0xFFC75F, World.ASSASSIN to 0xE5705F, World.FAR_CRY to 0xF08A4B,

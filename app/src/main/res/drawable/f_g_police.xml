@@ -1,0 +1,4 @@
+<!-- Material Design Icons, Apache 2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FF000000" android:pathData="M22 4L20 2C18.85 2.64 17.4 3 16 3S13.14 2.63 12 2C10.86 2.63 9.4 3 8 3S5.15 2.64 4 2L2 4S4 6 4 8 2 14 2 16C2 20 12 22 12 22S22 20 22 16C22 14 20 10 20 8S22 4 22 4M15.05 16.45L11.97 14.59 8.9 16.45 9.72 12.95 7 10.61 10.58 10.3 11.97 7 13.37 10.29 16.95 10.6 14.23 12.94Z" />
+</vector>

@@ -13,7 +13,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Con qué dibujos se arma un juego de íconos. [prefix] es cómo empiezan sus archivos; los de base no llevan. */
-enum class GlyphSet(val prefix: String) {
+enum class GlyphSet(val prefix: String, val spare: String? = null) {
     /** Línea de Lucide para las apps y siluetas de Material para el mapa: los de siempre. */
     BASE(""),
     /** Phosphor: lleno, fino y en dos tonos. */
@@ -24,13 +24,15 @@ enum class GlyphSet(val prefix: String) {
     RUNE("r_"),
     /** Material Symbols de esquinas rectas. */
     SHARP("k_"),
+    /** Siluetas macizas de cartel: Material Design Icons, Temaki y Maki. El del desierto tiene algunas propias y el resto las toma de ahí. */
+    WASTE("f_"), DESERT("v_", "f_"),
 }
 
 /** La forma de la placa. */
-enum class Plate { CIRCLE, ROUND, SQUARE, HEX, OCTAGON, DIAMOND, SHIELD, BANNER, CHAMFER, TILT, POSTER, PIXELS, BRUSH, INK }
+enum class Plate { CIRCLE, ROUND, SQUARE, HEX, OCTAGON, DIAMOND, SHIELD, BANNER, CHAMFER, TILT, POSTER, BRUSH, INK }
 
 /** El terminado de la placa. */
-enum class Finish { FLAT, RING, DOUBLE, GLOW, BEVEL, SCAN, SHADE }
+enum class Finish { FLAT, RING, DOUBLE, GLOW, BEVEL, SHADE }
 
 /** Un juego de íconos por cada juego que inspira una paleta: dibujos, forma y terminado. Los colores los pone la paleta. */
 enum class IconPack(val title: String, val set: GlyphSet, val plate: Plate, val finish: Finish) {
@@ -39,7 +41,8 @@ enum class IconPack(val title: String, val set: GlyphSet, val plate: Plate, val 
     RED_DEAD("Red Dead", GlyphSet.RUNE, Plate.POSTER, Finish.DOUBLE),
     CYBERPUNK("Cyberpunk", GlyphSet.SHARP, Plate.CHAMFER, Finish.GLOW),
     MINECRAFT("Minecraft", GlyphSet.PIXEL, Plate.SQUARE, Finish.BEVEL),
-    FALLOUT("Fallout", GlyphSet.PIXEL, Plate.PIXELS, Finish.SCAN),
+    FALLOUT("Fallout", GlyphSet.WASTE, Plate.SQUARE, Finish.RING),
+    NEW_VEGAS("New Vegas", GlyphSet.DESERT, Plate.POSTER, Finish.RING),
     SAN_ANDREAS("San Andreas", GlyphSet.SOLID, Plate.SQUARE, Finish.DOUBLE),
     NFS("NFS Heat", GlyphSet.SHARP, Plate.TILT, Finish.GLOW),
     WITCHER("The Witcher", GlyphSet.RUNE, Plate.DIAMOND, Finish.DOUBLE),
@@ -65,19 +68,23 @@ enum class IconPack(val title: String, val set: GlyphSet, val plate: Plate, val 
     ;
 
     /** Placa oscura con el dibujo encendido, en vez de placa lisa. */
-    val lit get() = finish == Finish.RING || finish == Finish.GLOW || finish == Finish.SCAN
+    val lit get() = finish == Finish.RING || finish == Finish.GLOW
+
+    /** Una sola tinta: los negocios del mapa van encendidos sobre oscuro, como en la pantalla de una terminal. */
+    val mono get() = this == FALLOUT || this == NEW_VEGAS
 
     /** Cuánto de la placa ocupa el dibujo: en las formas con punta entra menos. */
     val fill get() = when (plate) {
         Plate.DIAMOND -> 0.46f
         Plate.SHIELD, Plate.BANNER, Plate.HEX, Plate.TILT -> 0.52f
-        else -> if (set == GlyphSet.BASE) 0.56f else 0.58f
+        else -> if (mono) 0.68f else if (set == GlyphSet.BASE) 0.56f else 0.58f
     }
 
     /** El dibujo que en este juego corresponde a [base]; si no tiene uno propio, el mismo. */
     @SuppressLint("DiscouragedApi") // Los nombres se arman con el prefijo del juego.
     fun glyph(context: Context, base: Int): Int = if (set == GlyphSet.BASE) base else found.getOrPut(set.prefix to base) {
-        context.resources.getIdentifier(set.prefix + context.resources.getResourceEntryName(base), "drawable", context.packageName).takeIf { it != 0 } ?: base
+        val name = context.resources.getResourceEntryName(base)
+        listOfNotNull(set.prefix, set.spare).firstNotNullOfOrNull { prefix -> context.resources.getIdentifier(prefix + name, "drawable", context.packageName).takeIf { it != 0 } } ?: base
     }
 
     /** La placa sola de un ícono de app, de [size] de lado. Devuelve cuánto tiene que medir el dibujo. */
@@ -99,7 +106,6 @@ enum class IconPack(val title: String, val set: GlyphSet, val plate: Plate, val 
         canvas.clipPath(path)
         when (finish) {
             Finish.SHADE -> { paint.color = Color.argb(46, 0, 0, 0); canvas.drawRect(0f, size / 2f, size, size, paint) }
-            Finish.SCAN -> { paint.color = Color.argb(70, 0, 0, 0); var y = 0f; val step = size / 16f; while (y < size) { canvas.drawRect(0f, y, size, y + step / 2f, paint); y += step } }
             Finish.BEVEL -> {
                 val w = size / 12f
                 paint.color = Color.argb(90, 255, 255, 255)
@@ -110,7 +116,7 @@ enum class IconPack(val title: String, val set: GlyphSet, val plate: Plate, val 
             else -> Unit
         }
         canvas.restore()
-        val line = when (finish) { Finish.RING -> 0.05f; Finish.GLOW, Finish.SCAN -> 0.04f; Finish.DOUBLE -> 0.025f; else -> 0f }
+        val line = when (finish) { Finish.RING -> 0.05f; Finish.GLOW -> 0.04f; Finish.DOUBLE -> 0.025f; else -> 0f }
         if (line > 0f) {
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = size * line
@@ -135,6 +141,7 @@ enum class IconPack(val title: String, val set: GlyphSet, val plate: Plate, val 
             World.NIGHT_CITY -> CYBERPUNK
             World.PIXEL -> MINECRAFT
             World.GREEN_TERMINAL -> FALLOUT
+            World.MOJAVE -> NEW_VEGAS
             World.SAN_ANDREAS -> SAN_ANDREAS
             World.HEAT -> NFS
             World.RIVIA -> WITCHER
@@ -192,7 +199,6 @@ enum class IconPack(val title: String, val set: GlyphSet, val plate: Plate, val 
                 Plate.CHAMFER -> points(0.04f, 0.04f, 0.74f, 0.04f, 0.96f, 0.26f, 0.96f, 0.96f, 0.26f, 0.96f, 0.04f, 0.74f)
                 Plate.TILT -> points(0.2f, 0.1f, 1f, 0.1f, 0.8f, 0.9f, 0f, 0.9f)
                 Plate.POSTER -> points(0.16f, 0.02f, 0.84f, 0.02f, 0.84f, 0.1f, 0.96f, 0.1f, 0.96f, 0.9f, 0.84f, 0.9f, 0.84f, 0.98f, 0.16f, 0.98f, 0.16f, 0.9f, 0.04f, 0.9f, 0.04f, 0.1f, 0.16f, 0.1f)
-                Plate.PIXELS -> points(0.15f, 0f, 0.85f, 0f, 0.85f, 0.08f, 0.92f, 0.08f, 0.92f, 0.15f, 1f, 0.15f, 1f, 0.85f, 0.92f, 0.85f, 0.92f, 0.92f, 0.85f, 0.92f, 0.85f, 1f, 0.15f, 1f, 0.15f, 0.92f, 0.08f, 0.92f, 0.08f, 0.85f, 0f, 0.85f, 0f, 0.15f, 0.08f, 0.15f, 0.08f, 0.08f, 0.15f, 0.08f)
                 // Un brochazo: los costados deshilachados.
                 Plate.BRUSH -> points(0.06f, 0.14f, 0.3f, 0.1f, 0.6f, 0.06f, 0.97f, 0.03f, 0.9f, 0.13f, 1f, 0.2f, 0.93f, 0.31f, 0.99f, 0.42f, 0.92f, 0.5f, 0.98f, 0.63f, 0.91f, 0.7f, 0.96f, 0.84f, 0.7f, 0.9f, 0.4f, 0.93f, 0.03f, 0.98f, 0.1f, 0.87f, 0f, 0.8f, 0.07f, 0.69f, 0.01f, 0.58f, 0.08f, 0.49f, 0.02f, 0.36f, 0.09f, 0.27f)
                 Plate.INK -> round(1f, 0.96f, 1.05f, 0.98f, 1.03f, 0.93f, 1.02f, 1f, 0.94f, 1.05f, 0.97f, 1.04f, 0.95f, 1.01f)

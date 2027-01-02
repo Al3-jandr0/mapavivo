@@ -1,7 +1,7 @@
 package com.pronectis.mapavivo
 
 /**
- * Mundos: cinco paletas propias inspiradas en la estética de GTA VI y los 27 de Waypoint (MIT).
+ * Mundos: cinco paletas propias inspiradas en la estética de GTA VI, los 27 de Waypoint (MIT) y [MOJAVE], hecha sobre uno de ellos.
  * El título es el juego en que se inspira cada una. Antes de publicar hay que revisarlos: son marcas de otros.
  * `file` apunta a assets/styles/<file>.json. El resto son los colores originales del estilo:
  * los usan la miniatura y el editor ([Look]).
@@ -21,6 +21,7 @@ enum class World(
     NIGHT_CITY("Cyberpunk 2077", "night_city", 0xFF6DE9DD.toInt(), 0xFF0C1019.toInt(), 0xFF070E19.toInt(), 0xFF286B78.toInt(), 0xFF286B78.toInt(), 0xFF152E32.toInt(), 0xFF286B78.toInt(), 0xFF8B2029.toInt(), 0xFF8FD6DD.toInt()),
     PIXEL("Minecraft", "pixel", 0xFFB8E088.toInt(), 0xFF566943.toInt(), 0xFF3D718B.toInt(), 0xFFC7C4A5.toInt(), 0xFFC7C4A5.toInt(), 0xFF3F6743.toInt(), 0xFFC7C4A5.toInt(), 0xFF777D6C.toInt(), 0xFFFAF4DA.toInt()),
     GREEN_TERMINAL("Fallout", "green_terminal", 0xFF9AF477.toInt(), 0xFF071109.toInt(), 0xFF030904.toInt(), 0xFF427D35.toInt(), 0xFF427D35.toInt(), 0xFF0F2211.toInt(), 0xFF427D35.toInt(), 0xFF102815.toInt(), 0xFF9AF477.toInt()),
+    MOJAVE("Fallout: New Vegas", "mojave", 0xFFFFC04D.toInt(), 0xFF130B03.toInt(), 0xFF070401.toInt(), 0xFF8A5A1C.toInt(), 0xFF8A5A1C.toInt(), 0xFF241907.toInt(), 0xFF8A5A1C.toInt(), 0xFF33200A.toInt(), 0xFFFFC04D.toInt()),
     SAN_ANDREAS("GTA San Andreas", "san_andreas", 0xFFF2C877.toInt(), 0xFFC2C5AD.toInt(), 0xFF789DBA.toInt(), 0xFFF4F0D8.toInt(), 0xFFF4F0D8.toInt(), 0xFF7E9C64.toInt(), 0xFFF4F0D8.toInt(), 0xFFA4A48E.toInt(), 0xFF252D27.toInt()),
     HEAT("Need for Speed Heat", "heat", 0xFFFFA9E8.toInt(), 0xFF555946.toInt(), 0xFF234B83.toInt(), 0xFFD2D2B6.toInt(), 0xFFD2D2B6.toInt(), 0xFF3A4932.toInt(), 0xFFD2D2B6.toInt(), 0xFF6A6A5A.toInt(), 0xFFE7CCEB.toInt()),
     RIVIA("The Witcher 3", "rivia", 0xFFD6D59A.toInt(), 0xFFB6AF8D.toInt(), 0xFF607D7C.toInt(), 0xFFE4D6AE.toInt(), 0xFFE4D6AE.toInt(), 0xFF727F54.toInt(), 0xFFE4D6AE.toInt(), 0xFF93886B.toInt(), 0xFF33372C.toInt()),
