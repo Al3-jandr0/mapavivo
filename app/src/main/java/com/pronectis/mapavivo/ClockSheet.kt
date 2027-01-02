@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 /** Elegir y acomodar el reloj. Lo usan los ajustes (para el fondo) y la pantalla de inicio; es el mismo en los dos. */
 object ClockSheet {
     /** [switch]: si se puede apagar; en la pantalla de inicio siempre está. [changed] corre con cada cambio, para verlo en vivo. */
-    fun show(activity: Activity, switch: Boolean, changed: () -> Unit): Dialog = Ui.sheet(activity, "Reloj del inicio", if (switch) 0.68f else 0.5f, dim = false) { _, box ->
+    fun show(activity: Activity, switch: Boolean, changed: () -> Unit): Dialog = Ui.sheet(activity, "Reloj del inicio", if (switch) 0.68f else 0.5f, dim = false) { dialog, box ->
         val prefs = Prefs(activity)
         fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(activity).skin().apply {
             text = label
@@ -58,7 +58,7 @@ object ClockSheet {
         var part = ClockPart.HORA
         fun paint() {
             color.removeAllViews()
-            color.addView(swatches(activity, prefs, part, scroll) { value -> prefs.setClockColor(part, value); changed(); paint() }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            color.addView(swatches(activity, dialog, prefs, part, scroll) { value -> prefs.setClockColor(part, value); changed(); paint() }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         }
         paint()
         box.addView(Ui.iconText(activity, "Colores (paleta ${prefs.world.title})", 14f, Ui.MUTED), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 14); bottomMargin = Ui.dp(activity, 8) })
@@ -74,7 +74,7 @@ object ClockSheet {
     }
 
     /** Automático, ninguno (solo el fondo), los de la paleta y uno propio. Lo elegido se guarda como en [Prefs.clockColor]. */
-    private fun swatches(activity: Activity, prefs: Prefs, part: ClockPart, scroll: IntArray, picked: (String?) -> Unit) = HorizontalScrollView(activity).apply {
+    private fun swatches(activity: Activity, parent: Dialog, prefs: Prefs, part: ClockPart, scroll: IntArray, picked: (String?) -> Unit) = HorizontalScrollView(activity).apply {
         fun dp(value: Int) = Ui.dp(activity, value)
         val now = prefs.clockColor(part)
         val name = "${part.title}:"
@@ -96,7 +96,11 @@ object ClockSheet {
             setPadding(dp(8), dp(8), dp(8), dp(8))
             contentDescription = "$name elegir otro color"
             background = ring(Ui.rounded(own ?: Ui.FIELD, dp(18).toFloat()), own != null)
-            setOnClickListener { ColorPicker.show(activity, "Color: ${part.title.lowercase()}", part.color(prefs) ?: Ui.PINK) { picked(ClockPart.write(it)) } }
+            setOnClickListener {
+                // Este panel se esconde mientras se elige, así no asoma por detrás.
+                parent.hide()
+                ColorPicker.show(activity, "Color: ${part.title.lowercase()}", part.color(prefs) ?: Ui.PINK) { picked(ClockPart.write(it)) }.setOnDismissListener { if (!activity.isDestroyed) parent.show() }
+            }
         }, LinearLayout.LayoutParams(dp(52), dp(36)).apply { marginEnd = dp(10) })
         IconTone.entries.forEach { tone ->
             row.addView(View(context).apply {

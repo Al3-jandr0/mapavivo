@@ -26,7 +26,7 @@ object ColorPicker {
         fun track(colors: IntArray) = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors).apply { cornerRadius = dp(17).toFloat() }
         val hsv = FloatArray(3)
         Color.colorToHSV(start, hsv)
-        return Ui.sheet(activity, title, 0.42f, dim = false) { dialog, box ->
+        return Ui.sheet(activity, title, 0.56f, dim = false) { dialog, box ->
             val sample = Ui.text(activity, "", 14f, bold = true).apply { gravity = Gravity.CENTER }
             val bars = mutableListOf<SeekBar>()
             fun paint() {
