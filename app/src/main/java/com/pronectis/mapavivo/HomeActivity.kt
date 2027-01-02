@@ -144,6 +144,7 @@ open class HomeActivity : Activity(), Home {
         root.setBackgroundColor(look().color(Tint.GROUND))
         mapView?.let { root.addView(it, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH)) }
         weather = WeatherView(this)
+        mapView?.let(weather::after)
         root.addView(weather, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         root.addView(overlay, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         hud = Hud(this)

@@ -101,6 +101,7 @@ class SettingsActivity : Activity() {
         root.setBackgroundColor(look().color(Tint.GROUND))
         root.addView(mapView, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         weather = WeatherView(this)
+        weather.after(mapView)
         root.addView(weather, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         root.addView(overlay, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         crosshair = CrosshairView(this).apply { visibility = View.GONE }

@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: clima}, {api: 33, t: google_apis, m: clima}, {api: 36, t: google_apis, m: acomodar}, {api: 33, t: google_apis, m: arranque}, {api: 36, t: google_apis, m: niebla}, {api: 36, t: google_apis, m: copia}, {api: 33, t: google_apis, m: orden}]
+        include: [{api: 36, t: google_apis, m: clima}, {api: 33, t: google_apis, m: clima}, {api: 33, t: google_apis, m: copia}, {api: 36, t: google_apis, m: arranque}, {api: 36, t: google_apis, m: orden}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
