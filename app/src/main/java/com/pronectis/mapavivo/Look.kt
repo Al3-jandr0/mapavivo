@@ -55,6 +55,8 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
         val source = style.getJSONArray("layers")
         val layers = JSONArray()
         var extruded = false
+        val route = Skin.now.button
+        Transit.sources(context, style.getJSONObject("sources"))
         var font: JSONArray? = null
         for (i in 0 until source.length()) {
             val layer = source.getJSONObject(i)
@@ -62,6 +64,7 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
             if (!extruded && layer.getString("type") == "symbol" && !layer.getString("id").startsWith("road_")) {
                 extruded = true
                 if (shows(Part.BUILDINGS) && shows(Part.BUILDINGS_3D)) layers.put(extrusion())
+                Transit.lines(route).forEach(layers::put)
             }
             if (layer.getString("type") == "fill-extrusion") continue
             restyle(layer)
@@ -73,6 +76,7 @@ class Look private constructor(val world: World, private val tweaks: JSONObject)
             val halo = if (android.graphics.Color.luminance(color(Tint.TEXT)) > 0.4f) "#14151a" else "#ffffff"
             layers.put(ShopGroup.layer(groups, font ?: JSONArray().put("Noto Sans Regular"), css(color(Tint.TEXT)), halo, Prefs(context).shopNames, hidden, near))
         }
+        Transit.labels(font ?: JSONArray().put("Noto Sans Regular"), route).forEach(layers::put)
         return style.put("layers", layers).toString()
     }
 

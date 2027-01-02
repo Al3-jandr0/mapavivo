@@ -97,7 +97,7 @@ enum class ShopGroup(val title: String, val color: Int, val nightColor: Int, var
     TRANSPORTE("Transporte", 0xFFFFFFFF.toInt(), 0xFF7C93AD.toInt(),
         ShopKind(R.drawable.g_bus, "bus_station bus_stop"),
         ShopKind(R.drawable.g_taxi, "taxi"),
-        ShopKind(R.drawable.g_train, "station halt"),
+        ShopKind(R.drawable.g_train, "station halt subway"),
         ShopKind(R.drawable.g_ferry, "ferry_terminal"),
     ),
     HOTELES("Hoteles y campings", 0xFFA9E6EA.toInt(), 0xFF3FD0E0.toInt(),
@@ -209,7 +209,7 @@ class Near(val lat: Double, val lon: Double, val meters: Double, val zoom: Doubl
 }
 
 /** En un mapa que se mueve, hace que los negocios acompañen a la cámara. */
-class ShopView(private val context: Context, private val map: MapLibreMap) {
+class ShopView(private val context: Context, val map: MapLibreMap) {
     private var shown: Near? = null
     private var at = 0L
 
@@ -222,6 +222,9 @@ class ShopView(private val context: Context, private val map: MapLibreMap) {
 
     /** El estilo ya viene con los negocios de alrededor. */
     fun style(world: World): Style.Builder = MapRenderer.styleFor(context, world, near().also { shown = it })
+
+    /** Cambió lo elegido en [Transit]: se actualiza sin volver a cargar el mapa. */
+    fun transit() { map.style?.let { Transit.update(context, it) } }
 
     /** Cambia los negocios si la cámara se alejó más de [part] del círculo. Cada cambio obliga a acomodar íconos, así que va de a saltos. */
     private fun follow(part: Double) {

@@ -64,6 +64,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_WALL_BUS, true)
         set(v) = sp.edit().putBoolean(KEY_WALL_BUS, v).apply()
 
+    /** Los recorridos del subte en el mapa, también en el fondo. */
+    var subte: Boolean
+        get() = sp.getBoolean(KEY_SUBTE, false)
+        set(v) = sp.edit().putBoolean(KEY_SUBTE, v).putLong(KEY_TRANSIT_REV, System.nanoTime()).apply()
+
+    /** La línea de colectivo puesta en el mapa y su ramal, o [Transit.ALL]. Se cambia con [Transit.show]. */
+    var bus: Pair<String, Int>?
+        get() = sp.getString(KEY_BUS, null)?.let { it.substringBeforeLast('|') to (it.substringAfterLast('|').toIntOrNull() ?: Transit.ALL) }
+        set(v) = sp.edit().putString(KEY_BUS, v?.let { "${it.first}|${it.second}" }).putLong(KEY_TRANSIT_REV, System.nanoTime()).apply()
+
     /** Rubros que no se dibujan en el fondo. */
     fun hiddenOnWallpaper(): Set<String> = if (wallBusStops) emptySet() else setOf("bus_stop")
 
@@ -195,6 +205,9 @@ class Prefs(context: Context) {
         const val MIN_TILT = 15f
         /** Más que esto MapLibre no inclina. */
         const val MAX_TILT = 60f
+        const val KEY_SUBTE = "subte"
+        const val KEY_BUS = "colectivo"
+        const val KEY_TRANSIT_REV = "transporte_rev"
         const val KEY_WALL_BUS = "wall_bus_stops"
         const val KEY_PARALLAX = "parallax"
         const val KEY_MOTION = "motion"

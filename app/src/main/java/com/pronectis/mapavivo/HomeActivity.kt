@@ -66,6 +66,9 @@ class HomeActivity : Activity(), Home {
     /** Donde van las apps elegidas; [AppsLayout] decide cómo. */
     private lateinit var side: FrameLayout
     private lateinit var tools: LinearLayout
+    private lateinit var subteButton: ImageButton
+    private lateinit var busButton: ImageButton
+    private var transit: TransitSheet? = null
     private lateinit var controls: FrameLayout
     private lateinit var recenter: View
     private lateinit var drawer: LinearLayout
@@ -146,6 +149,14 @@ class HomeActivity : Activity(), Home {
                 setPadding(dp(10), dp(10), dp(10), dp(10))
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) })
+            subteButton = Ui.roundButton(context, R.drawable.l_train_front, "Recorridos del subte") { transit?.toggle() }
+            busButton = Ui.roundButton(context, R.drawable.l_bus, "Líneas de colectivo") { transit?.open() }
+            listOf(subteButton, busButton).forEach {
+                it.setPadding(dp(10), dp(10), dp(10), dp(10))
+                it.scaleType = ImageView.ScaleType.FIT_CENTER
+                addView(it, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) })
+            }
+            paintTransit()
             addView(recenter, LinearLayout.LayoutParams(dp(40), dp(40)))
         }
         recenter.setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -160,6 +171,14 @@ class HomeActivity : Activity(), Home {
         drawer = buildDrawer()
         root.addView(drawer, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         return root
+    }
+
+    /** Prendido, el botón del subte queda del color principal; el de colectivos, cuando hay una línea puesta. */
+    private fun paintTransit() = listOf(subteButton to prefs.subte, busButton to (prefs.bus != null)).forEach { (button, on) ->
+        Skin.bind(button) {
+            it.background = Ui.pressable(if (on) Skin.now.accent else Skin.fade(Skin.now.pin, 0xD9), Ui.dp(it.context, 20).toFloat())
+            (it as ImageButton).setColorFilter(if (on) Skin.now.base else Color.WHITE)
+        }
     }
 
     private fun insets(view: View, use: (Int, Int, Int, Int) -> Unit) = view.setOnApplyWindowInsetsListener { _, insets ->
@@ -210,13 +229,14 @@ class HomeActivity : Activity(), Home {
         m.moveCamera(CameraUpdateFactory.newCameraPosition(camera()))
         shops = ShopView(this, m)
         m.setStyle(shops?.style(prefs.world))
+        transit = TransitSheet(this, shops!!, ::refresh) { following = false; recenter.visibility = View.VISIBLE }
         m.addOnCameraMoveListener { overlay.invalidate() }
         m.addOnCameraMoveStartedListener { reason ->
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { following = false; recenter.visibility = View.VISIBLE }
         }
         m.addOnMapClickListener { point ->
             overlay.pinAt(point)?.let { PinSheet.show(this, it, ::refresh); return@addOnMapClickListener true }
-            ShopSheet.at(this, m, point)?.let { ShopSheet.show(this, it, ::refresh); true } ?: false
+            (transit?.station(point) ?: ShopSheet.at(this, m, point))?.let { ShopSheet.show(this, it, transit, ::refresh); true } ?: false
         }
         m.addOnMapLongClickListener { point -> root.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); mapMenu(point); true }
         refresh()
@@ -238,6 +258,7 @@ class HomeActivity : Activity(), Home {
         box.addView(Ui.actions(this, listOf(
             action(R.drawable.l_pin, "Guardar", "Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } },
             action(R.drawable.l_flag, "Misiones", "Misiones", ::openMissions),
+            action(R.drawable.l_bus, "Líneas", "Líneas de colectivo y subte") { transit?.search() },
             action(R.drawable.l_sliders, "Cámara", "Ajustar la cámara", ::cameraSheet),
         )))
         box.addView(Ui.actions(this, listOf(
@@ -297,6 +318,7 @@ class HomeActivity : Activity(), Home {
     // Referencia fuerte: los ajustes solo guardan una débil.
     private val settingsChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) { styleChanged = true; if (started) handler.post(restyle) }
+        if (key == Prefs.KEY_TRANSIT_REV) { shops?.transit(); paintTransit() }
         if (key == Prefs.KEY_SIDE_APPS || key == Prefs.KEY_APPS_LAYOUT || key == Prefs.KEY_APPS_SIZE) showSide()
         if (key == Prefs.KEY_APP_ICONS || key == Prefs.KEY_ICON_STYLE || key?.startsWith(Prefs.KEY_ICON_BACK) == true || key?.startsWith(Prefs.KEY_ICON_INK) == true || key == Prefs.KEY_ICONS_LIST) showIcons()
     }

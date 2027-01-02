@@ -374,7 +374,7 @@ class StillMap(
                 draw()
             }
             Prefs.KEY_SHOW_HUD, Prefs.KEY_PARALLAX, Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_STYLE, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> draw()
-            Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_TILT, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_WALL_BUS, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
+            Prefs.KEY_WORLD, Prefs.KEY_TWEAKS_REV, Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_TILT, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_WALL_BUS, Prefs.KEY_TRANSIT_REV, Prefs.KEY_PLACES_REV, Prefs.KEY_MISSIONS_REV,
             Prefs.KEY_SHOW_PLACES -> {
                 refresh()
                 handler.removeCallbacks(reload)

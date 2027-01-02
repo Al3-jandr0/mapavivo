@@ -65,6 +65,7 @@ class SettingsActivity : Activity() {
 
     private var map: MapLibreMap? = null
     private var shops: ShopView? = null
+    private var transit: TransitSheet? = null
     private var photo: MapSnapshotter? = null
     private var pinching = false
     private var placing = false
@@ -182,6 +183,7 @@ class SettingsActivity : Activity() {
             addView(tiltBar, LinearLayout.LayoutParams(dp(290), dp(48)).apply { bottomMargin = dp(14); gravity = Gravity.CENTER_HORIZONTAL })
             addView(row(10,
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_search, "Buscar dirección") { showSearch(true) },
+                Ui.roundButton(this@SettingsActivity, R.drawable.l_bus, "Subte y colectivos") { transit?.search() }.apply { setPadding(dp(16), dp(16), dp(16), dp(16)); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER },
                 tiltButton,
                 Ui.roundButton(this@SettingsActivity, R.drawable.ic_locate, "Ir a mi ubicación") { goToMyLocation() },
             ))
@@ -258,6 +260,7 @@ class SettingsActivity : Activity() {
         m.moveCamera(CameraUpdateFactory.newCameraPosition(camera(LatLng(lat, lon))))
         shops = ShopView(this, m)
         m.setStyle(shops?.style(prefs.world))
+        transit = TransitSheet(this, shops!!, ::refreshOverlay) {}
         shownWorld = prefs.world
         m.addOnCameraMoveListener { overlay.invalidate() }
         m.addOnCameraMoveStartedListener { reason -> pinching = reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE }
@@ -276,8 +279,8 @@ class SettingsActivity : Activity() {
         m.addOnMapClickListener { point ->
             val pin = if (placing) null else overlay.pinAt(point)
             if (pin != null) { PinSheet.show(this, pin, ::refreshOverlay); return@addOnMapClickListener true }
-            val found = if (placing) null else ShopSheet.at(this, m, point)
-            found?.let { ShopSheet.show(this, it, ::refreshOverlay) }
+            val found = if (placing) null else transit?.station(point) ?: ShopSheet.at(this, m, point)
+            found?.let { ShopSheet.show(this, it, transit, ::refreshOverlay) }
             found != null
         }
         credit.animate().alpha(0f).setStartDelay(8_000).setDuration(600)
@@ -410,6 +413,8 @@ class SettingsActivity : Activity() {
     private fun runSearch() {
         val query = searchBox.text.toString().trim()
         if (query.isEmpty()) return
+        // "60" o "línea 60" es un colectivo, no una dirección.
+        if (Regex("((l[ií]nea|colectivo|bondi) )?[0-9]{1,3}", RegexOption.IGNORE_CASE).matches(query)) { showSearch(false); transit?.search(query); return }
         if (!Geocoder.isPresent()) { toast("Este teléfono no tiene buscador de direcciones."); return }
         thread {
             @Suppress("DEPRECATION")
@@ -659,7 +664,7 @@ class SettingsActivity : Activity() {
                 setOnClickListener { dialog.dismiss(); showReport() }
             })
             box.addView(Ui.text(this,
-                "${MapRenderer.ATTRIBUTION}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0) y Lucide (ISC). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
+                "${MapRenderer.ATTRIBUTION}. ${TransitSheet.CREDIT}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons (Apache 2.0) y Lucide (ISC). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
         }
     }
