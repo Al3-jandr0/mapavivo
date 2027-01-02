@@ -740,15 +740,19 @@ elif [ "$MODO" = menus ]; then
  ti(){ echo "[reloj $1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep clock_ink | tr -d '\n')"; }
  mundo leonida_misiones 15.6 -34.6085 -58.3645; sed -i 's#<map>#<map><string name="clock_style">GIGANTE</string><string name="clock_side">IZQUIERDA</string>#' n.xml; seed n.xml
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 20; shot 00-inicio
- menu; shot 01-menu; tap "Orden y tamaño de las apps"; shot 02-dock; adb shell input keyevent BACK; sleep 1
- cl; shot 03-reloj; tap "Fondo"; shot 04-fondo; tap "Fondo: Sin fondo"; sleep 1; shot 05-sinfondo; tap "Fondo: azul noche"; sleep 1; tap "Hora"; tap "Hora: blanco"; sleep 1; shot 06-azul; tap "Minutos"; tap "Minutos: elegir otro color"; sleep 1; shot 07-otro; tap "#35ECE2"; sleep 1; adb shell input tap $(seek "Brillo" 0.7); sleep 1; shot 08-turquesa; tap "Listo"; sleep 1; shot 09-vuelta; ti elegidos
+ menu; shot 01-menu
+ if [ "$V" != b ]; then
+ tap "Orden y tamaño de las apps"; shot 02-dock; adb shell input keyevent BACK; sleep 1
+ cl; shot 03-reloj; tap "Fondo"; shot 04-fondo; tap "Fondo: Sin fondo"; sleep 1; shot 05-sinfondo; tap "Fondo: azul noche"; sleep 1; tap "Hora"; tap "Hora: blanco"; sleep 1; shot 06-azul; tap "Minutos"; tap "Minutos: elegir otro color"; sleep 1; shot 07-otro; tap "#35ece2"; sleep 1; adb shell input tap $(seek "Brillo" 0.7); sleep 1; shot 08-turquesa; tap "Listo"; sleep 1; shot 09-vuelta; ti elegidos
  adb shell input swipe 300 1600 300 1600 50; for e in Semana Fecha Chico; do tap "$e"; sleep 1; shot 10-$e; done; tap "Minutos"; tap "Minutos: Auto"; tap "Gigante"; sleep 1; shot 11-auto; ti minauto; adb shell input keyevent BACK; sleep 1; shot 12-queda
- menu; tap "Estilos y ajustes"; sleep 6; tap "Ajustes"; sleep 1; shot 20-ajustes; tap "Mapa"; shot 21-mapa; tap "Volver a Ajustes"; shot 22-vuelta; tap "Dock"; shot 23-dock; tap "Orden y tamaño de las apps"; sleep 4; frente orden; shot 24-orden; adb shell input keyevent BACK; sleep 1
+ fijar "" "Home screen"; adb shell pm disable-user --user 0 $P/.HomeActivity >/dev/null 2>&1; sleep 8; shot 44-fondo
+ else
+ tap "Estilos y ajustes"; sleep 6; tap "Ajustes"; sleep 1; shot 20-ajustes; tap "Mapa"; shot 21-mapa; tap "Volver a Ajustes"; shot 22-vuelta; tap "Dock"; shot 23-dock; tap "Orden y tamaño de las apps"; sleep 4; frente orden; shot 24-orden; adb shell input keyevent BACK; sleep 1
  abrir 5; tap "Ajustes"; tap "Perfil"; shot 25-perfil; tap "Mi perfil"; sleep 3; frente perfil; shot 26-miperfil; adb shell input keyevent BACK; sleep 2; tap "Ajustes"; tap "Misiones"; shot 27-misiones; tap "Abrir Misiones"; sleep 3; frente misiones; adb shell input keyevent BACK; sleep 2; tap "Ajustes"; tap "Avanzada"; shot 28-avanzada; tap "Diagnóstico del fondo"; shot 29-diag; adb shell input keyevent BACK; sleep 1
  for e in "Elegir estilo" "Negocios en el mapa" "Líneas de colectivo y subte" "Clima" "Niebla de guerra" "Mapa sin internet"; do tap "Ajustes"; tap "Mapa"; tap "$e"; sleep 1; shot "30-${e%% *}"; adb shell input keyevent BACK; sleep 1; done; adb shell am force-stop $P; abrir 6
  tap "Ajustes"; tap "Reloj"; tap "Mostrar el reloj"; shot 40-reloj; adb shell input keyevent BACK; sleep 1; tap "Ajustes"; tap "Tutorial"; sleep 3; frente tutorial; tap "Clima"; shot 41-tutorial; adb shell input keyevent BACK; sleep 2
  tap "Elegir estilo"; sleep 1; tap "Personalizar este estilo"; sleep 2; baja; tap "^Color: "; sleep 1; shot 42-editor; tap "Listo"; sleep 1; shot 43-editor; adb shell input keyevent BACK; sleep 1
- fijar "" "Home screen"; adb shell pm disable-user --user 0 $P/.HomeActivity >/dev/null 2>&1; sleep 8; shot 44-fondo
+ fi
 elif [ "$MODO" = sonidos ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
  mundo green_terminal 15.6 -34.6085 -58.3645; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15
