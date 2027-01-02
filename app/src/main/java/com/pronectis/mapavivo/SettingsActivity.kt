@@ -307,6 +307,7 @@ class SettingsActivity : Activity() {
             SOUNDS -> SoundSheet.show(this)
             FOG -> FogSheet.show(this, map, ::onLookChanged)
             WEATHER -> WeatherSheet.show(this)
+            NOTICES -> NoticeSheet.show(this)
             else -> return
         }
         intent.removeExtra(EXTRA_PANEL)
@@ -658,9 +659,12 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
                 action(R.drawable.l_book_open, "Tutorial", "Tutorial") { startActivity(Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                 action(R.drawable.l_volume_2, "Sonidos", "Sonidos") { SoundSheet.show(this) },
+                action(R.drawable.l_bell, "Avisos", "Avisos y música") { NoticeSheet.show(this) },
                 action(R.drawable.l_flag, "Misiones", "Misiones") { startActivity(MiniApp.MISIONES.intent(this)) },
                 action(R.drawable.l_info, "Diagnóstico", "Diagnóstico del fondo", ::showReport),
-            ).chunked(4).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
+            ).chunked(4).forEach { part -> box.addView(Ui.actions(this, part).apply {
+                repeat(4 - part.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) }) }
+            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).skin().apply {
                 text = label
                 Ui.lead(this, text)
@@ -1041,6 +1045,7 @@ class SettingsActivity : Activity() {
         const val OFFLINE = "sin_internet"
         const val FOG = "niebla"
         const val WEATHER = "clima"
+        const val NOTICES = "avisos"
         const val SOUNDS = "sonidos"
         /** Id de la misión o rutina a la que le falta el punto en el mapa. */
         const val EXTRA_SPOT = "punto"

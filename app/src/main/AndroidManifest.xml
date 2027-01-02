@@ -110,6 +110,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Cuenta los avisos de cada app y sabe qué canción suena. Solo anda si se le da el permiso en Ajustes de Android. -->
+        <service android:name=".NoticeService" android:label="Avisos y música del inicio" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
+
         <service android:name=".TrackService" android:exported="false" android:foregroundServiceType="location" />
 
         <service

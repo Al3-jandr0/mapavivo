@@ -100,6 +100,15 @@ class Prefs(context: Context) {
         get() = sp.getFloat(KEY_WEATHER_FORCE, 0.65f).coerceIn(MIN_WEATHER, 1f)
         set(v) = sp.edit().putFloat(KEY_WEATHER_FORCE, v).apply()
 
+    /** Marca en las apps con avisos y barra de la canción que suena. Sin el permiso de Android no se ve ninguna. */
+    var noticeMark: NoticeMark
+        get() = NoticeMark.entries.firstOrNull { it.name == sp.getString(KEY_NOTICE_MARK, null) } ?: NoticeMark.PUNTO
+        set(v) = sp.edit().putString(KEY_NOTICE_MARK, v.name).apply()
+
+    var musicBar: Boolean
+        get() = sp.getBoolean(KEY_MUSIC_BAR, true)
+        set(v) = sp.edit().putBoolean(KEY_MUSIC_BAR, v).apply()
+
     /** Sonidos de la app: si van, si también los hay al tocar botones, a qué volumen y de qué juego (null: el de la paleta). */
     var sounds: Boolean
         get() = sp.getBoolean(KEY_SOUNDS, true)
@@ -264,6 +273,8 @@ class Prefs(context: Context) {
         const val KEY_SOUND_TAPS = "sonidos_toques"
         const val KEY_SOUND_VOLUME = "sonidos_volumen"
         const val KEY_SOUND_SET = "sonidos_juego"
+        const val KEY_NOTICE_MARK = "notice_mark"
+        const val KEY_MUSIC_BAR = "music_bar"
         const val KEY_WEATHER = "weather"
         const val KEY_WEATHER_CLOCK = "weather_clock"
         const val KEY_WEATHER_MAP = "weather_map"

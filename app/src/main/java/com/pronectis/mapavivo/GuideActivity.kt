@@ -51,6 +51,11 @@ class GuideActivity : Activity() {
             R.drawable.l_thermometer to "La temperatura va junto al reloj. Tocala para ver las próximas horas y la semana.",
             R.drawable.l_sparkles to "El mapa se nubla o se llueve según el tiempo real. Ahí mismo elegís cuánto se nota y probás cómo queda cada uno.",
         ), "Ver el clima") { panel(it, SettingsActivity.WEATHER) },
+        Part(R.drawable.l_bell, "Avisos y música", listOf(
+            R.drawable.l_bell to "Las apps con avisos llevan una marca, en el inicio y en la lista. Puede ser un punto o el número.",
+            R.drawable.l_music to "Cuando suena algo, la canción aparece sobre el mapa con sus controles. Tocala para abrir el reproductor.",
+            R.drawable.l_shield to "Android pide un permiso para leer los avisos. Mapa Vivo solo los cuenta.",
+        ), "Avisos y música") { panel(it, SettingsActivity.NOTICES) },
         Part(R.drawable.l_palette, "Estilos", listOf(
             R.drawable.l_cloud_sun to "Con Cambiar según la hora, el mapa pasa solo de día a atardecer y noche.",
             R.drawable.l_sliders to "Personalizar cambia cada color y elige qué se ve: calles, edificios, nombres.",
