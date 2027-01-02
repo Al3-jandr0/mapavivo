@@ -585,7 +585,7 @@ import sys,json,base64
 o=json.loads(sys.stdin.read()); print(o['dia'],'hoy',o['hoy'],'cuadritos',sum(bin(int.from_bytes(base64.b64decode(v+'=='),'big')).count('1') for v in o['visto'].values()))") $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | grep -o '"id":"z[^}]*')"; }
  anda(){ for k in $(seq 0 $5); do adb emu geo fix $(python3 -c "print('%.6f %.6f'%($1+($3-$1)*$k/$5,$2+($4-$2)*$k/$5))") >/dev/null; sleep ${6:-5}; done; }
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 22; shot 00-apagado
- menu(){ menu; }
+ menu(){ adb shell input swipe 700 1250 700 1250 900; sleep 2; }
  menu; tap "Niebla de guerra"; shot 00b-panel; tap "~Tapar lo que no conozco"; sleep 4; shot 00c-prendida; nb prendida; adb shell input keyevent BACK; sleep 2; shot 00d-tapado
  anda -58.3645 -34.6085 -58.3645 -34.6040 16; shot 01-camine; nb camine
  anda -58.3645 -34.6040 -58.3600 -34.6040 13; anda -58.3600 -34.6040 -58.3600 -34.6085 16; shot 02-vuelta; nb vuelta
@@ -599,6 +599,29 @@ o=json.loads(sys.stdin.read()); print(o['dia'],'hoy',o['hoy'],'cuadritos',sum(bi
  tap "Deshacer"; sleep 1; shot 24-deshacer; nb deshacer; tap "Destapar mi barrio"; sleep 2; shot 25-barrio; nb barrio; tap "Destapar alrededor de mis lugares"; sleep 2; shot 26-lugares; tap "Listo"; sleep 3; shot 27-vuelta; frente vuelta
  abrir 8; shot 11-app; tap "Ajustes"; shot 12-ajustes; tap "Niebla de guerra"; shot 13-panel-app; tap "Volver a tapar todo"; sleep 1; shot 14-pregunta; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
  fijar "" "Home screen"; sleep 8; shot 15-fondo
+elif [ "$MODO" = acomodar ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ mundo leonida_noche 16 -34.6085 -58.3645
+ pon(){ adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; python3 - "$@" <<'Q'
+import sys,re
+s=open('v.xml').read()
+for a in sys.argv[1:]:
+    k,v=a.split('='); s=re.sub(r'\s*<(string|boolean|float) name="%s"[^\n]*'%k,'',s)
+    t='<boolean name="%s" value="%s" />' if v in('true','false') else '<float name="%s" value="%s" />' if re.match(r'^[0-9.]+$',v) else '<string name="%s">%s</string>'
+    s=s.replace('<map>','<map>\n'+t%(k,v),1)
+open('v.xml','w').write(s)
+Q
+ adb push -q v.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; adb shell input keyevent HOME; sleep 11; }
+ menu(){ adb shell input swipe 620 900 620 900 900; sleep 2; }
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 20; shot 00-igual
+ menu; tap "Orden y tamaño de las apps"; sleep 1; shot 01-panel; tap "Centro"; sleep 1; shot 02-panel-centro; tap "Arriba"; sleep 1; shot 03-panel-arriba; tap "~Plegarlos"; sleep 1; shot 04-panel-plegado; adb shell input keyevent BACK; sleep 2; shot 05-centro
+ tap "Botones del mapa"; shot 06-desplegado; sleep 9; shot 07-plegado-solo; tap "Botones del mapa"; tap "Ajustar la cámara"; sleep 1; shot 08-camara; adb shell input keyevent BACK; sleep 1
+ tap "Todas las apps"; sleep 1; shot 09-cajon; adb shell input keyevent BACK; sleep 1
+ menu; tap "Orden y tamaño de las apps"; tap "Izquierda"; tap "Abajo"; sleep 1; adb shell input keyevent BACK; sleep 2; shot 10-izquierda; tap "Botones del mapa"; shot 11-izq-desplegado; adb shell input swipe 600 900 400 700 400; sleep 2; shot 12-movido; menu; shot 13-izq-menu; tap "Reloj"; sleep 1; shot 14-reloj; tap "Derecha"; sleep 1; shot 15-reloj-der; tap "Gigante"; sleep 1; shot 16-gigante; adb shell input keyevent BACK; sleep 1
+ adb shell am start -n $H --ez recorrido true >/dev/null 2>&1; sleep 4; for i in 1 2 3 4 5; do tap "Siguiente"; done; shot 17-recorrido-botones; tap "Siguiente"; shot 18-recorrido-cajon; tap "Siguiente"; tap "Listo"; sleep 1; shot 19-fin
+ n=20; for c in "DERECHA GIGANTE DERECHA 1.25 true false" "DERECHA SEMANA IZQUIERDA 1.25 true false" "CENTRO SEMANA DERECHA 1 false false" "CENTRO FECHA IZQUIERDA 0.8 true true" "BARRA COSTADO DERECHA 1 true false" "GRILLA COSTADO IZQUIERDA 1 false true" "RUEDA FECHA DERECHA 0.8 true false"; do set -- $c; pon apps_layout=$1 clock_style=$2 clock_side=$3 clock_size=$4 tools_top=$5 tools_fold=$6; shot $n-$1-$2-$3; n=$((n+1)); done
+ pon apps_layout=CENTRO apps_size=1.4 world=green_terminal; shot 30-centro-grande; pon apps_layout=CENTRO apps_size=0.7; shot 31-centro-chico
+ pon clock=true clock_style=GIGANTE clock_side=DERECHA; fijar "" "Home screen"; sleep 6; shot 32-fondo
 elif [ "$MODO" = sonidos ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
  mundo green_terminal 15.6 -34.6085 -58.3645; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15

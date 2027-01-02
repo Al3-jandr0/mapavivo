@@ -13,6 +13,12 @@ object Glyphs {
     private val map: Map<String, Int> = listOf(
         // Primeros pasos y tutorial
         R.drawable.l_play to "ver cómo se usa",
+        // Orden del inicio
+        R.drawable.l_left to "izquierda",
+        R.drawable.l_right to "derecha",
+        R.drawable.l_arrow_up to "arriba",
+        R.drawable.l_arrow_down to "abajo",
+        R.drawable.l_layers to "botones del mapa|plegarlos",
         // Niebla de guerra
         R.drawable.l_cloud to "tapar lo que no conozco|cuánto tapa|ver lo que conozco|tapar",
         R.drawable.l_pencil to "marcar lo que ya conozco|destapar",
@@ -124,7 +130,7 @@ object Glyphs {
         R.drawable.l_palette to "elegí un estilo|personalizar este estilo|íconos de las apps|paleta|color del ícono|color del fondo|colores",
         R.drawable.l_cloud_sun to "cambiar la paleta sola|cambiar según la hora|paletas según la hora",
         R.drawable.l_store to "negocios en el mapa|negocios y lugares públicos",
-        R.drawable.l_grid to "también en la lista de todas las apps|apps del inicio|todas las apps|ver la lista de fondos en vivo|grilla",
+        R.drawable.l_grid to "también en la lista de todas las apps|apps del inicio|orden del inicio|todas las apps|ver la lista de fondos en vivo|grilla",
         R.drawable.l_compass to "norte arriba",
         R.drawable.l_rotate_cw to "giro",
         R.drawable.l_layers to "inclinación",

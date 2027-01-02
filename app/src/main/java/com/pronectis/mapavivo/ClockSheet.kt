@@ -38,7 +38,16 @@ object ClockSheet {
             }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(activity, 44)))
         }
         if (switch) toggle("Mostrar el reloj", prefs.clock) { prefs.clock = it }
-        box.addView(Ui.chips(activity, ClockStyle.entries.map { it.title }, prefs.clockStyle.ordinal) { prefs.clockStyle = ClockStyle.entries[it]; changed() })
+        // Cada reloj tiene sus lados: al cambiar de uno a otro se vuelven a armar.
+        val side = LinearLayout(activity)
+        fun sides() {
+            side.removeAllViews()
+            val list = prefs.clockStyle.sides
+            side.addView(Ui.chips(activity, list.map { it.title }, list.indexOf(prefs.clockSide)) { prefs.clockSide = list[it]; changed() })
+        }
+        box.addView(Ui.chips(activity, ClockStyle.entries.map { it.title }, prefs.clockStyle.ordinal) { prefs.clockStyle = ClockStyle.entries[it]; changed(); sides() })
+        box.addView(side, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 10) })
+        sides()
         val color = LinearLayout(activity)
         val scroll = IntArray(1)
         fun paint() {
