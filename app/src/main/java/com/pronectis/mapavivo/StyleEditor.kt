@@ -3,7 +3,6 @@ package com.pronectis.mapavivo
 import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -97,112 +96,29 @@ class StyleEditor(
         }, LinearLayout.LayoutParams(Ui.MATCH, dp(44)))
     }
 
-    private fun swatch(color: Int) = GradientDrawable().apply {
-        shape = GradientDrawable.OVAL
-        setColor(color)
-        setStroke(dp(2), 0x66FFFFFF)
-    }
-
     private fun colorRow(parent: Dialog, tint: Tint) = LinearLayout(activity).apply {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(50)
         contentDescription = "Color: ${tint.title}"
         addView(Ui.text(context, tint.title, 16f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        val dot = View(context).apply { background = swatch(look.color(tint)) }
+        val dot = View(context).apply { background = ColorPicker.swatch(activity, look.color(tint)) }
         addView(dot, LinearLayout.LayoutParams(dp(32), dp(32)))
         setOnClickListener {
             // El editor se esconde mientras se elige el color, así el mapa queda a la vista.
             parent.hide()
             pickColor(tint) {
-                dot.background = swatch(look.color(tint))
+                dot.background = ColorPicker.swatch(activity, look.color(tint))
                 parent.show()
             }
         }
     }
 
-    /** Elegir un color: muestras rápidas o matiz, intensidad y brillo. */
-    private fun pickColor(tint: Tint, closed: () -> Unit) {
-        val hsv = FloatArray(3)
-        Color.colorToHSV(look.color(tint), hsv)
-        val dialog = Ui.sheet(activity, tint.title, 0.42f, dim = false) { dialog, box ->
-            val sample = Ui.text(activity, "", 14f, bold = true).apply { gravity = Gravity.CENTER }
-            val bars = mutableListOf<SeekBar>()
-            fun paint() {
-                val color = Color.HSVToColor(hsv)
-                sample.text = Look.css(color)
-                sample.background = Ui.rounded(color, dp(14).toFloat())
-                sample.setTextColor(if (Color.luminance(color) > 0.4f) Ui.DARK else Color.WHITE)
-                if (bars.size == 3) {
-                    bars[0].background = track(IntArray(7) { Color.HSVToColor(floatArrayOf(it * 60f % 360f, 1f, 1f)) })
-                    bars[1].background = track(intArrayOf(Color.HSVToColor(floatArrayOf(hsv[0], 0f, hsv[2])), Color.HSVToColor(floatArrayOf(hsv[0], 1f, hsv[2]))))
-                    bars[2].background = track(intArrayOf(Color.BLACK, Color.HSVToColor(floatArrayOf(hsv[0], hsv[1], 1f))))
-                }
-            }
-            fun apply() {
-                look.set(tint, Color.HSVToColor(hsv))
-                paint()
-                commitSoon()
-            }
-            box.addView(sample, LinearLayout.LayoutParams(Ui.MATCH, dp(40)))
-
-            SWATCHES.chunked(8).forEach { group ->
-                box.addView(LinearLayout(activity).apply {
-                    group.forEach { color ->
-                        addView(LinearLayout(context).apply {
-                            gravity = Gravity.CENTER
-                            contentDescription = Look.css(color)
-                            addView(View(context).apply { background = swatch(color) }, LinearLayout.LayoutParams(dp(30), dp(30)))
-                            setOnClickListener {
-                                Color.colorToHSV(color, hsv)
-                                syncBars(bars, hsv)
-                                apply()
-                            }
-                        }, LinearLayout.LayoutParams(0, dp(44), 1f))
-                    }
-                }, row(4))
-            }
-
-            listOf("Matiz" to 360, "Intensidad" to 100, "Brillo" to 100).forEachIndexed { i, (label, top) ->
-                box.addView(Ui.text(activity, label, 13f, Ui.MUTED), row(12))
-                val bar = SeekBar(activity).skin().apply {
-                    contentDescription = label
-                    max = top
-                    progressDrawable = null
-                    setOnSeekBarChangeListener(onSlide {
-                        hsv[i] = if (i == 0) it.toFloat() % 360f else it / 100f
-                        apply()
-                    })
-                }
-                bars += bar
-                box.addView(bar, LinearLayout.LayoutParams(Ui.MATCH, dp(34)).apply { topMargin = dp(6) })
-            }
-            syncBars(bars, hsv)
-            paint()
-            box.addView(Ui.wideButton(activity, "Listo", Ui.PINK, Ui.DARK) { dialog.dismiss() }, row(18))
-        }
-        dialog.setOnDismissListener { closed() }
-    }
-
-    private fun track(colors: IntArray) =
-        GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors).apply { cornerRadius = dp(17).toFloat() }
-
-    private fun syncBars(bars: List<SeekBar>, hsv: FloatArray) {
-        bars[0].progress = hsv[0].roundToInt()
-        bars[1].progress = (hsv[1] * 100).roundToInt()
-        bars[2].progress = (hsv[2] * 100).roundToInt()
-    }
+    private fun pickColor(tint: Tint, closed: () -> Unit) =
+        ColorPicker.show(activity, tint.title, look.color(tint)) { look.set(tint, it); commitSoon() }.setOnDismissListener { closed() }
 
     private fun onSlide(moved: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
         override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) { if (fromUser) moved(value) }
         override fun onStartTrackingTouch(bar: SeekBar) = Unit
         override fun onStopTrackingTouch(bar: SeekBar) = Unit
-    }
-
-    private companion object {
-        /** Rosas, naranjas, violetas y turquesas del estilo GTA VI, más algunos neutros. */
-        val SWATCHES = longArrayOf(
-            0xFFFF7EB6, 0xFFF0647C, 0xFFFF8F66, 0xFFFFD483, 0xFF8A4A92, 0xFF2B1442, 0xFF35ECE2, 0xFF2B7C9F,
-            0xFFF79BC2, 0xFFFF4FAE, 0xFF7FAE7B, 0xFF94A7C9, 0xFFC7CCD8, 0xFFFFFFFF, 0xFF282E4B, 0xFF0E0A20,
-        ).map { it.toInt() }
     }
 }

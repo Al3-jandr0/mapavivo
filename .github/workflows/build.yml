@@ -19,7 +19,7 @@ jobs:
           "$SDKM" "platforms;android-36" "build-tools;35.0.0" > /dev/null
           set -o pipefail
           chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee out/build.txt
-          cp app/build/outputs/apk/debug/*.apk out/; cp sonador/build/outputs/apk/debug/sonador-debug.apk out/sonador.apk
+          cp app/build/outputs/apk/debug/*.apk out/
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: apk, path: out }
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: ayuda}, {api: 36, t: google_apis, m: ayuda, v: b}, {api: 36, t: google_apis, m: avisos}, {api: 33, t: google_apis, m: avisos}]
+        include: [{api: 36, t: google_apis, m: menus}, {api: 33, t: google_apis, m: menus}, {api: 36, t: google_apis, m: clima}, {api: 33, t: google_apis, m: copia}, {api: 36, t: google_apis, m: arranque}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

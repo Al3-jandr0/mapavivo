@@ -23,12 +23,15 @@ object WeatherSheet {
         fun gap(top: Int) = MiniUi.below(activity, top)
         val content = MiniUi.column(activity)
         var close = {}
+        var fixing = false
+        var again = {}
         fun glyph(id: Int, color: Int = Color.WHITE) = ImageView(activity).apply { setImageResource(id); setColorFilter(color) }
 
         fun data() {
             val last = Weather.last(activity)
             val time = System.currentTimeMillis()
-            val now = last?.now(time)
+            val now = last?.now(time)?.let { Weather.now(activity, prefs) ?: it }
+            val fixed = Weather.fixed(prefs)
             if (last == null || now == null) {
                 content.addView(Ui.text(activity, when {
                     prefs.lastFix() == null -> "Falta tu ubicación para saber el clima."
@@ -45,6 +48,13 @@ object WeatherSheet {
                     last.days.firstOrNull()?.let { addView(Ui.text(activity, "Máx ${it.max}° · Mín ${it.min}°", 14f, Ui.MUTED)) }
                 }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(14) })
             }, gap(2))
+            if (fixed != null) content.addView(Ui.text(activity, "Lo corregiste vos. En 2 horas vuelve solo al pronóstico.", 13f, Ui.MUTED), gap(8))
+            if (!fixing) content.addView(Ui.wideButton(activity, "No está así", Ui.FIELD, Color.WHITE) { fixing = true; again() }, gap(12))
+            else {
+                content.addView(Ui.iconText(activity, "¿Cómo está afuera?", 14f, Ui.MUTED), gap(12))
+                val skies = listOf(Sky.DESPEJADO, Sky.ALGO_NUBLADO, Sky.NUBLADO, Sky.LLOVIZNA, Sky.LLUVIA, Sky.TORMENTA, Sky.NEBLINA, Sky.NIEVE)
+                content.addView(Ui.chips(activity, listOf("Pronóstico") + skies.map { it.title }, if (fixed == null) 0 else skies.indexOf(fixed) + 1) { fixing = false; Weather.fix(prefs, if (it == 0) null else skies[it - 1]); again() }, gap(8))
+            }
             content.addView(LinearLayout(activity).apply {
                 fun part(id: Int, value: String, name: String) = addView(MiniUi.row(activity).apply {
                     addView(glyph(id, Ui.MUTED), LinearLayout.LayoutParams(dp(20), dp(20)))
@@ -64,7 +74,7 @@ object WeatherSheet {
                         addView(MiniUi.column(activity).apply {
                             gravity = Gravity.CENTER_HORIZONTAL
                             addView(Ui.text(activity, if (i == 0) "Ahora" else hour.label, 12f, Ui.MUTED))
-                            addView(glyph(hour.sky.glyph(hour.day)), LinearLayout.LayoutParams(dp(24), dp(24)).apply { topMargin = dp(6); bottomMargin = dp(4) })
+                            addView(glyph((if (i == 0) now else hour).sky.glyph(hour.day)), LinearLayout.LayoutParams(dp(24), dp(24)).apply { topMargin = dp(6); bottomMargin = dp(4) })
                             addView(Ui.text(activity, "${if (i == 0) now.temp else hour.temp}°", 15f, bold = true))
                             addView(Ui.text(activity, if (hour.rain >= 10) "${hour.rain} %" else "", 11f, Ui.PINK))
                         }, LinearLayout.LayoutParams(dp(50), Ui.WRAP))
@@ -100,7 +110,7 @@ object WeatherSheet {
         fun paint() {
             content.removeAllViews()
             if (!prefs.weather) {
-                content.addView(Ui.text(activity, "Muestra la temperatura junto al reloj, y el mapa se nubla o se llueve según el tiempo real de donde estás.", 14f, Ui.MUTED), gap(4))
+                content.addView(Ui.text(activity, "Muestra la temperatura junto al reloj, y el mapa se nubla o se llueve según el pronóstico de donde estás.", 14f, Ui.MUTED), gap(4))
                 return
             }
             data()
@@ -109,9 +119,10 @@ object WeatherSheet {
             if (prefs.weatherMap) {
                 content.addView(Ui.wideButton(activity, "Ver cómo queda", Ui.FIELD, Color.WHITE) { close(); samples(activity) }, gap(8))
             }
-            content.addView(Ui.text(activity, "Pronóstico de Open-Meteo.com (CC BY 4.0). Recibe tu ubicación aproximada, sin tu nombre.", 11f, Ui.MUTED), gap(16))
+            content.addView(Ui.text(activity, "Pronóstico de Open-Meteo.com (CC BY 4.0). Es un cálculo de varios modelos, no una medición: puede errar. Recibe tu ubicación aproximada, sin tu nombre.", 11f, Ui.MUTED), gap(16))
         }
 
+        again = { paint() }
         Weather.refresh(activity)
         val watcher = { paint() }
         val dialog = Ui.sheet(activity, "Clima", 0.66f, dim = false) { dialog, box ->

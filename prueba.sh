@@ -44,7 +44,7 @@ Q
  adb emu geo fix ${4:--58.3815} ${3:--34.6045} >/dev/null; seed n.xml; }
 quien(){ echo "[inicio $1] $(adb shell dumpsys role | grep -A4 'role.HOME' | grep -m1 holders) $(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"; }
 if [ "$MODO" = inicio ]; then
- quien antes; abrir 10; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; shot 00-panel; tap "Usarlo como mi inicio"; sleep 5; shot 01-pedido; frente pedido; adb logcat -d | grep -iE "RequestRole|RoleController|PermissionController|ROLE" | tail -25; tap "Mapa Vivo"; tap "Set as default"; sleep 3; quien despues
+ quien antes; abrir 10; tap "Ajustes"; tap "Dock"; tap "Pantalla de inicio"; shot 00-panel; tap "Usarlo como mi inicio"; sleep 5; shot 01-pedido; frente pedido; adb logcat -d | grep -iE "RequestRole|RoleController|PermissionController|ROLE" | tail -25; tap "Mapa Vivo"; tap "Set as default"; sleep 3; quien despues
  adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; quien forzado
  adb shell input keyevent HOME; sleep 14; frente home; shot 02-inicio
  adb shell input swipe 300 1200 700 1500 400; sleep 3; shot 03-movido; tap "Volver a mi ubicación"; sleep 2
@@ -53,10 +53,10 @@ if [ "$MODO" = inicio ]; then
  adb shell input swipe 1000 1500 1000 1500 900; sleep 2; shot 07-menu; adb shell input keyevent BACK; sleep 1
  tap "Todas las apps"; tap "Calendar"; sleep 4; frente app; adb shell input keyevent HOME; sleep 3; frente vuelta; shot 08-vuelta
  cpu quieto; adb shell input keyevent POWER; sleep 3; adb shell input keyevent POWER; adb shell wm dismiss-keyguard; sleep 4; shot 09-desbloqueo; frente desbloqueo
- abrir 4; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; shot 10-panel; tap "Volver a mi inicio de antes"; sleep 5; shot 11-antes; quien vuelto; frente vuelto
+ abrir 4; tap "Ajustes"; tap "Dock"; tap "Pantalla de inicio"; shot 10-panel; tap "Volver a mi inicio de antes"; sleep 5; shot 11-antes; quien vuelto; frente vuelto
 elif [ "$MODO" = orden ]; then
  lado(){ echo "[costado $1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep side_apps | grep -oE '[a-zA-Z.]+(\\\\)?/' | tr '\n' ' ')"; }
- adb shell pm enable --user 0 $H; abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Usarlo como mi inicio"; sleep 3; tap "Mapa Vivo"; tap "Set as default"; adb shell input keyevent HOME; sleep 12; quien puesto
+ adb shell pm enable --user 0 $H; abrir 6; tap "Ajustes"; tap "Dock"; tap "Pantalla de inicio"; tap "Usarlo como mi inicio"; sleep 3; tap "Mapa Vivo"; tap "Set as default"; adb shell input keyevent HOME; sleep 12; quien puesto
  largo(){ adb shell input swipe $1 $1 900; sleep 2; }
  largo "967 1430"; shot 00-menu; tap "Bajar"; lado bajar; shot 01-bajar; largo "967 1430"; tap "Sacar del inicio"; lado sacar
  tap "Todas las apps"; largo "166 454"; shot 02-poner; tap "Poner en el inicio"; lado poner; shot 03-lista; adb shell input keyevent BACK; sleep 1; shot 04-puesta
@@ -123,7 +123,7 @@ elif [ "$MODO" = avion ] || [ "$MODO" = peso ]; then
  baje(){ for k in $(seq 1 $1); do sleep 5; adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; L=$(adb shell cat /sdcard/u.xml | grep -oE 'text="(Guardado:|[0-9]+ de |Llegaste|Se cort)[^"]*"' | tr '\n' ' '); [ $((k%4)) = 1 ] && echo "$(date +%T) $L"; case "$L" in *Guardado*|*Llegaste*|*"Se cort"*) break;; esac; done; echo "$(date +%T) $L"; }
  av(){ adb shell cmd connectivity airplane-mode $1; adb shell svc wifi $2; adb shell svc data $2; sleep 5; echo "[red] $(adb shell dumpsys connectivity | grep -m1 'Active default network')"; }
  if [ "$MODO" = peso ]; then
-  adb emu geo fix -58.4370 -34.6080; abrir 15; adb emu geo fix -58.4371 -34.6080; sleep 5; tap "Ajustes"; tap "Mapa sin internet"; tap "10 km"; tap "Descargar"; baje 40; shot 00-10km; peso 10km
+  adb emu geo fix -58.4370 -34.6080; abrir 15; adb emu geo fix -58.4371 -34.6080; sleep 5; tap "Ajustes"; tap "Mapa"; tap "Mapa sin internet"; tap "10 km"; tap "Descargar"; baje 40; shot 00-10km; peso 10km
   tap "25 km"; tap "Sumar esta zona"; baje 50; shot 01-25km; peso 25km; tap "Seguir"; baje 24; shot 02-seguir; peso seguir
  else
   abrir 12; tap "Ajustes"; shot 00-ajustes; tap "Mapa sin internet"; sleep 1; shot 01-panel; tap "5 km"; tap "Descargar"; sleep 1; shot 02-bajando; baje 40; shot 03-listo; peso 5km
@@ -137,7 +137,7 @@ elif [ "$MODO" = avion ] || [ "$MODO" = peso ]; then
  fi
 elif [ "$MODO" = corteavion ]; then
  av(){ adb shell cmd connectivity airplane-mode $1; adb shell svc wifi $2; adb shell svc data $2; sleep 5; echo "[red] $(adb shell dumpsys connectivity | grep -m1 'Active default network')"; }
- abrir 12; tap "Ajustes"; tap "Mapa sin internet"; tap "25 km"; tap "Descargar"; sleep 1; tap "Frenar"; sleep 3; shot 00-frenado
+ abrir 12; tap "Ajustes"; tap "Mapa"; tap "Mapa sin internet"; tap "25 km"; tap "Descargar"; sleep 1; tap "Frenar"; sleep 3; shot 00-frenado
  tap "Seguir"; adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 30; shot 01-cortado; sleep 40; shot 02-cortado
  av disable enable; sleep 8; tap "Seguir"; sleep 40; shot 03-completo; tap "Actualizar"; sleep 2; shot 04-actualiza; sleep 35; shot 05-actualizado
  av enable disable; adb shell am force-stop $P; adb shell "run-as $P rm -rf files/mbgl-offline.db files/mbgl-offline.db-wal files/mbgl-offline.db-shm"
@@ -146,7 +146,7 @@ elif [ "$MODO" = corteavion ]; then
  adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -v 'name="world"' | sed 's#<map>#<map><string name="world">SKYRIM</string>#' > p2.xml; adb push -q p2.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; abrir 14; shot 08-relieve
  adb logcat -d | grep -E "W MapaVivo" -A3 | tail -12
 elif [ "$MODO" = correred ] || [ "$MODO" = correavion ]; then
- if [ "$MODO" = correavion ]; then abrir 12; tap "Ajustes"; tap "Mapa sin internet"; tap "5 km"; tap "Descargar"; sleep 25; shot 00-listo
+ if [ "$MODO" = correavion ]; then abrir 12; tap "Ajustes"; tap "Mapa"; tap "Mapa sin internet"; tap "5 km"; tap "Descargar"; sleep 25; shot 00-listo
  adb shell am force-stop $P; adb shell "run-as $P rm -rf files/mbgl-offline.db files/mbgl-offline.db-wal files/mbgl-offline.db-shm"; adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 5; echo "[red] $(adb shell dumpsys connectivity | grep -m1 'Active default network')"; fi
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 10
  tap "Todas las apps"; tap "Entrenar"; sleep 2; tap "Bici"; tap "2 km"; tap "Empezar"; tap "Allow"; sleep 8; shot 01-a8; sleep 12; shot 02-a20
@@ -169,20 +169,20 @@ Q
  adb push -q e.xml /data/local/tmp/e.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/entrenar.xml' < /data/local/tmp/e.xml"
  CUMPLE=$(python3 -c "
 import datetime as d; t=d.date.today()-d.timedelta(days=2); print(f'{t.day}/{t.month}/{t.year-30}')")
- abrir 12; tap "Ajustes"; shot 00-ajustes; tap "Ficha"; sleep 3; shot 01-sin-fecha; fi_ inicio; tap "Poner mi fecha de nacimiento"; sleep 1; tap "Nacimiento: día/mes/año"; adb shell input text "31/2/1990"; tap "Guardar"; sleep 1; shot 02-fecha-mala
+ abrir 12; tap "Ajustes"; shot 00-ajustes; tap "Perfil"; sleep 3; shot 01-sin-fecha; fi_ inicio; tap "Poner mi fecha de nacimiento"; sleep 1; tap "Nacimiento: día/mes/año"; adb shell input text "31/2/1990"; tap "Guardar"; sleep 1; shot 02-fecha-mala
  for k in $(seq 1 10); do adb shell input keyevent 67; done; adb shell input text "$CUMPLE"; tap "Guardar"; sleep 1; shot 03-ficha; adb shell input swipe 500 1800 500 500 300; sleep 1; shot 04-abajo; adb shell input swipe 500 600 500 2000 300; fi_ fecha
  if [ "$MODO" = ficha ]; then
   tap "Resistencia"; sleep 1; shot 05-detalle; adb shell input keyevent BACK; sleep 1
   abrir 4; tap "Misiones"; sleep 1; shot 06-misiones; tap "Nueva misión"; sleep 1; tap "Qué hay que hacer (ej. Comprar café)"; adb shell input text "Estudiar"; adb shell input keyevent BACK; sleep 1; tap "~+50"; tap "Concentración"; shot 07-nueva; baja; tap "Guardar misión"; sleep 1; shot 08-lista; tap "Cumplir Estudiar"; tap "Cumplida"; sleep 1; shot 09-cumplida; fi_ cumplida
   tap "Reabrir"; sleep 1; fi_ reabierta; tap "Cumplida"; sleep 1; fi_ otravez; tap "Borrar las cumplidas"; sleep 1; fi_ borradas; adb shell input keyevent BACK
-  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 10-inicio; tap "Todas las apps"; sleep 2; shot 11-apps; tap "Ficha"; sleep 2; shot 12-ficha
+  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 14; shot 10-inicio; tap "Todas las apps"; sleep 2; shot 11-apps; tap "Perfil"; sleep 2; shot 12-ficha
   adb shell input keyevent HOME; sleep 2; tap "Todas las apps"; tap "Entrenar"; sleep 2; baja; baja; shot 13-entrenar; tap "Corta"; sleep 1; shot 14-borrar; adb shell input keyevent BACK; tap "Piernas"; sleep 1; shot 15-borrar; tap "Borrar del historial"; sleep 1; fi_ gimnasio-borrado
  else
   fo_(){ echo "[foto $1] $(adb shell run-as $P md5sum files/ficha.jpg 2>&1 | cut -c1-32)"; }; adb push -q cara.jpg /data/local/tmp/c.jpg; adb shell "run-as $P sh -c 'cat > files/ficha.jpg' < /data/local/tmp/c.jpg"; fo_ antes; tap "Calle"; sleep 1; tap "Calle"; for k in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "Mandados"; tap "Guardar nombre"; sleep 1; fi_ nombre
   mas_(){ echo "[mas $1] $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | tr -d '\n' | grep -oE 'name="(cuerpo|historias|contratos)">[^<]*' | cut -c1-330)"; }
   adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; baja; baja; tap "Altura: sin anotar"; sleep 1; adb shell input text "175"; tap "Listo"; sleep 1; shot 04b-medidas; adb shell am start -n $P/.MissionsActivity >/dev/null 2>&1; sleep 3; tap "Historias"; baja; adb shell input swipe 540 1500 540 900 300; sleep 2; tap "La banda"; tap "Empezar la historia"; mas_ antes
-  abrir 4; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
-  adb shell am force-stop $P; adb shell "run-as $P rm -f files/ficha.jpg shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; fo_ borrada; abrir 10; tap "Ajustes"; baja; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; mas_ recuperada; fo_ recuperada; echo "[series] $(adb shell "run-as $P cat shared_prefs/entrenar.xml" | grep -o 'Remo raro.\{60\}')"; tap "Ajustes"; tap "Ficha"; sleep 2; shot 08-ficha
+  abrir 4; tap "Ajustes"; tap "Avanzada"; tap "Copia de seguridad"; sleep 1; shot 05-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3
+  adb shell am force-stop $P; adb shell "run-as $P rm -f files/ficha.jpg shared_prefs/ficha.xml shared_prefs/entrenar.xml"; fi_ borrado; fo_ borrada; abrir 10; tap "Ajustes"; tap "Avanzada"; tap "Copia de seguridad"; sleep 1; tap "Recuperar una copia"; sleep 4; shot 06-elegir; adb shell input tap 294 900; sleep 3; shot 07-pregunta; tap "RECUPERAR"; tap "Recuperar"; sleep 3; fi_ recuperada; mas_ recuperada; fo_ recuperada; echo "[series] $(adb shell "run-as $P cat shared_prefs/entrenar.xml" | grep -o 'Remo raro.\{60\}')"; tap "Ajustes"; tap "Perfil"; sleep 2; shot 08-ficha
  fi
 elif [ "$MODO" = misiones ]; then
  python3 - <<'Q'
@@ -347,7 +347,7 @@ elif [ "$MODO" = perfil ]; then
  for g in "Música" "Videojuegos" "Café" "Cine y series"; do tap "$g"; done; shot 02-llena; adb shell input swipe 540 1800 540 800 300; sleep 1; tap "Guardar"; sleep 1; shot 03-guardada
  sleep 25; adb shell content query --uri content://media/external/images/media --projection _display_name; tap "Poner mi foto"; sleep 6; shot 04-elegir; if [ "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 36 ]; then adb shell input tap 180 1400; else adb shell input tap 200 1090; fi; sleep 5; shot 05-encuadre; adb shell input swipe 540 900 540 1100 300; tap "Guardar"; sleep 2; shot 06-con-foto
  adb shell input swipe 540 1900 540 700 400; sleep 1; shot 07-abajo; adb shell run-as $P ls -la files | grep ficha; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'perfil.*' | cut -c1-300
- adb shell am force-stop $P; abrir 6; tap "Ajustes"; tap "Copia de seguridad"; sleep 1; shot 08-copia; tap "Guardar una copia"; sleep 3; tap "SAVE"; tap "Save"; sleep 2; adb shell ls -la /sdcard/Download /sdcard/Documents | grep copia
+ adb shell am force-stop $P; abrir 6; tap "Ajustes"; tap "Avanzada"; tap "Copia de seguridad"; sleep 1; shot 08-copia; tap "Guardar una copia"; sleep 3; tap "SAVE"; tap "Save"; sleep 2; adb shell ls -la /sdcard/Download /sdcard/Documents | grep copia
 elif [ "$MODO" = estrellas ]; then
  mis(){ adb shell am force-stop $P; python3 - "$@" <<'Q'
 import sys,json,html,datetime as d,re
@@ -360,7 +360,7 @@ s=open('p.xml').read(); s=s.replace('<map>','<map><string name="missions_json">%
 open('m.xml','w').write(s)
 Q
  seed m.xml; }
- fich(){ adb shell am force-stop $P; adb shell input keyevent HOME; sleep 12; shot $1-inicio; tap "Todas las apps"; tap "Ficha"; sleep 2; shot $1-ficha; }
+ fich(){ adb shell am force-stop $P; adb shell input keyevent HOME; sleep 12; shot $1-inicio; tap "Todas las apps"; tap "Perfil"; sleep 2; shot $1-ficha; }
  grep -o 'KEY_MISSIONS = "[a-z_]*"' app/src/main/java/com/pronectis/mapavivo/Prefs.kt 2>/dev/null
  for m in 20 5; do adb shell am force-stop $P; python3 -c "
 import time,json,html
@@ -378,8 +378,8 @@ T=d.date.today(); print(html.escape(json.dumps([{'de':str(T-d.timedelta(days=49)
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3
  echo "esperado: a=0 b=1 (1 corazon 9 dias) c=3 (3 corazones 3 dias) d=5 e=1"
  mis 1:0 2:-2 3:x; fi2 ""; fich a; mis 1:9 2:x; fich b; mis 3:3 1:-1; fi2 "<string name=\"refugio\">$RS</string>"; fich c; mis 3:5 3:4 2:9 1:2 1:0; fich d
- tap "~atrasadas. Cumplilas o pasalas a otro día."; sleep 2; shot d-misiones; adb shell input keyevent HOME; sleep 2; tap "Todas las apps"; tap "Ficha"; sleep 1; for k in 1 2 3 4; do adb shell input swipe 500 1900 500 400 250; sleep 1; done; shot e0-abajo; tap "Refugio"; sleep 1; shot e1-panel; tap "Entrar al Refugio"; sleep 1; adb shell input swipe 500 500 500 2000 200; sleep 1; shot e2-refugio; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'refugio.*' | cut -c1-200
- adb shell input keyevent HOME; sleep 3; shot e3-inicio; tap "Todas las apps"; tap "Ficha"; sleep 1; tap "Estás en el Refugio"; sleep 1; shot e4-sale; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'refugio.*' | cut -c1-200
+ tap "~atrasadas. Cumplilas o pasalas a otro día."; sleep 2; shot d-misiones; adb shell input keyevent HOME; sleep 2; tap "Todas las apps"; tap "Perfil"; sleep 1; for k in 1 2 3 4; do adb shell input swipe 500 1900 500 400 250; sleep 1; done; shot e0-abajo; tap "Refugio"; sleep 1; shot e1-panel; tap "Entrar al Refugio"; sleep 1; adb shell input swipe 500 500 500 2000 200; sleep 1; shot e2-refugio; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'refugio.*' | cut -c1-200
+ adb shell input keyevent HOME; sleep 3; shot e3-inicio; tap "Todas las apps"; tap "Perfil"; sleep 1; tap "Estás en el Refugio"; sleep 1; shot e4-sale; adb shell "run-as $P cat shared_prefs/ficha.xml" | grep -o 'refugio.*' | cut -c1-200
 elif [ "$MODO" = alarma ] || [ "$MODO" = tiempo ] || [ "$MODO" = reinicio ]; then
  C=$P/.ClockActivity; cj(){ echo "[$1] $(adb shell "run-as $P cat /data/user_de/0/$P/shared_prefs/reloj.xml" | sed 's/&quot;/"/g' | cut -c1-700)"; }
  son(){ echo "[suena $1] $(adb shell dumpsys activity services $P | grep -E 'RingService|isForeground' | tr -s ' ' | tr '\n' ' ' | cut -c1-260) | $(adb shell dumpsys audio | grep -iE 'USAGE_ALARM' | grep -iE 'state:started' | head -1 | cut -c1-200)"; }
@@ -449,7 +449,7 @@ elif [ "$MODO" = gimnasio ]; then
  adb shell "run-as $P cat shared_prefs/entrenar.xml" | cut -c1-900
 elif [ "$MODO" = guardia ]; then
  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<map><int name=\\\"intentos\\\" value=\\\"2\\\" /></map>\" > shared_prefs/inicio.xml; cat shared_prefs/inicio.xml'"
- abrir 6; tap "Ajustes"; baja; tap "Pantalla de inicio (a prueba)"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia
+ abrir 6; tap "Ajustes"; tap "Dock"; tap "Pantalla de inicio"; tap "Verlo sin cambiar nada"; sleep 5; shot 00-seguro; tap "Probar con el mapa"; sleep 12; shot 01-mapa; frente mapa; quien guardia
 elif [ "$MODO" = copia ]; then
  ent(){ adb shell "run-as $P sh -c 'cat shared_prefs/entrenar.xml; cat files/salidas/*'" | tr -d '\n' | cut -c1-500; echo; }
  python3 - <<'Q'
@@ -460,17 +460,17 @@ Q
  adb push -q e.xml /data/local/tmp/e.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/entrenar.xml; mkdir -p files/salidas; echo -n \"_p~iF~ps|U_ulLnnqC\" > files/salidas/1798700000000.txt' < /data/local/tmp/e.xml"; echo "[ent antes]"; ent
  RJ=/data/user_de/0/$P/shared_prefs/reloj.xml; rj(){ echo "[reloj $1] $(adb shell "run-as $P cat $RJ" | sed 's/&quot;/"/g' | grep alarmas | cut -c1-500)"; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E '_ink|_back|day_cycle|icon_pack|notes_json|clock_side|tools_|weather|apps_layout|niebla|sonidos'; }
  echo '<map><int name="ultimo_id" value="2" /><string name="alarmas">[{&quot;id&quot;:1,&quot;h&quot;:7,&quot;m&quot;:30,&quot;dias&quot;:31,&quot;nombre&quot;:&quot;Trabajo&quot;,&quot;on&quot;:true,&quot;vibra&quot;:true,&quot;tono&quot;:&quot;mapa-vivo&quot;,&quot;pos&quot;:15,&quot;dia&quot;:0,&quot;hasta&quot;:0,&quot;sono&quot;:5},{&quot;id&quot;:2,&quot;h&quot;:9,&quot;m&quot;:0,&quot;dias&quot;:0,&quot;nombre&quot;:&quot;&quot;,&quot;on&quot;:false,&quot;vibra&quot;:false,&quot;tono&quot;:&quot;&quot;,&quot;pos&quot;:10,&quot;dia&quot;:20000,&quot;hasta&quot;:0,&quot;sono&quot;:5}]</string></map>' > r.xml
- adb push -q r.xml /data/local/tmp/r.xml; adb shell "run-as $P sh -c 'mkdir -p /data/user_de/0/$P/shared_prefs; cat > $RJ' < /data/local/tmp/r.xml"; sed 's#<map>#<map><string name="clock_side">DERECHA</string><string name="apps_layout">CENTRO</string><boolean name="tools_top" value="true" /><boolean name="tools_fold" value="true" /><float name="tools_size" value="0.7" /><boolean name="weather_clock" value="false" /><float name="weather_force" value="0.9" /><boolean name="niebla" value="true" /><boolean name="sonidos" value="false" /><string name="clock_ink_leonida_noche">CAFES</string><string name="icon_ink_leonida_noche">BELLEZA</string><string name="icon_back_leonida_noche">AZUL</string><string name="icon_pack_leonida_noche">SKYRIM</string><string name="notes_json">[{\&quot;id\&quot;:7,\&quot;t\&quot;:\&quot;Compras\&quot;,\&quot;x\&quot;:\&quot;\&quot;,\&quot;fija\&quot;:true,\&quot;v\&quot;:5,\&quot;i\&quot;:[{\&quot;t\&quot;:\&quot;pan\&quot;,\&quot;ok\&quot;:true}]}]</string>#' p.xml > c.xml; seed c.xml; rj antes
- abrir 12; tap "Ajustes"; baja; tap "Copia de seguridad"; shot 02-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3; echo "[antes]"; datos
+ adb push -q r.xml /data/local/tmp/r.xml; adb shell "run-as $P sh -c 'mkdir -p /data/user_de/0/$P/shared_prefs; cat > $RJ' < /data/local/tmp/r.xml"; sed 's#<map>#<map><string name="clock_side">DERECHA</string><string name="apps_layout">CENTRO</string><boolean name="tools_top" value="true" /><boolean name="tools_fold" value="true" /><float name="tools_size" value="0.7" /><boolean name="weather_clock" value="false" /><float name="weather_force" value="0.9" /><boolean name="niebla" value="true" /><boolean name="sonidos" value="false" /><string name="clock_ink_leonida_noche">CAFES</string><string name="clock_ink_back_leonida_noche">NINGUNO</string><string name="clock_ink_min_leonida_noche">#12AB34</string><string name="icon_ink_leonida_noche">BELLEZA</string><string name="icon_back_leonida_noche">AZUL</string><string name="icon_pack_leonida_noche">SKYRIM</string><string name="notes_json">[{\&quot;id\&quot;:7,\&quot;t\&quot;:\&quot;Compras\&quot;,\&quot;x\&quot;:\&quot;\&quot;,\&quot;fija\&quot;:true,\&quot;v\&quot;:5,\&quot;i\&quot;:[{\&quot;t\&quot;:\&quot;pan\&quot;,\&quot;ok\&quot;:true}]}]</string>#' p.xml > c.xml; seed c.xml; rj antes
+ abrir 12; tap "Ajustes"; tap "Avanzada"; tap "Copia de seguridad"; shot 02-copia; tap "Guardar una copia"; sleep 4; tap "SAVE"; tap "Save"; sleep 3; echo "[antes]"; datos
  adb shell am force-stop $P; sed 's/<string name="places_json">.*<.string>//; s/leonida_noche/vice_neon/' p.xml > q.xml; seed q.xml; adb shell "run-as $P rm -rf files/salidas shared_prefs/entrenar.xml $RJ"; echo "[borrado]"; datos; rj borrado
- abrir 8; tap "Ajustes"; baja; tap "Copia de seguridad"; tap "Recuperar una copia"; sleep 4; shot 05-elegir; adb shell input tap 294 900; sleep 3; shot 06-confirma; tap "RECUPERAR"; tap "Recuperar"; sleep 5; shot 07-recuperada; echo "[despues]"; datos; echo "[ent despues]"; ent; rj despues
+ abrir 8; tap "Ajustes"; tap "Avanzada"; tap "Copia de seguridad"; tap "Recuperar una copia"; sleep 4; shot 05-elegir; adb shell input tap 294 900; sleep 3; shot 06-confirma; tap "RECUPERAR"; tap "Recuperar"; sleep 5; shot 07-recuperada; echo "[despues]"; datos; echo "[ent despues]"; ent; rj despues
 elif [ "$MODO" = reloj ]; then
  abrir 12; tap "Ajustes"; baja; shot 00-ajustes; tap "Reloj del inicio"; tap "Mostrar el reloj"; tap "Gigante"; sleep 1; shot 01-reloj; adb shell input keyevent BACK; sleep 1; inicio; sleep 8; shot 09-inicio; adb shell locksettings set-pin 1111
  adb shell input keyevent POWER; sleep 2; adb shell input keyevent POWER; sleep 3; shot 10-bloqueo; adb shell wm dismiss-keyguard; sleep 2; adb shell input text 1111; adb shell input keyevent 66; sleep 4; shot 11-desbloqueo; datos
  adb shell input tap 540 200; sleep 5; frente alarmas; shot 13-alarmas; adb logcat -d | grep -E "SET_ALARM|SHOW_ALARMS|MapaVivo:" | tail -4
 elif [ "$MODO" = mejoras ]; then
  abrir 14; shot 00-colores; tap "Inclinar el mapa"; sleep 2; shot 01-inclina; tap "Inclinación del 3D"; sleep 1; shot 02-medio; adb shell input swipe 600 1730 850 1730 500; sleep 1; shot 03-mas; datos
- tap "Ajustes"; baja; tap "Negocios en el mapa"; sleep 1; shot 04-panel; tap "Paradas de colectivo en el fondo"; adb shell input keyevent BACK; sleep 1; inicio; sleep 15; shot 05-inicio; datos
+ tap "Ajustes"; tap "Mapa"; tap "Negocios en el mapa"; sleep 1; shot 04-panel; tap "Paradas de colectivo en el fondo"; adb shell input keyevent BACK; sleep 1; inicio; sleep 15; shot 05-inicio; datos
 elif [ "$MODO" = toque ]; then
  abrir 14; shot 00-app; adb shell input tap 320 1060; sleep 3; shot 01-app-ficha; tap "Ver en Google Maps"; sleep 6; frente app; shot 02-app-maps
  abrir 3; tap "Elegir estilo"; shot 03-estilos; adb shell input keyevent BACK; sleep 1; tap "Usar como fondo"; sleep 6; tap "Set wallpaper"; tap "Home screen"; adb shell input keyevent HOME; sleep 20; shot 04-inicio
@@ -607,7 +607,7 @@ Q
  adb shell input tap 540 700; sleep 2; shot 20b-toque; nb toque; adb shell input swipe 800 900 300 500 500; sleep 2; shot 20c-movido; nb movido
  tap "Destapar"; adb shell input swipe 200 500 900 900 900; sleep 2; shot 21-trazo; nb trazo; tap "Grueso"; adb shell input swipe 250 1100 800 1100 700; sleep 2; shot 22-grueso; tap "Tapar"; tap "Fino"; adb shell input swipe 300 1000 750 1200 700; sleep 2; shot 23-tapar; nb tapar
  tap "Deshacer"; sleep 1; shot 24-deshacer; nb deshacer; tap "Destapar mi barrio"; sleep 2; shot 25-barrio; nb barrio; tap "Mover"; tap "Buscar un lugar"; shot 26-buscar; tap "Ciudad, barrio o dirección"; adb shell input text "Mendoza"; tap "Buscar"; sleep 4; shot 27-resultados; tap "^Mendoza, Capital"; sleep 8; shot 28-mendoza; tap "Destapar todo lo que se ve"; sleep 2; shot 29-todo; nb todo; tap "Listo"; sleep 3; shot 29b-vuelta; frente vuelta
- abrir 8; shot 11-app; tap "Ajustes"; shot 12-ajustes; tap "Niebla de guerra"; shot 13-panel-app; tap "Volver a tapar todo"; sleep 1; shot 14-pregunta; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
+ abrir 8; shot 11-app; tap "Ajustes"; tap "Mapa"; shot 12-ajustes; tap "Niebla de guerra"; shot 13-panel-app; tap "Volver a tapar todo"; sleep 1; shot 14-pregunta; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
  fijar "" "Home screen"; sleep 8; shot 15-fondo
 elif [ "$MODO" = caminar ]; then
  mundo leonida_noche 16 -34.6085 -58.3645; sed -i 's#<map>#<map><boolean name="niebla" value="true" />#' n.xml; seed n.xml
@@ -710,10 +710,29 @@ Q
  adb push -q cl.json /data/local/tmp/cl.json; adb shell am force-stop $P; adb shell "run-as $P sh -c 'cat > files/clima.json' < /data/local/tmp/cl.json"; adb shell input keyevent HOME; sleep ${3:-11}; }
  cielo 63 1; shot 01-lluvia; sleep 20; shot 01b-quieta; cielo 3 1; shot 02-nublado; cielo 45 1; shot 03-neblina
  adb shell input tap 540 470; sleep 2; shot 04-panel; adb shell input swipe 540 1900 540 900 700; sleep 2; shot 05-panel-abajo; tap "Ver cómo queda"; sleep 1; shot 06-muestras; tap "Tormenta"; sleep 2; shot 07-tormenta; adb shell input tap $(seek "Cuánto se nota" 0.98); sleep 1; shot 07b-fuerte; tap "Nublado"; sleep 1; adb shell input swipe 900 ${c#* } 200 ${c#* } 300; sleep 1; shot 07c-nublado; tap "Nieve"; sleep 2; shot 07d-nieve; adb shell input keyevent BACK; sleep 1; shot 08-real
+ cielo 95 1; python3 -c "
+import json; o=json.load(open('cl.json')); o['datos']['modelos']=[1.2,0,0,0]; o['datos']['current']['cloud_cover']=45; json.dump(o,open('cl.json','w'))"; adb push -q cl.json /data/local/tmp/cl.json; adb shell am force-stop $P; adb shell "run-as $P sh -c 'cat > files/clima.json' < /data/local/tmp/cl.json"; adb shell input keyevent HOME; sleep 11; shot 08a-noconfirma
+ menu; tap "Clima"; tap "No está así"; shot 08b-corregir; tap "Despejado"; sleep 1; shot 08c-despejado; adb shell input keyevent BACK; sleep 2; shot 08d-inicio; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep weather_fixed; menu; tap "Clima"; tap "No está así"; tap "Pronóstico"; sleep 1; shot 08e-vuelve; adb shell input keyevent BACK; sleep 1; cielo 63 1
  menu; shot 09-menu; tap "Clima"; tap "~Mostrar el clima"; shot 10-apagado; adb shell input keyevent BACK; sleep 1; shot 11-sin; menu; tap "Clima"; tap "~Mostrar el clima"; adb shell input keyevent BACK; sleep 1; cpu lluvia
  i=20; for e in SEMANA:CENTRO:0 FECHA:IZQUIERDA:0 COSTADO:DERECHA:0 GIGANTE:IZQUIERDA:0 GIGANTE:DERECHA:0 COSTADO:IZQUIERDA:1; do IFS=: read a b c <<<"$e"; W=$([ $c = 1 ] && echo false || echo true); mundo leonida_noche 15.6 -34.6085 -58.3645; pon clock_style=$a clock_side=$b clock_week=$W; cielo 95 0; shot $i-$a-$b; i=$((i+1)); done
  for m in green_terminal mojave pixel leonida_misiones; do mundo $m 15.6 -34.6085 -58.3645; cielo 65 1 9; shot 3-$m; done
  abrir 8; shot 40-app; tap "Ajustes"; shot 41-ajustes; adb shell input keyevent BACK; sleep 1; pon clock=true; fijar "" "Home screen"; adb shell pm disable-user --user 0 $P/.HomeActivity >/dev/null 2>&1; sleep 7; shot 42-fondo
+elif [ "$MODO" = menus ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ menu(){ adb shell input swipe 620 900 620 900 900; sleep 2; }
+ cl(){ adb shell input swipe 200 300 200 300 900; sleep 2; }
+ ti(){ echo "[reloj $1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep clock_ink | tr -d '\n')"; }
+ mundo leonida_misiones 15.6 -34.6085 -58.3645; sed -i 's#<map>#<map><string name="clock_style">GIGANTE</string><string name="clock_side">IZQUIERDA</string>#' n.xml; seed n.xml
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 20; shot 00-inicio
+ menu; shot 01-menu; tap "Orden y tamaño de las apps"; shot 02-dock; adb shell input keyevent BACK; sleep 1
+ cl; shot 03-reloj; tap "Fondo"; shot 04-fondo; tap "Fondo: Sin fondo"; sleep 1; shot 05-sinfondo; tap "Fondo: azul noche"; sleep 1; tap "Hora"; tap "Hora: blanco"; sleep 1; shot 06-azul; tap "Minutos"; tap "Minutos: elegir otro color"; sleep 1; shot 07-otro; tap "#35ECE2"; sleep 1; adb shell input tap $(seek "Brillo" 0.7); sleep 1; shot 08-turquesa; tap "Listo"; sleep 1; shot 09-vuelta; ti elegidos
+ adb shell input swipe 300 1600 300 1600 50; for e in Semana Fecha Chico; do tap "$e"; sleep 1; shot 10-$e; done; tap "Minutos"; tap "Minutos: Auto"; tap "Gigante"; sleep 1; shot 11-auto; ti minauto; adb shell input keyevent BACK; sleep 1; shot 12-queda
+ menu; tap "Estilos y ajustes"; sleep 6; tap "Ajustes"; sleep 1; shot 20-ajustes; tap "Mapa"; shot 21-mapa; tap "Volver a Ajustes"; shot 22-vuelta; tap "Dock"; shot 23-dock; tap "Orden y tamaño de las apps"; sleep 4; frente orden; shot 24-orden; adb shell input keyevent BACK; sleep 1
+ abrir 5; tap "Ajustes"; tap "Perfil"; shot 25-perfil; tap "Mi perfil"; sleep 3; frente perfil; shot 26-miperfil; adb shell input keyevent BACK; sleep 2; tap "Ajustes"; tap "Misiones"; shot 27-misiones; tap "Abrir Misiones"; sleep 3; frente misiones; adb shell input keyevent BACK; sleep 2; tap "Ajustes"; tap "Avanzada"; shot 28-avanzada; tap "Diagnóstico del fondo"; shot 29-diag; adb shell input keyevent BACK; sleep 1
+ for e in "Elegir estilo" "Negocios en el mapa" "Líneas de colectivo y subte" "Clima" "Niebla de guerra" "Mapa sin internet"; do tap "Ajustes"; tap "Mapa"; tap "$e"; sleep 1; shot "30-${e%% *}"; adb shell input keyevent BACK; sleep 1; done; adb shell am force-stop $P; abrir 6
+ tap "Ajustes"; tap "Reloj"; tap "Mostrar el reloj"; shot 40-reloj; adb shell input keyevent BACK; sleep 1; tap "Ajustes"; tap "Tutorial"; sleep 3; frente tutorial; tap "Clima"; shot 41-tutorial; adb shell input keyevent BACK; sleep 2
+ tap "Elegir estilo"; sleep 1; tap "Personalizar este estilo"; sleep 2; baja; tap "^Color: "; sleep 1; shot 42-editor; tap "Listo"; sleep 1; shot 43-editor; adb shell input keyevent BACK; sleep 1
+ fijar "" "Home screen"; adb shell pm disable-user --user 0 $P/.HomeActivity >/dev/null 2>&1; sleep 8; shot 44-fondo
 elif [ "$MODO" = sonidos ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
  mundo green_terminal 15.6 -34.6085 -58.3645; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15
@@ -721,7 +740,7 @@ elif [ "$MODO" = sonidos ]; then
  echo "timbre $(adb shell dumpsys audio | grep -m1 -i 'ringer mode')"; su arranque; tap "Todas las apps"; su cajon; adb shell input keyevent BACK; sleep 1
  adb shell am start -n $P/.MissionsActivity >/dev/null 2>&1; sleep 5; su misiones; tap "Nueva misión"; adb shell input text "Probar"; tap "Guardar"; sleep 2; su nueva; shot 00-misiones; baja; tap "Cumplir Probar"; sleep 2; su cumplida; shot 01-cumplida; adb shell dumpsys audio | grep -E 'SONIFICATION' | head -3
  abrir 6; tap "Ajustes"; shot 02-ajustes; tap "Sonidos"; sleep 1; shot 03-panel; su panel; tap "Escuchar Nivel"; su nivel; tap "Skyrim"; sleep 1; su skyrim; tap "Escuchar Zona"; su zona; tap "~También al tocar botones"; sleep 1; su x; tap "Escuchar Estrella"; su sintoque; shot 04-panel
- adb shell cmd audio set-ringer-mode VIBRATE; sleep 1; tap "Escuchar Estrella"; su vibrar; adb shell input keyevent BACK; sleep 1; tap "Ajustes"; tap "Sonidos"; sleep 1; shot 05-silencio; adb shell cmd audio set-ringer-mode NORMAL; sleep 1; tap "^Sonidos"; sleep 1; shot 06-apagado; su apagado
+ adb shell cmd audio set-ringer-mode VIBRATE; sleep 1; tap "Escuchar Estrella"; su vibrar; adb shell input keyevent BACK; sleep 1; tap "Ajustes"; tap "Avanzada"; tap "Sonidos"; sleep 1; shot 05-silencio; adb shell cmd audio set-ringer-mode NORMAL; sleep 1; tap "^Sonidos"; sleep 1; shot 06-apagado; su apagado
  adb shell am start -n $P/.GuideActivity >/dev/null 2>&1; sleep 4; baja; shot 07-tutorial; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep sonidos
 elif [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; shot 00-vista; tap "Set wallpaper"; tap "Home screen"; sleep 7; shot 01-volver; tap "Usar como fondo"; shot 02-yapuesto; adb shell input keyevent HOME; sleep 9; shot 03-inicio; cpu quieto

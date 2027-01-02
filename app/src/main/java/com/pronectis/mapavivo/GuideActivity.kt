@@ -26,13 +26,13 @@ class GuideActivity : Activity() {
             R.drawable.l_dumbbell to "Anotá peso y repeticiones: la próxima vez ves lo que hiciste.",
             R.drawable.l_footprints to "En Salidas se registra el recorrido, también con la pantalla apagada.",
         ), "Abrir Entrenar") { MiniApp.ENTRENAR.intent(it) },
-        Part(R.drawable.l_user, "Ficha", listOf(
+        Part(R.drawable.l_user, "Perfil", listOf(
             R.drawable.l_pencil to "Poné tu foto, tu profesión y lo que te gusta.",
             R.drawable.l_chart_line to "Tus niveles suben con lo que hacés. También podés seguir tu peso y tus medidas.",
-        ), "Abrir Ficha") { MiniApp.FICHA.intent(it) },
+        ), "Abrir Perfil") { MiniApp.FICHA.intent(it) },
         Part(R.drawable.l_clock, "Reloj", listOf(
             R.drawable.l_alarm_clock to "Alarmas, temporizador y cronómetro. Se abre tocando la hora del inicio.",
-            R.drawable.l_sliders to "Mantené apretada la hora para cambiar el tipo de reloj, su tamaño y de qué lado va.",
+            R.drawable.l_sliders to "Mantené apretada la hora para cambiar el tipo de reloj, su tamaño, de qué lado va y los colores de la hora, los minutos y el fondo.",
         ), "Abrir Reloj") { MiniApp.RELOJ.intent(it) },
         Part(R.drawable.l_note, "Notas", listOf(
             R.drawable.l_list_checks to "Texto suelto o una lista para tildar. Se guardan solas.",
@@ -49,13 +49,9 @@ class GuideActivity : Activity() {
         ), "Ver lo que conozco") { panel(it, SettingsActivity.FOG) },
         Part(R.drawable.l_cloud_rain, "Clima", listOf(
             R.drawable.l_thermometer to "La temperatura va junto al reloj. Tocala para ver las próximas horas y la semana.",
-            R.drawable.l_sparkles to "El mapa se nubla o se llueve según el tiempo real. Ahí mismo elegís cuánto se nota y probás cómo queda cada uno.",
+            R.drawable.l_sparkles to "El mapa se nubla o se llueve según el pronóstico. Ahí mismo elegís cuánto se nota y probás cómo queda cada uno.",
+            R.drawable.l_pencil to "Si afuera está distinto, tocá No está así y elegí cómo está.",
         ), "Ver el clima") { panel(it, SettingsActivity.WEATHER) },
-        Part(R.drawable.l_bell, "Avisos y música", listOf(
-            R.drawable.l_bell to "Las apps con avisos llevan una marca, en el inicio y en la lista. Puede ser un punto o el número.",
-            R.drawable.l_music to "Cuando suena algo, la canción aparece sobre el mapa con sus controles. Tocala para abrir el reproductor.",
-            R.drawable.l_shield to "Android pide un permiso para leer los avisos. Mapa Vivo solo los cuenta.",
-        ), "Avisos y música") { panel(it, SettingsActivity.NOTICES) },
         Part(R.drawable.l_palette, "Estilos", listOf(
             R.drawable.l_cloud_sun to "Con Cambiar según la hora, el mapa pasa solo de día a atardecer y noche.",
             R.drawable.l_sliders to "Personalizar cambia cada color y elige qué se ve: calles, edificios, nombres.",
@@ -67,7 +63,7 @@ class GuideActivity : Activity() {
         Part(R.drawable.l_grid, "Apps e íconos", listOf(
             R.drawable.l_palette to "Cada paleta trae sus propios íconos. Podés ponerle los de otro juego y cambiarles el color.",
             R.drawable.l_plus to "En la lista de apps, mantené apretada una para ponerla en el inicio.",
-            R.drawable.l_move to "Mantené apretado el mapa y tocá Apps: elegís el orden, el tamaño y dónde van los botones de cámara y transporte.",
+            R.drawable.l_move to "Mantené apretado el mapa y tocá Dock: elegís el orden, el tamaño y dónde van los botones de cámara y transporte.",
         ), "Cambiar los íconos") { panel(it, SettingsActivity.ICONS) },
         Part(R.drawable.l_download, "Sin internet y copia", listOf(
             R.drawable.l_map to "Descargá tu zona para ver el mapa sin conexión.",

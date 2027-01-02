@@ -100,15 +100,6 @@ class Prefs(context: Context) {
         get() = sp.getFloat(KEY_WEATHER_FORCE, 0.65f).coerceIn(MIN_WEATHER, 1f)
         set(v) = sp.edit().putFloat(KEY_WEATHER_FORCE, v).apply()
 
-    /** Marca en las apps con avisos y barra de la canción que suena. Sin el permiso de Android no se ve ninguna. */
-    var noticeMark: NoticeMark
-        get() = NoticeMark.entries.firstOrNull { it.name == sp.getString(KEY_NOTICE_MARK, null) } ?: NoticeMark.PUNTO
-        set(v) = sp.edit().putString(KEY_NOTICE_MARK, v.name).apply()
-
-    var musicBar: Boolean
-        get() = sp.getBoolean(KEY_MUSIC_BAR, true)
-        set(v) = sp.edit().putBoolean(KEY_MUSIC_BAR, v).apply()
-
     /** Sonidos de la app: si van, si también los hay al tocar botones, a qué volumen y de qué juego (null: el de la paleta). */
     var sounds: Boolean
         get() = sp.getBoolean(KEY_SOUNDS, true)
@@ -244,10 +235,14 @@ class Prefs(context: Context) {
         get() = IconTone.of(sp.getString(KEY_ICON_INK + "_" + world.file, null))
         set(v) = sp.edit().putString(KEY_ICON_INK + "_" + world.file, v?.name).apply()
 
-    /** Color del reloj, aparte para cada paleta; null deja el de la paleta. */
-    var clockInk: IconTone?
-        get() = IconTone.of(sp.getString(KEY_CLOCK_INK + "_" + world.file, null))
-        set(v) = sp.edit().putString(KEY_CLOCK_INK + "_" + world.file, v?.name).apply()
+    /** Color de una parte del reloj, aparte para cada paleta: el nombre de un [IconTone] o un color escrito como #RRGGBB; null es el automático. */
+    fun clockColor(part: ClockPart): String? = sp.getString(part.key(world), null)
+    fun setClockColor(part: ClockPart, value: String?) = sp.edit().putString(part.key(world), value).apply()
+
+    /** El cielo corregido a mano y hasta cuándo vale. */
+    var skyFixed: String?
+        get() = sp.getString(KEY_SKY_FIXED, null)
+        set(v) = sp.edit().putString(KEY_SKY_FIXED, v).apply()
 
     /** Aparte para cada paleta. Hasta la 0.25 era uno solo: ese vale donde no se eligió otro. */
     var iconStyle: IconStyle
@@ -273,8 +268,6 @@ class Prefs(context: Context) {
         const val KEY_SOUND_TAPS = "sonidos_toques"
         const val KEY_SOUND_VOLUME = "sonidos_volumen"
         const val KEY_SOUND_SET = "sonidos_juego"
-        const val KEY_NOTICE_MARK = "notice_mark"
-        const val KEY_MUSIC_BAR = "music_bar"
         const val KEY_WEATHER = "weather"
         const val KEY_WEATHER_CLOCK = "weather_clock"
         const val KEY_WEATHER_MAP = "weather_map"
@@ -319,6 +312,7 @@ class Prefs(context: Context) {
         /** Paletas según la hora ([DayCycle]). */
         const val KEY_CYCLE = "day_cycle"
         const val KEY_CLOCK_INK = "clock_ink"
+        const val KEY_SKY_FIXED = "weather_fixed"
         const val KEY_ICON_BACK = "icon_back"
         const val KEY_ICON_INK = "icon_ink"
         const val KEY_ICONS_LIST = "icons_list"

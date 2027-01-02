@@ -3,6 +3,7 @@ package com.pronectis.mapavivo
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.app.WallpaperManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -27,6 +28,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Switch
@@ -307,7 +309,6 @@ class SettingsActivity : Activity() {
             SOUNDS -> SoundSheet.show(this)
             FOG -> FogSheet.show(this, map, ::onLookChanged)
             WEATHER -> WeatherSheet.show(this)
-            NOTICES -> NoticeSheet.show(this)
             else -> return
         }
         intent.removeExtra(EXTRA_PANEL)
@@ -641,56 +642,111 @@ class SettingsActivity : Activity() {
 
     // --- Ajustes ---
 
+    /** Arriba el tutorial y debajo una sección por tema: cada cosa está en una sola. */
     private fun showSettings() {
         Ui.sheet(this, "Ajustes", 0.7f, dim = true) { dialog, box ->
-            fun action(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
-            listOf(
-                action(R.drawable.l_user, "Ficha", "Ficha de jugador") { startActivity(MiniApp.FICHA.intent(this)) },
-                action(R.drawable.l_run, "Entrenar", "Entrenar") { startActivity(MiniApp.ENTRENAR.intent(this)) },
-                action(R.drawable.l_home, "Inicio", "Pantalla de inicio (a prueba)", ::showHomeSetup),
-                action(R.drawable.l_clock, "Reloj", "Reloj del inicio", ::showClock),
-                action(R.drawable.l_cloud_sun, "Según la hora", "Paletas según la hora") { DayCycleSheet.show(this, ::showWorld) },
-                action(R.drawable.l_palette, "Estilo", "Personalizar el estilo") { StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show() },
-                action(R.drawable.l_grid, "Íconos", "Íconos de las apps") { IconSheet.show(this, changed = ::onLookChanged) },
-                action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
-                action(R.drawable.l_cloud, "Niebla", "Niebla de guerra") { FogSheet.show(this, map, ::onLookChanged) },
-                action(R.drawable.l_cloud_rain, "Clima", "Clima") { WeatherSheet.show(this) },
-                action(R.drawable.l_map, "Sin internet", "Mapa sin internet") { OfflineSheet.show(this) },
-                action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
-                action(R.drawable.l_book_open, "Tutorial", "Tutorial") { startActivity(Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
-                action(R.drawable.l_volume_2, "Sonidos", "Sonidos") { SoundSheet.show(this) },
-                action(R.drawable.l_bell, "Avisos", "Avisos y música") { NoticeSheet.show(this) },
-                action(R.drawable.l_flag, "Misiones", "Misiones") { startActivity(MiniApp.MISIONES.intent(this)) },
-                action(R.drawable.l_info, "Diagnóstico", "Diagnóstico del fondo", ::showReport),
-            ).chunked(4).forEach { part -> box.addView(Ui.actions(this, part).apply {
-                repeat(4 - part.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) }) }
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
-            fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).skin().apply {
-                text = label
-                Ui.lead(this, text)
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                minHeight = dp(54)
-                isChecked = value
-                setOnCheckedChangeListener { _, checked -> change(checked) }
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-
-            toggle("Mostrar lugares y misiones", prefs.showPlaces) { prefs.showPlaces = it; refreshOverlay() }
-            toggle("Tarjeta con la próxima misión", prefs.showHud) { prefs.showHud = it }
-            toggle("Mover el mapa al cambiar de pantalla", prefs.parallax) { prefs.parallax = it }
-            box.addView(Ui.iconText(this, "Movimiento del fondo al mover el celular", 16f).apply { setPadding(0, dp(12), 0, dp(8)) })
-            box.addView(Ui.chips(this, Motion.entries.map { it.title }, prefs.motion.ordinal) { prefs.motion = Motion.entries[it] })
-
-            val status = when {
-                !LocationHelper.hasPermission(this) -> "Ubicación: sin permiso. El fondo muestra la última zona guardada."
-                !hasBackground() -> "Ubicación: solo con la app abierta."
-                else -> "Ubicación: permitida todo el tiempo ✓"
-            }
-            box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
-            box.addView(Ui.text(this,
-                "${MapRenderer.ATTRIBUTION}. ${TransitSheet.CREDIT}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons y Material Symbols (Apache 2.0), Lucide (ISC), Phosphor y Pixelarticons (MIT), Temaki y Maki (CC0), y Game-icons.net, de Lorc, Delapouite y otros (CC BY 3.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
-                11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
+            fun action(icon: Int, label: String, run: () -> Unit) = Ui.Action(icon, label) { dialog.dismiss(); run() }
+            box.addView(Ui.wideButton(this, "Tutorial", Ui.PINK, Ui.DARK) { dialog.dismiss(); startActivity(Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(12) })
+            tiles(box, listOf(
+                action(R.drawable.l_map, "Mapa", ::showMapSection),
+                action(R.drawable.l_grid, "Dock", ::showDockSection),
+                action(R.drawable.l_clock, "Reloj", ::showClock),
+                action(R.drawable.l_user, "Perfil", ::showProfileSection),
+                action(R.drawable.l_flag, "Misiones", ::showMissionsSection),
+                action(R.drawable.l_wrench, "Avanzada", ::showAdvancedSection),
+            ))
         }
+    }
+
+    private fun tiles(box: LinearLayout, list: List<Ui.Action>) = list.chunked(3).forEach { part ->
+        box.addView(Ui.actions(this, part).apply {
+            // Con menos de tres en el renglón, los botones quedan del mismo tamaño que los de arriba.
+            if (list.size > 3) repeat(3 - part.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) }) }
+        }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) })
+    }
+
+    /** Una sección, con la flecha para volver a las demás. */
+    private fun section(title: String, fill: (Dialog, LinearLayout) -> Unit) {
+        var back = {}
+        val head = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ImageButton(context).apply {
+                setImageResource(R.drawable.l_left)
+                setColorFilter(Color.WHITE)
+                contentDescription = "Volver a Ajustes"
+                background = Ui.pressable(Ui.FIELD, dp(20).toFloat())
+                setOnClickListener { back() }
+            }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+            addView(Ui.iconText(context, title, 20f, bold = true))
+        }
+        val dialog = Ui.sheet(this, title, 0.7f, dim = true, head = head, fill = fill)
+        back = { dialog.dismiss(); showSettings() }
+    }
+
+    private fun LinearLayout.toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = addView(Switch(context).skin().apply {
+        text = label
+        Ui.lead(this, text)
+        textSize = 16f
+        setTextColor(Color.WHITE)
+        minHeight = dp(54)
+        isChecked = value
+        setOnCheckedChangeListener { _, checked -> change(checked) }
+    }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+
+    private fun showMapSection() = section("Mapa") { dialog, box ->
+        fun action(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
+        tiles(box, listOf(
+            action(R.drawable.l_palette, "Estilo", "Elegir estilo", ::showWorlds),
+            action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
+            action(R.drawable.l_bus, "Líneas", "Líneas de colectivo y subte") { transit?.search() },
+            action(R.drawable.l_cloud_rain, "Clima", "Clima") { WeatherSheet.show(this) },
+            action(R.drawable.l_cloud, "Niebla", "Niebla de guerra") { FogSheet.show(this, map, ::onLookChanged) },
+            action(R.drawable.l_download, "Sin internet", "Mapa sin internet") { OfflineSheet.show(this) },
+        ))
+        box.toggle("Mostrar lugares y misiones", prefs.showPlaces) { prefs.showPlaces = it; refreshOverlay() }
+        box.toggle("Mover el mapa al cambiar de pantalla", prefs.parallax) { prefs.parallax = it }
+        box.addView(Ui.iconText(this, "Movimiento del fondo al mover el celular", 16f).apply { setPadding(0, dp(12), 0, dp(8)) })
+        box.addView(Ui.chips(this, Motion.entries.map { it.title }, prefs.motion.ordinal) { prefs.motion = Motion.entries[it] })
+    }
+
+    private fun showDockSection() = section("Dock") { dialog, box ->
+        fun action(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
+        tiles(box, listOf(
+            action(R.drawable.l_move, "Orden", "Orden y tamaño de las apps") { HomeActivity.open(this, order = true) },
+            action(R.drawable.l_palette, "Íconos", "Íconos de las apps") { IconSheet.show(this, changed = ::onLookChanged) },
+            action(R.drawable.l_home, "Inicio", "Pantalla de inicio", ::showHomeSetup),
+        ))
+    }
+
+    private fun showProfileSection() = section("Perfil") { dialog, box ->
+        tiles(box, listOf(
+            Ui.Action(R.drawable.l_user, "Mi perfil") { dialog.dismiss(); startActivity(MiniApp.FICHA.intent(this)) },
+            Ui.Action(R.drawable.l_run, "Entrenar") { dialog.dismiss(); startActivity(MiniApp.ENTRENAR.intent(this)) },
+        ))
+    }
+
+    private fun showMissionsSection() = section("Misiones") { dialog, box ->
+        box.addView(Ui.wideButton(this, "Abrir Misiones", Ui.FIELD, Color.WHITE) { dialog.dismiss(); startActivity(MiniApp.MISIONES.intent(this)) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) })
+        box.toggle("Tarjeta con la próxima misión", prefs.showHud) { prefs.showHud = it }
+    }
+
+    private fun showAdvancedSection() = section("Avanzada") { dialog, box ->
+        fun action(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
+        tiles(box, listOf(
+            action(R.drawable.l_volume_2, "Sonidos", "Sonidos") { SoundSheet.show(this) },
+            action(R.drawable.l_save, "Copia", "Copia de seguridad", ::showBackup),
+            action(R.drawable.l_info, "Diagnóstico", "Diagnóstico del fondo", ::showReport),
+        ))
+        val status = when {
+            !LocationHelper.hasPermission(this) -> "Ubicación: sin permiso. El fondo muestra la última zona guardada."
+            !hasBackground() -> "Ubicación: solo con la app abierta."
+            else -> "Ubicación: permitida todo el tiempo ✓"
+        }
+        box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
+        box.addView(Ui.text(this,
+            "${MapRenderer.ATTRIBUTION}. ${TransitSheet.CREDIT}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons y Material Symbols (Apache 2.0), Lucide (ISC), Phosphor y Pixelarticons (MIT), Temaki y Maki (CC0), y Game-icons.net, de Lorc, Delapouite y otros (CC BY 3.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
+            11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
     }
 
     /** Prender o apagar Mapa Vivo como pantalla de inicio. Hasta que se prende, Android ni la ofrece. */
@@ -727,7 +783,7 @@ class SettingsActivity : Activity() {
     // --- Copia de seguridad ---
 
     private fun showBackup() = Ui.sheet(this, "Copia de seguridad", 0.6f, dim = true) { dialog, box ->
-        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, notas, entrenamientos, ficha, zonas destapadas, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
+        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, notas, entrenamientos, perfil, zonas destapadas, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
         box.addView(Ui.wideButton(this, "Guardar una copia", Ui.PINK, Ui.DARK) {
             dialog.dismiss()
             openFile(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, Backup.fileName()), REQ_EXPORT)
@@ -1045,7 +1101,6 @@ class SettingsActivity : Activity() {
         const val OFFLINE = "sin_internet"
         const val FOG = "niebla"
         const val WEATHER = "clima"
-        const val NOTICES = "avisos"
         const val SOUNDS = "sonidos"
         /** Id de la misión o rutina a la que le falta el punto en el mapa. */
         const val EXTRA_SPOT = "punto"

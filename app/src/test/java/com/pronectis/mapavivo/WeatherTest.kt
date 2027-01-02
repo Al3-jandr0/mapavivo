@@ -46,4 +46,30 @@ class WeatherTest {
             assertEquals("$code", Sky.of(code) in rain, Sky.amount(code) > 0)
         assertTrue(Sky.amount(65) > Sky.amount(51))
     }
+
+    @Test fun lluviaSoloSiSeConfirma() {
+        assertEquals("un modelo de cuatro no alcanza", 2, RainCheck.settle(95, 1.2, 40.0, listOf(1.2, 0.0, 0.0, 0.0)))
+        assertEquals("empate: no llueve", 3, RainCheck.settle(61, 1.2, 90.0, listOf(1.2, 0.5, 0.0, 0.0)))
+        assertEquals(95, RainCheck.settle(95, 0.0, 90.0, listOf(1.2, 0.5, 0.3, 0.0)))
+        assertEquals("sin modelos manda el agua", 1, RainCheck.settle(95, 0.0, 10.0, emptyList()))
+        assertEquals(61, RainCheck.settle(61, 0.4, 90.0, listOf(0.0)))
+        assertEquals("sin ningún dato queda lo que dice", 61, RainCheck.settle(61, null, null, emptyList()))
+        assertEquals("lo seco no se toca", 45, RainCheck.settle(45, 2.0, 90.0, listOf(1.0, 1.0)))
+    }
+
+    @Test fun modelosQueFaltanNoCuentan() {
+        val answer = JSONObject("""{"current":{"precipitation_ecmwf_ifs025":0.3,"precipitation_gfs_seamless":null,"precipitation_icon_seamless":0}}""")
+        assertEquals(listOf(0.3, 0.0), RainCheck.read(answer))
+        assertEquals(emptyList<Double>(), RainCheck.read(JSONObject("{}")))
+        val f = Forecast(start, -34.6, -58.38, sample().apply { getJSONObject("current").put("weather_code", 95).put("precipitation", 0.0).put("cloud_cover", 50) })
+        assertEquals(Sky.ALGO_NUBLADO, f.now(start + minute)!!.sky)
+    }
+
+    @Test fun cadaCieloTieneSuCodigo() { for (sky in Sky.entries) assertEquals(sky, Sky.of(sky.code)) }
+
+    @Test fun colorDelRelojIdaYVuelta() {
+        assertEquals("#0A1B2C", ClockPart.write(0xFF0A1B2C.toInt()))
+        assertEquals(0xFF0A1B2C.toInt(), ClockPart.parse("#0A1B2C"))
+        for (bad in listOf("", "#12", "#GGGGGG", "#-12345", "NINGUNO", "0A1B2C7")) assertNull(bad, ClockPart.parse(bad))
+    }
 }
