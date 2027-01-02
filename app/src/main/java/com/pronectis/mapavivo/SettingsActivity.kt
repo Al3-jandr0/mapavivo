@@ -254,7 +254,7 @@ class SettingsActivity : Activity() {
             isRotateGesturesEnabled = false
             isTiltGesturesEnabled = false
         }
-        m.setMinZoomPreference(MIN_ZOOM)
+        m.setMinZoomPreference(WIDE_ZOOM)
         m.setMaxZoomPreference(MAX_ZOOM)
         val (lat, lon) = prefs.lastFix() ?: (Prefs.DEFAULT_LAT to Prefs.DEFAULT_LON)
         m.moveCamera(CameraUpdateFactory.newCameraPosition(camera(LatLng(lat, lon))))
@@ -268,7 +268,7 @@ class SettingsActivity : Activity() {
             overlay.invalidate()
             // El zoom que se elige con los dedos es el que usa el fondo, salvo que se esté ubicando un lugar.
             val zoom = m.cameraPosition.zoom.toFloat()
-            if (pinching && !placing && abs(zoom - prefs.zoom) > 0.05f) prefs.zoom = zoom
+            if (pinching && !placing && zoom >= MIN_ZOOM && abs(zoom - prefs.zoom) > 0.05f) prefs.zoom = zoom
             pinching = false
         }
         m.addOnMapLongClickListener { point ->
@@ -1013,6 +1013,8 @@ class SettingsActivity : Activity() {
         private const val REQ_EXPORT = 4
         private const val REQ_IMPORT = 5
         private const val MIN_ZOOM = 12.0
+        /** Para ver entero el recorrido de una línea; de acá a [MIN_ZOOM] el fondo no cambia. */
+        private const val WIDE_ZOOM = 8.0
         private const val MAX_ZOOM = 18.0
     }
 }
