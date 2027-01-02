@@ -39,7 +39,7 @@ enum class IconPack(val title: String, val set: GlyphSet, val plate: Plate, val 
     RED_DEAD("Red Dead", GlyphSet.RUNE, Plate.POSTER, Finish.DOUBLE),
     CYBERPUNK("Cyberpunk", GlyphSet.SHARP, Plate.CHAMFER, Finish.GLOW),
     MINECRAFT("Minecraft", GlyphSet.PIXEL, Plate.SQUARE, Finish.BEVEL),
-    FALLOUT("Fallout", GlyphSet.PIXEL, Plate.ROUND, Finish.SCAN),
+    FALLOUT("Fallout", GlyphSet.PIXEL, Plate.PIXELS, Finish.SCAN),
     SAN_ANDREAS("San Andreas", GlyphSet.SOLID, Plate.SQUARE, Finish.DOUBLE),
     NFS("NFS Heat", GlyphSet.SHARP, Plate.TILT, Finish.GLOW),
     WITCHER("The Witcher", GlyphSet.RUNE, Plate.DIAMOND, Finish.DOUBLE),
