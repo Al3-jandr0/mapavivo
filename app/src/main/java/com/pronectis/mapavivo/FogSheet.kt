@@ -42,7 +42,7 @@ object FogSheet {
             fun paint() {
                 content.removeAllViews()
                 if (!prefs.fog) {
-                    content.addView(Ui.text(activity, "El mapa queda tapado y se destapa por donde vas a pie o en bici. Al prenderla podés marcar lo que ya conocés.", 14f, Ui.MUTED), gap(4))
+                    content.addView(Ui.text(activity, "El mapa queda tapado y se destapa de a secciones: la que pisás a pie o en bici se abre entera. Al prenderla podés marcar lo que ya conocés.", 14f, Ui.MUTED), gap(4))
                     return
                 }
                 content.addView(LinearLayout(activity).apply {

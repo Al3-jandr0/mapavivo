@@ -59,9 +59,8 @@ object Pay {
     /** 10, más 5 por kilómetro entero, hasta 60. */
     fun run(meters: Int) = if (meters < RUN_METERS) null else (10 + 5 * (meters / 1000)).coerceAtMost(60)
 
-    /** Cada [ZONE] cuadritos de mapa nuevos en el día, que es alrededor de un kilómetro por calles desconocidas: 5, hasta 30. */
-    const val ZONE = 100
-    fun explore(cells: Int) = (cells / ZONE * 5).coerceAtMost(30)
+    /** 5 por cada sección nueva del mapa en el día, hasta 30. */
+    fun explore(sections: Int) = (sections * 5).coerceAtMost(30)
     /** Qué parte del barrio hay que conocer, en porcentaje, y cuánto paga. Una sola vez cada una. */
     val MARKS = listOf(10 to 25, 25 to 50, 50 to 100, 75 to 150)
 

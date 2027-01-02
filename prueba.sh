@@ -276,7 +276,7 @@ elif [ "$MODO" = cajon ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
  gr(){ echo "[grupos $1] $(adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep -E 'app_|drawer' | sed 's/&quot;/"/g' | tr -d '\n' | cut -c1-500)"; }
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15; shot 00-inicio; adb shell input swipe 965 1288 965 1288 1000; sleep 2; shot 00b-menu; adb shell input keyevent BACK; sleep 1
- tap "Todas las apps"; sleep 1; shot 01-grupos; adb shell input swipe 540 1900 540 700 500; sleep 1; shot 02-abajo; adb shell input swipe 540 700 540 1900 300; sleep 1
+ tap "Todas las apps"; sleep 1; shot 01-grupos; adb shell input swipe 540 1900 540 700 500; sleep 1; shot 02-abajo; adb shell input swipe 540 1000 540 2000 300; sleep 1
  tap "Redes y chat"; shot 03-cerrado; gr cerrado; tap "Redes y chat, cerrado"; tap "Ordenar las apps"; shot 04-orden; tap "A a la Z"; adb shell input keyevent BACK; sleep 1; shot 05-letras; tap "Calendar"; sleep 3; adb shell input keyevent HOME; sleep 3; tap "Todas las apps"; tap "Ordenar las apps"; tap "Más usadas"; adb shell input keyevent BACK; sleep 1; shot 06-uso
  tap "Ordenar las apps"; tap "Por grupos"; adb shell input keyevent BACK; sleep 1; dd=$(tap "Calendar" | grep -o '[0-9]* [0-9]*$'); sleep 3; adb shell input keyevent HOME; sleep 3; tap "Todas las apps"; echo "calendar $dd"; adb shell input swipe $dd $dd 900; sleep 2; shot 07-menu; tap "Cambiar de grupo"; sleep 1; shot 08-grupo; tap "Crear un grupo"; adb shell input text "Mios"; tap "Crear"; sleep 1; shot 09-movida; gr movida
  tap "Buscar app"; adb shell input text "ca"; sleep 2; shot 10-busca
@@ -582,8 +582,17 @@ Q
  mundo leonida_noche 15.6 -34.6085 -58.3645
  nb(){ echo "[niebla $1] $(adb shell "run-as $P cat files/niebla.json" | python3 -c "
 import sys,json,base64
-o=json.loads(sys.stdin.read()); print(o['dia'],'hoy',o['hoy'],'cuadritos',sum(bin(int.from_bytes(base64.b64decode(v+'=='),'big')).count('1') for v in o['visto'].values()))") $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | grep -o '"id":"z[^}]*')"; }
+o=json.loads(sys.stdin.read()); print(o['dia'],'hoy',o['hoy'],'secciones',sum(sum(v[1::2]) for v in o.get('secciones',{}).values()))") $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | grep -o '"id":"z[^}]*')"; }
  anda(){ for k in $(seq 0 $5); do adb emu geo fix $(python3 -c "print('%.6f %.6f'%($1+($3-$1)*$k/$5,$2+($4-$2)*$k/$5))") >/dev/null; sleep ${6:-5}; done; }
+ python3 - <<'Q'
+import json,base64,math,struct
+n=1<<20; x0=int((-58.3645+180)/360*n); s=math.sin(math.radians(-34.6085)); y0=int((.5-math.log((1+s)/(1-s))/(4*math.pi))*n); b={}
+for i in range(60):
+    for j in range(4):
+        x,y=x0+i,y0+j; k='%d_%d'%(x>>6,y>>4); b.setdefault(k,[0]*16)[y&15]|=1<<(x&63)
+json.dump({'dia':'2026-12-30','hoy':240,'pintado':0,'visto':{k:base64.b64encode(struct.pack('>16Q',*v)).decode().rstrip('=') for k,v in b.items()}},open('nb.json','w'))
+Q
+ adb push -q nb.json /data/local/tmp/nb.json; adb shell "run-as $P sh -c 'mkdir -p files; cat > files/niebla.json' < /data/local/tmp/nb.json"
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 22; shot 00-apagado
  menu(){ adb shell input swipe 700 1250 700 1250 900; sleep 2; }
  menu; tap "Niebla de guerra"; shot 00b-panel; tap "~Tapar lo que no conozco"; sleep 4; shot 00c-prendida; nb prendida; adb shell input keyevent BACK; sleep 2; shot 00d-tapado
@@ -595,17 +604,18 @@ o=json.loads(sys.stdin.read()); print(o['dia'],'hoy',o['hoy'],'cuadritos',sum(bi
  adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; baja; baja; shot 08-ficha; tap "Exploración"; sleep 1; shot 09-desde-ficha; adb shell input keyevent HOME; sleep 2
  for w in leonida_misiones green_terminal mojave pixel; do adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; sed -i -E 's#<string name="world">[^<]*<#<string name="world">'$w'<#; s#name="niebla_densidad" value="[^"]*"#name="niebla_densidad" value="0.78"#' v.xml; adb push -q v.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; adb shell input keyevent HOME; sleep 14; shot 10-$w; done
  menu; tap "Niebla de guerra"; tap "~Marcar lo que ya conozco"; sleep 9; shot 20-marcar; frente marcar
- adb shell input swipe 200 500 900 900 900; sleep 2; shot 21-trazo; nb trazo; tap "Grueso"; adb shell input swipe 250 1100 800 1100 700; sleep 2; shot 22-grueso; tap "Tapar"; tap "Fino"; adb shell input swipe 300 1000 750 1200 700; sleep 2; shot 23-tapar; nb tapar
- tap "Deshacer"; sleep 1; shot 24-deshacer; nb deshacer; tap "Destapar mi barrio"; sleep 2; shot 25-barrio; nb barrio; tap "Destapar alrededor de mis lugares"; sleep 2; shot 26-lugares; tap "Listo"; sleep 3; shot 27-vuelta; frente vuelta
+ adb shell input tap 540 700; sleep 2; shot 20b-toque; nb toque; adb shell input swipe 800 900 300 500 500; sleep 2; shot 20c-movido; nb movido
+ tap "Destapar"; adb shell input swipe 200 500 900 900 900; sleep 2; shot 21-trazo; nb trazo; tap "Grueso"; adb shell input swipe 250 1100 800 1100 700; sleep 2; shot 22-grueso; tap "Tapar"; tap "Fino"; adb shell input swipe 300 1000 750 1200 700; sleep 2; shot 23-tapar; nb tapar
+ tap "Deshacer"; sleep 1; shot 24-deshacer; nb deshacer; tap "Destapar mi barrio"; sleep 2; shot 25-barrio; nb barrio; tap "Mover"; tap "Buscar un lugar"; shot 26-buscar; tap "Ciudad, barrio o dirección"; adb shell input text "Mendoza"; tap "Buscar"; sleep 4; shot 27-resultados; tap "~Mendoza,"; sleep 8; shot 28-mendoza; tap "Destapar todo lo que se ve"; sleep 2; shot 29-todo; nb todo; tap "Listo"; sleep 3; shot 29b-vuelta; frente vuelta
  abrir 8; shot 11-app; tap "Ajustes"; shot 12-ajustes; tap "Niebla de guerra"; shot 13-panel-app; tap "Volver a tapar todo"; sleep 1; shot 14-pregunta; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
  fijar "" "Home screen"; sleep 8; shot 15-fondo
 elif [ "$MODO" = caminar ]; then
  mundo leonida_noche 16 -34.6085 -58.3645; sed -i 's#<map>#<map><boolean name="niebla" value="true" />#' n.xml; seed n.xml
  cu(){ echo "[cuadritos $1] $(adb shell "run-as $P cat files/niebla.json" | python3 -c "
 import sys,json,base64
-o=json.loads(sys.stdin.read()); print(o['hoy'])")"; }
+o=json.loads(sys.stdin.read()); print(o['hoy'],o.get('secciones'))")"; }
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 18
- for k in $(seq 0 30); do adb emu geo fix -58.3645 $(python3 -c "print('%.6f'%(-34.6085+$k*0.00006))") >/dev/null; sleep 4; [ $((k%10)) = 0 ] && cu $k; done; sleep 6; cu final; shot 00-camine
+ for k in $(seq 0 30); do adb emu geo fix -58.3645 $(python3 -c "print('%.6f'%(-34.6085+$k*0.0002))") >/dev/null; sleep 4; [ $((k%10)) = 0 ] && cu $k; done; sleep 6; cu final; shot 00-camine
 elif [ "$MODO" = acomodar ]; then
  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
  mundo leonida_noche 16 -34.6085 -58.3645
@@ -622,6 +632,7 @@ Q
  menu(){ adb shell input swipe 620 900 620 900 900; sleep 2; }
  adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 20; shot 00-igual
  menu; tap "Orden y tamaño de las apps"; sleep 1; shot 01-panel; tap "Centro"; sleep 1; shot 02-panel-centro; tap "Arriba"; sleep 1; shot 03-panel-arriba; tap "~Plegarlos"; sleep 1; shot 04-panel-plegado; adb shell input keyevent BACK; sleep 2; shot 05-centro
+ menu; tap "Orden y tamaño de las apps"; adb shell input swipe 540 1900 540 1500 300; sleep 1; adb shell input tap $(seek "Tamaño de los botones" 0.02); sleep 1; shot 05b-chicos; adb shell input tap $(seek "Tamaño de los botones" 0.98); sleep 1; shot 05c-grandes; adb shell input keyevent BACK; sleep 1; tap "Botones del mapa"; shot 05d-grandes; tap "Guardar los botones"; menu; tap "Orden y tamaño de las apps"; adb shell input swipe 540 1900 540 1500 300; sleep 1; adb shell input tap $(seek "Tamaño de los botones" 0.02); adb shell input keyevent BACK; sleep 1
  tap "Botones del mapa"; shot 06-desplegado; sleep 9; shot 07-plegado-solo; tap "Botones del mapa"; tap "Ajustar la cámara"; sleep 1; shot 08-camara; adb shell input keyevent BACK; sleep 1
  tap "Todas las apps"; sleep 1; shot 09-cajon; adb shell input keyevent BACK; sleep 1
  menu; tap "Orden y tamaño de las apps"; tap "Izquierda"; tap "Abajo"; sleep 1; adb shell input keyevent BACK; sleep 2; shot 10-izquierda; tap "Botones del mapa"; shot 11-izq-desplegado; adb shell input swipe 600 900 400 700 400; sleep 2; shot 12-movido; menu; shot 13-izq-menu; tap "Reloj"; sleep 1; shot 14-reloj; tap "Derecha"; sleep 1; shot 15-reloj-der; tap "Gigante"; sleep 1; shot 16-gigante; adb shell input keyevent BACK; sleep 1

@@ -154,12 +154,11 @@ open class HomeActivity : Activity(), Home {
         controls.addView(drawerButton, FrameLayout.LayoutParams(dp(62), dp(62), Gravity.END or Gravity.BOTTOM).apply { bottomMargin = dp(12) })
         recenter = Ui.roundButton(this, R.drawable.ic_locate, "Volver a mi ubicación") { follow() }.apply { visibility = View.GONE }
         fun tool(icon: Int, label: String, run: () -> Unit) = Ui.roundButton(this, icon, label) { if (unfolded) unfold(true); run() }.apply {
-            setPadding(dp(10), dp(10), dp(10), dp(10))
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         cameraButton = tool(R.drawable.l_sliders, "Ajustar la cámara", ::cameraSheet)
         Skin.bind(cameraButton) {
-            it.background = Ui.pressable(Skin.fade(Skin.now.pin, 0xD9), Ui.dp(it.context, 20).toFloat())
+            it.background = Ui.pressable(Skin.fade(Skin.now.pin, 0xD9), Ui.dp(it.context, 32).toFloat())
             it.setColorFilter(Color.WHITE)
         }
         subteButton = tool(R.drawable.l_train_front, "Recorridos del subte") { transit?.toggle() }
@@ -169,12 +168,12 @@ open class HomeActivity : Activity(), Home {
             setOnClickListener { unfold(!unfolded) }
         }
         Skin.bind(foldButton) {
-            it.background = Ui.pressable(Skin.fade(Skin.now.pin, 0x66), Ui.dp(it.context, 20).toFloat())
+            it.background = Ui.pressable(Skin.fade(Skin.now.pin, 0x66), Ui.dp(it.context, 32).toFloat())
             it.setColorFilter(0xD9FFFFFF.toInt())
         }
         paintTransit()
         tools = LinearLayout(this).apply { clipChildren = false; clipToPadding = false }
-        recenter.setPadding(dp(8), dp(8), dp(8), dp(8))
+        (recenter as ImageButton).scaleType = ImageView.ScaleType.FIT_CENTER
         controls.addView(tools, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
         if (safe) controls.addView(safeNotice(), FrameLayout.LayoutParams(dp(270), Ui.WRAP, Gravity.CENTER_VERTICAL or Gravity.START))
         insets(controls) { left, top, right, bottom ->
@@ -195,7 +194,7 @@ open class HomeActivity : Activity(), Home {
     /** Prendido, el botón del subte queda del color principal; el de colectivos, cuando hay una línea puesta. */
     private fun paintTransit() = listOf(subteButton to prefs.subte, busButton to (prefs.bus != null)).forEach { (button, on) ->
         Skin.bind(button) {
-            it.background = Ui.pressable(if (on) Skin.now.accent else Skin.fade(Skin.now.pin, 0xD9), Ui.dp(it.context, 20).toFloat())
+            it.background = Ui.pressable(if (on) Skin.now.accent else Skin.fade(Skin.now.pin, 0xD9), Ui.dp(it.context, 32).toFloat())
             (it as ImageButton).setColorFilter(if (on) Skin.now.base else Color.WHITE)
         }
     }
@@ -313,9 +312,9 @@ open class HomeActivity : Activity(), Home {
 
     /** Orden y tamaño de las apps, y lugar de los botones. Lo de abajo se levanta mientras tanto, para ver el cambio por encima del panel. */
     private fun layoutSheet() {
-        Ui.sheet(this, "Orden del inicio", 0.5f, dim = false) { _, box ->
+        Ui.sheet(this, "Orden del inicio", 0.56f, dim = false) { _, box ->
             box.addView(Ui.chips(this, AppsLayout.entries.map { it.title }, prefs.appsLayout.ordinal) { prefs.appsLayout = AppsLayout.entries[it] })
-            box.addView(Ui.slider(this, "Tamaño", Prefs.MIN_APPS, Prefs.MAX_APPS, prefs.appsSize) { prefs.appsSize = it }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
+            box.addView(Ui.slider(this, "Tamaño de las apps", Prefs.MIN_APPS, Prefs.MAX_APPS, prefs.appsSize) { prefs.appsSize = it }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
             box.addView(Ui.iconText(this, "Botones del mapa", 14f, Ui.MUTED), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8); bottomMargin = dp(8) })
             box.addView(LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -330,6 +329,7 @@ open class HomeActivity : Activity(), Home {
                     setOnCheckedChangeListener { _, on -> unfolded = false; prefs.toolsFold = on }
                 })
             })
+            box.addView(Ui.slider(this, "Tamaño de los botones", Prefs.MIN_TOOLS, Prefs.MAX_TOOLS, prefs.toolsSize) { prefs.toolsSize = it }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(10) })
         }.setOnDismissListener { raise(0) }
         raise(dp(LIFT))
     }
@@ -363,7 +363,7 @@ open class HomeActivity : Activity(), Home {
         if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) { styleChanged = true; if (started) handler.post(restyle) }
         if (key == Prefs.KEY_TRANSIT_REV) { shops?.transit(); paintTransit() }
         if (key == Prefs.KEY_SIDE_APPS || key == Prefs.KEY_APPS_LAYOUT || key == Prefs.KEY_APPS_SIZE) showSide()
-        if (key == Prefs.KEY_TOOLS_TOP || key == Prefs.KEY_TOOLS_FOLD) placeTools()
+        if (key == Prefs.KEY_TOOLS_TOP || key == Prefs.KEY_TOOLS_SIZE || key == Prefs.KEY_TOOLS_FOLD) placeTools()
         if (key == Prefs.KEY_APP_ICONS || key?.startsWith(Prefs.KEY_ICON_STYLE) == true || key?.startsWith(Prefs.KEY_ICON_BACK) == true || key?.startsWith(Prefs.KEY_ICON_INK) == true || key == Prefs.KEY_ICONS_LIST) showIcons()
     }
 
@@ -531,9 +531,14 @@ open class HomeActivity : Activity(), Home {
         }.let { if (end) it.reversed() else it }
         foldButton.setImageResource(if (unfolded) R.drawable.l_x else R.drawable.l_layers)
         foldButton.contentDescription = if (unfolded) "Guardar los botones" else "Botones del mapa"
-        if ((0 until tools.childCount).map(tools::getChildAt) != list) {
+        val size = (dp(40) * prefs.toolsSize).roundToInt()
+        if ((0 until tools.childCount).map(tools::getChildAt) != list || list[0].layoutParams.width != size) {
             tools.removeAllViews()
-            list.forEach { tools.addView(it, LinearLayout.LayoutParams(dp(40), dp(40)).apply { if (end) marginStart = dp(10) else marginEnd = dp(10) }) }
+            list.forEach {
+                val pad = if (it === recenter) size / 5 else size / 4
+                it.setPadding(pad, pad, pad, pad)
+                tools.addView(it, LinearLayout.LayoutParams(size, size).apply { if (end) marginStart = dp(10) else marginEnd = dp(10) })
+            }
         }
         tools.layoutParams = FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, toolsSide or if (top) Gravity.TOP else Gravity.BOTTOM).apply {
             if (top) {
@@ -1041,7 +1046,7 @@ open class HomeActivity : Activity(), Home {
     companion object {
         private const val PER_ROW = 6
         /** Lo que ocupa el panel de orden y tamaño. */
-        private const val LIFT = 262
+        private const val LIFT = 330
         private const val FOLD_MS = 8000L
         private const val EXTRA_TOUR = "recorrido"
 

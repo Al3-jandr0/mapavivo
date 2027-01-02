@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.location.Location
 import android.os.SystemClock
 import android.util.AtomicFile
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
@@ -18,154 +19,100 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sinh
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /**
- * Lo que ya se destapó, en cuadritos de unos 30 metros (los del mapa en el zoom 20). Van juntos de a 32 x 32, un bit cada uno:
- * toda una ciudad caminada entra en pocos KB.
+ * Lo que ya se destapó, en secciones: hexágonos fijos de unos 500 metros que cubren todo el mapa. Pisar una la destapa entera.
+ * Cada una se nombra por su columna y su fila; las filas impares van corridas media sección.
  */
-class FogGrid {
-    private val blocks = HashMap<Long, LongArray>()
-    var size = 0
-        private set
+class FogSections {
+    private val open = HashSet<Long>()
+    val size get() = open.size
 
-    fun has(x: Int, y: Int): Boolean = blocks[key(x, y)]?.let { it[slot(x, y)] ushr (x and 63) and 1L == 1L } ?: false
+    fun has(q: Int, r: Int) = key(q, r) in open
 
-    private fun key(x: Int, y: Int) = (x shr 6).toLong() shl 32 or (y shr 4).toLong()
-    private fun slot(x: Int, y: Int) = y and 15
+    /** Destapa la sección de un punto. Devuelve si era nueva. */
+    fun reveal(lat: Double, lon: Double) = open.add(at(lat, lon))
 
-    private fun open(x: Int, y: Int): Boolean {
-        val block = blocks.getOrPut(key(x, y)) { LongArray(16) }
-        val bit = 1L shl (x and 63)
-        if (block[slot(x, y)] and bit != 0L) return false
-        block[slot(x, y)] = block[slot(x, y)] or bit
-        size++
-        return true
-    }
+    /** Destapa todas las que tienen el centro a menos de [meters], y siempre la del punto. */
+    fun reveal(lat: Double, lon: Double, meters: Double) { reveal(lat, lon); around(lat, lon, meters) { open += it } }
 
-    /** Recorre los cuadritos cuyo centro queda a menos de [meters]. */
-    private inline fun around(lat: Double, lon: Double, meters: Double, each: (Int, Int) -> Unit) {
-        val x = column(lon)
-        val y = line(lat)
-        val reach = meters / side(lat)
-        for (row in floor(y - reach).toInt()..ceil(y + reach).toInt()) for (col in floor(x - reach).toInt()..ceil(x + reach).toInt()) {
-            val dx = col + 0.5 - x
-            val dy = row + 0.5 - y
-            if (dx * dx + dy * dy <= reach * reach && row in 0 until SPAN && col in 0 until SPAN) each(col, row)
-        }
-    }
+    fun cover(lat: Double, lon: Double, meters: Double = 0.0) { open -= at(lat, lon); around(lat, lon, meters) { open -= it } }
 
-    /** Destapa alrededor de un punto. Devuelve cuántos cuadritos eran nuevos. */
-    fun reveal(lat: Double, lon: Double, meters: Double = REACH): Int {
-        var fresh = 0
-        around(lat, lon, meters) { x, y -> if (open(x, y)) fresh++ }
-        return fresh
-    }
+    fun toggle(lat: Double, lon: Double) { val key = at(lat, lon); if (!open.remove(key)) open += key }
 
-    /** Vuelve a tapar alrededor de un punto. */
-    fun cover(lat: Double, lon: Double, meters: Double) = around(lat, lon, meters) { x, y ->
-        val block = blocks[key(x, y)]
-        val bit = 1L shl (x and 63)
-        if (block != null && block[slot(x, y)] and bit != 0L) { block[slot(x, y)] = block[slot(x, y)] and bit.inv(); size-- }
-    }
+    /** Destapa todo un rectángulo del mapa. */
+    fun fill(north: Double, west: Double, south: Double, east: Double) =
+        inside(longitudeUnits(west), latitudeUnits(north), longitudeUnits(east), latitudeUnits(south)) { q, r -> open += key(q, r) }
 
-    fun copy() = FogGrid().also { new -> blocks.forEach { (key, block) -> new.blocks[key] = block.copyOf() }; new.size = size }
+    fun copy() = FogSections().also { it.open += open }
 
     /** Qué parte está destapada a [meters] a la redonda, de 0 a 1. */
     fun share(lat: Double, lon: Double, meters: Double): Float {
         var all = 0
-        var open = 0
-        around(lat, lon, meters) { x, y -> all++; if (has(x, y)) open++ }
-        return if (all == 0) 0f else open / all.toFloat()
+        var known = 0
+        around(lat, lon, meters) { all++; if (it in open) known++ }
+        return if (all == 0) 0f else known / all.toFloat()
     }
 
     /** Superficie destapada, en km². */
-    fun area(): Double = blocks.entries.sumOf { (key, block) ->
-        val side = side(latitude(((key and 0xFFFFFFFFL) * 16 + 8).toDouble()))
-        block.sumOf { it.countOneBits() } * side * side / 1e6
+    fun area(): Double = open.sumOf { key -> (SIDE * cos(Math.toRadians(latitude(row(key) * 3.0)))).let { 1.5 * sqrt(3.0) * it * it } / 1e6 }
+
+    private inline fun around(lat: Double, lon: Double, meters: Double, each: (Long) -> Unit) {
+        val x = longitudeUnits(lon)
+        val y = latitudeUnits(lat)
+        val reach = meters / cos(Math.toRadians(lat)) / SIDE
+        inside(x - reach / HALF, y - reach * 2, x + reach / HALF, y + reach * 2) { q, r ->
+            val dx = (2 * q + (r and 1) - x) * HALF
+            val dy = (3 * r - y) / 2
+            if (dx * dx + dy * dy <= reach * reach) each(key(q, r))
+        }
     }
 
     // --- Dibujo ---
 
-    /** El contorno de lo destapado, en octavos de cuadrito y ya redondeado. Lo que va en el sentido del reloj es un hueco en la niebla; al revés, una isla tapada. */
+    /** El contorno de lo destapado, en medias secciones. Lo que va en el sentido del reloj es un hueco en la niebla; al revés, una isla tapada. */
     fun loops(): List<IntArray> {
-        // Cada borde se guarda por donde empieza, con lo destapado a la derecha. En una esquina que tocan dos cuadritos empiezan dos.
-        val edges = HashMap<Long, Int>()
-        fun edge(x: Int, y: Int, way: Int) { val at = spot(x, y); edges[at] = (edges[at] ?: 0) or (1 shl way) }
-        for ((key, block) in blocks) for (row in 0 until 16) {
-            val bits = block[row]
-            if (bits == 0L) continue
-            val y = ((key and 0xFFFFFFFFL) * 16 + row).toInt()
-            for (i in 0 until 64) {
-                if (bits ushr i and 1L == 0L) continue
-                val x = ((key ushr 32) * 64 + i).toInt()
-                if (!has(x, y - 1)) edge(x, y, EAST)
-                if (!has(x + 1, y)) edge(x + 1, y, SOUTH)
-                if (!has(x, y + 1)) edge(x + 1, y + 1, WEST)
-                if (!has(x - 1, y)) edge(x, y + 1, NORTH)
+        // En cada esquina se tocan tres secciones, así que de ahí sale un borde o ninguno.
+        val next = HashMap<Long, Long>()
+        for (key in open) {
+            val q = column(key)
+            val r = row(key)
+            val odd = r and 1
+            val x = 2 * q + odd
+            for (i in 0 until 6) {
+                val side = if (NEXT_R[i] == 0) NEXT_Q[i] else NEXT_Q[i] + odd
+                if (has(q + side, r + NEXT_R[i])) continue
+                val to = (i + 1) % 6
+                next[key(x + CORNER_X[i], 3 * r + CORNER_Y[i])] = key(x + CORNER_X[to], 3 * r + CORNER_Y[to])
             }
         }
         val loops = mutableListOf<IntArray>()
-        while (edges.isNotEmpty()) {
-            val start = edges.keys.first()
-            var x = (start ushr 32).toInt()
-            var y = start.toInt()
-            var way = Integer.numberOfTrailingZeros(edges.getValue(start))
-            val middles = ArrayList<Int>()
+        while (next.isNotEmpty()) {
+            val start = next.keys.first()
+            val points = ArrayList<Int>()
+            var spot = start
             while (true) {
-                val at = spot(x, y)
-                val left = edges[at] ?: break
-                // Donde se cruzan dos, doblar a la derecha sigue el mismo cuadrito.
-                if (middles.isNotEmpty()) way = (1 downTo -1).map { (way + it) and 3 }.first { left shr it and 1 == 1 }
-                val rest = left and (1 shl way).inv()
-                if (rest == 0) edges.remove(at) else edges[at] = rest
-                middles += x * 8 + DX[way] * 4
-                middles += y * 8 + DY[way] * 4
-                x += DX[way]
-                y += DY[way]
-                if (spot(x, y) == start && (edges[start] ?: 0) shr ((way + 1) and 3) and 1 == 0) break
+                val to = next.remove(spot) ?: break
+                points += column(spot)
+                points += row(spot)
+                spot = to
             }
-            loops += smooth(middles)
+            loops += points.toIntArray()
         }
         return loops
     }
 
-    private fun spot(x: Int, y: Int) = x.toLong() shl 32 or y.toLong()
-
-    /** Corta cada esquina y saca los puntos que quedan en línea recta. */
-    private fun smooth(middles: List<Int>): IntArray {
-        val count = middles.size / 2
-        val cut = IntArray(count * 4)
-        for (i in 0 until count) {
-            val next = (i + 1) % count
-            for (axis in 0..1) {
-                val a = middles[i * 2 + axis]
-                val b = middles[next * 2 + axis]
-                cut[i * 4 + axis] = (3 * a + b) / 4
-                cut[i * 4 + 2 + axis] = (a + 3 * b) / 4
-            }
-        }
-        val total = cut.size / 2
-        val out = ArrayList<Int>()
-        for (i in 0 until total) {
-            val p = (i + total - 1) % total
-            val n = (i + 1) % total
-            val turn = (cut[i * 2] - cut[p * 2]).toLong() * (cut[n * 2 + 1] - cut[i * 2 + 1]) - (cut[i * 2 + 1] - cut[p * 2 + 1]).toLong() * (cut[n * 2] - cut[i * 2])
-            if (turn != 0L) { out += cut[i * 2]; out += cut[i * 2 + 1] }
-        }
-        return out.toIntArray()
-    }
-
     /** El mundo tapado menos lo destapado, y el borde aparte. */
     fun geoJson(): String {
-        val loops = loops()
-        val (holes, islands) = loops.partition { area(it) > 0 }
+        val (holes, islands) = loops().partition { area(it) > 0 }
         fun ring(loop: IntArray) = buildString(loop.size * 11) {
             append('[')
             for (i in 0..loop.size / 2) {
                 val at = i % (loop.size / 2) * 2
                 if (i > 0) append(',')
-                append('[').append(round(longitude(loop[at] / 8.0))).append(',').append(round(latitude(loop[at + 1] / 8.0))).append(']')
+                append('[').append(round(longitude(loop[at].toDouble()))).append(',').append(round(latitude(loop[at + 1].toDouble()))).append(']')
             }
             append(']')
         }
@@ -181,30 +128,72 @@ class FogGrid {
 
     // --- Guardado ---
 
-    fun toJson(): JSONObject = JSONObject().also { o -> blocks.forEach { (key, block) ->
-        val bytes = java.nio.ByteBuffer.allocate(128).apply { block.forEach(::putLong) }.array()
-        o.put("${key ushr 32}_${key and 0xFFFFFFFFL}", Base64.getEncoder().withoutPadding().encodeToString(bytes))
-    } }
+    /** Por fila, dónde empieza cada tramo de secciones seguidas y cuántas son. */
+    fun toJson(): JSONObject = JSONObject().also { o ->
+        open.groupBy(::row).forEach { (row, keys) ->
+            val spans = JSONArray()
+            var from = 0
+            var count = 0
+            for (q in keys.map(::column).sorted()) {
+                if (count > 0 && q == from + count) count++ else {
+                    if (count > 0) spans.put(from).put(count)
+                    from = q
+                    count = 1
+                }
+            }
+            o.put("$row", spans.put(from).put(count))
+        }
+    }
 
     companion object {
-        /** Cuánto se ve alrededor de uno, en metros: alcanza para destapar las dos veredas y el frente de la manzana. */
-        const val REACH = 60.0
-        private const val SPAN = 1 shl 20
-        private const val EAST = 0
-        private const val SOUTH = 1
-        private const val WEST = 2
-        private const val NORTH = 3
-        private val DX = intArrayOf(1, 0, -1, 0)
-        private val DY = intArrayOf(0, 1, 0, -1)
+        /** El lado de una sección, medido en el ecuador: cerca de Buenos Aires son unos 300 metros, y 510 de ancho. */
+        private const val SIDE = 360.0
+        private const val WORLD = 40_075_016.7
+        /** Media sección de ancho, en lados. */
+        private val HALF = sqrt(3.0) / 2
+        const val COLUMNS = 64_272
+        const val ROWS = 74_213
+        private val CORNER_X = intArrayOf(0, 1, 1, 0, -1, -1)
+        private val CORNER_Y = intArrayOf(-2, -1, 1, 2, 1, -1)
+        /** La vecina del otro lado de cada borde. En las de arriba y abajo la columna depende de si la fila está corrida. */
+        private val NEXT_Q = intArrayOf(0, 1, 0, -1, -1, -1)
+        private val NEXT_R = intArrayOf(-1, 0, 1, 1, 0, -1)
 
-        fun column(lon: Double) = (lon + 180) / 360 * SPAN
-        fun line(lat: Double) = (1 - asinh(tan(Math.toRadians(lat))) / PI) / 2 * SPAN
-        fun longitude(x: Double) = x / SPAN * 360 - 180
-        fun latitude(y: Double) = Math.toDegrees(atan(sinh(PI * (1 - 2 * y / SPAN))))
-        /** Lo que mide un cuadrito de lado, en metros. */
-        fun side(lat: Double) = 40_075_016.7 / SPAN * cos(Math.toRadians(lat))
+        // Un solo número por sección o por esquina; el corrimiento evita los negativos del borde del mundo.
+        private fun key(q: Int, r: Int) = (q + 10) * 1_000_000L + (r + 10)
+        private fun column(key: Long) = (key / 1_000_000).toInt() - 10
+        private fun row(key: Long) = (key % 1_000_000).toInt() - 10
 
-        /** El doble de la superficie, con signo. */
+        // El mapa se mide en medias secciones de ancho (x) y medios lados de alto (y): ahí los centros y las esquinas son números enteros.
+        fun longitudeUnits(lon: Double) = (lon + 180) / 360 * WORLD / (SIDE * HALF)
+        fun latitudeUnits(lat: Double) = (1 - asinh(tan(Math.toRadians(lat.coerceIn(-85.0, 85.0)))) / PI) / 2 * WORLD / (SIDE / 2)
+        fun longitude(x: Double) = x * SIDE * HALF / WORLD * 360 - 180
+        fun latitude(y: Double) = Math.toDegrees(atan(sinh(PI * (1 - y * SIDE / WORLD))))
+
+        private fun at(lat: Double, lon: Double): Long {
+            val x = longitudeUnits(lon)
+            val y = latitudeUnits(lat)
+            // La más cercana entre las de las dos filas que la rodean.
+            var best = 0L
+            var near = Double.MAX_VALUE
+            for (r in floor(y / 3).toInt()..floor(y / 3).toInt() + 1) {
+                val q = Math.round((x - (r and 1)) / 2).toInt().coerceIn(0, COLUMNS)
+                val dx = (2 * q + (r and 1) - x) * HALF
+                val dy = (3 * r - y) / 2
+                if (dx * dx + dy * dy < near) { near = dx * dx + dy * dy; best = key(q, r) }
+            }
+            return best
+        }
+
+        /** Las secciones con el centro dentro de un rectángulo. */
+        inline fun inside(left: Double, top: Double, right: Double, bottom: Double, each: (Int, Int) -> Unit) {
+            for (r in ceil(top / 3).toInt().coerceAtLeast(0)..floor(bottom / 3).toInt().coerceAtMost(ROWS)) {
+                val odd = r and 1
+                for (q in ceil((left - odd) / 2).toInt().coerceAtLeast(0)..floor((right - odd) / 2).toInt().coerceAtMost(COLUMNS)) each(q, r)
+            }
+        }
+
+        /** El doble de la superficie, con signo. Una sección son 12. */
         fun area(loop: IntArray): Long {
             var sum = 0L
             val count = loop.size / 2
@@ -216,16 +205,40 @@ class FogGrid {
         }
 
         @Throws(JSONException::class, IllegalArgumentException::class)
-        fun fromJson(o: JSONObject) = FogGrid().apply {
+        fun fromJson(o: JSONObject) = FogSections().apply {
             for (name in o.keys()) {
-                val (x, y) = name.split('_').map { it.toLong() }
-                require(x in 0 until SPAN / 64 && y in 0 until SPAN / 16)
+                val row = name.toInt()
+                val spans = o.getJSONArray(name)
+                require(row in 0..ROWS && spans.length() % 2 == 0)
+                for (i in 0 until spans.length() step 2) {
+                    val from = spans.getInt(i)
+                    val count = spans.getInt(i + 1)
+                    require(from >= 0 && count in 1..COLUMNS && from + count <= COLUMNS + 1)
+                    for (q in from until from + count) open += key(q, row)
+                }
+            }
+        }
+
+        /**
+         * La 0.28 guardaba cuadritos de unos 30 metros (los del zoom 20), en bloques de 64 x 16. Cada sección pisada o pintada queda
+         * entera; las que apenas se rozaron, no.
+         */
+        @Throws(JSONException::class, IllegalArgumentException::class)
+        fun fromCells(o: JSONObject) = FogSections().apply {
+            val span = (1 shl 20).toDouble()
+            val counts = HashMap<Long, Int>()
+            for (name in o.keys()) {
+                val (x, y) = name.split('_').map { it.toInt() }
                 val bytes = java.nio.ByteBuffer.wrap(Base64.getDecoder().decode(o.getString(name)))
                 require(bytes.remaining() == 128)
-                val block = LongArray(16) { bytes.long }
-                blocks[x shl 32 or y] = block
-                size += block.sumOf { it.countOneBits() }
+                for (line in 0 until 16) {
+                    val bits = bytes.long
+                    if (bits == 0L) continue
+                    val lat = Math.toDegrees(atan(sinh(PI * (1 - 2 * (y * 16 + line + 0.5) / span))))
+                    for (i in 0 until 64) if (bits ushr i and 1L == 1L) counts.merge(at(lat, (x * 64 + i + 0.5) / span * 360 - 180), 1, Int::plus)
+                }
             }
+            for ((key, count) in counts) if (count >= 12) open += key
         }
     }
 }
@@ -233,7 +246,7 @@ class FogGrid {
 /** Qué se ganó al destapar: para avisar en el momento. */
 class Find(val respect: Int, val text: String)
 
-/** Niebla de guerra: el mapa arranca tapado y se destapa por donde se camina. Lo destapado queda solo en el teléfono. */
+/** Niebla de guerra: el mapa arranca tapado y se destapa de a secciones, al pisarlas. Lo destapado queda solo en el teléfono. */
 object Fog {
     private const val SOURCE = "niebla"
     private const val LAYER = "niebla"
@@ -249,7 +262,7 @@ object Fog {
     private const val BRIDGE_METERS = 350f
     private const val BRIDGE_MS = 600_000L
 
-    private var grid: FogGrid? = null
+    private var grid: FogSections? = null
     private var day = LocalDate.MIN
     private var today = 0
     /** Lo que se conocía del barrio la última vez que se marcó a mano: las marcas hasta ahí no pagan. */
@@ -263,7 +276,7 @@ object Fog {
 
     private fun file(context: Context) = AtomicFile(File(context.applicationContext.filesDir, "niebla.json"))
 
-    @Synchronized private fun grid(context: Context): FogGrid = grid ?: run {
+    @Synchronized private fun grid(context: Context): FogSections = grid ?: run {
         val saved = try { JSONObject(String(file(context).readFully())) } catch (_: IOException) { null } catch (_: JSONException) { null }
         take(saved).also {
             grid = it
@@ -279,12 +292,16 @@ object Fog {
         }
     }
 
-    private fun take(saved: JSONObject?): FogGrid {
+    private fun take(saved: JSONObject?): FogSections {
         day = try { LocalDate.parse(saved?.optString("dia").orEmpty()) } catch (_: java.time.DateTimeException) { LocalDate.MIN }
-        today = saved?.optInt("hoy") ?: 0
+        // Hasta la 0.28 se contaban cuadritos: cada cien pagaban lo que ahora paga una sección.
+        val old = saved?.optJSONObject("visto")
+        today = (saved?.optInt("hoy") ?: 0).let { if (old == null) it else it / 100 }
         given = saved?.optDouble("pintado", 0.0)?.toFloat() ?: 0f
-        return try { FogGrid.fromJson(saved?.optJSONObject("visto") ?: JSONObject()) } catch (_: JSONException) { FogGrid() } catch (_: RuntimeException) { FogGrid() }
+        return try { read(saved ?: JSONObject()) } catch (_: JSONException) { FogSections() } catch (_: RuntimeException) { FogSections() }
     }
+
+    private fun read(saved: JSONObject) = saved.optJSONObject("visto")?.let(FogSections::fromCells) ?: FogSections.fromJson(saved.optJSONObject("secciones") ?: JSONObject())
 
     private fun save(context: Context) {
         val file = file(context)
@@ -292,18 +309,18 @@ object Fog {
         try { out.write(export(context).toString().toByteArray()); file.finishWrite(out) } catch (_: IOException) { file.failWrite(out) }
     }
 
-    @Synchronized fun export(context: Context): JSONObject = grid(context).let { JSONObject().put("dia", day.toString()).put("hoy", today).put("pintado", given.toDouble()).put("visto", it.toJson()) }
+    @Synchronized fun export(context: Context): JSONObject = grid(context).let { JSONObject().put("dia", day.toString()).put("hoy", today).put("pintado", given.toDouble()).put("secciones", it.toJson()) }
 
     /** Revisa lo que trae una copia; si está dañado, falla. */
-    fun check(saved: JSONObject) { FogGrid.fromJson(saved.getJSONObject("visto")) }
+    fun check(saved: JSONObject) { read(saved) }
 
     @Synchronized fun restore(context: Context, saved: JSONObject) { grid = take(saved); last = null; changed(context) }
 
     /** Tapa todo de nuevo. El respeto ya ganado queda. */
-    fun clear(context: Context) = swap(context, FogGrid())
+    fun clear(context: Context) = swap(context, FogSections())
 
     /** Cambia a mano lo que ya se conoce. Devuelve cómo estaba antes, para deshacer. */
-    @Synchronized fun edit(context: Context, change: (FogGrid) -> Unit): FogGrid {
+    @Synchronized fun edit(context: Context, change: (FogSections) -> Unit): FogSections {
         val grid = grid(context)
         val before = grid.copy()
         change(grid)
@@ -311,7 +328,7 @@ object Fog {
         return before
     }
 
-    @Synchronized fun swap(context: Context, new: FogGrid) {
+    @Synchronized fun swap(context: Context, new: FogSections) {
         grid = new
         last = null
         given = near(context) ?: 0f
@@ -337,12 +354,12 @@ object Fog {
         if ((here.hasSpeed() && here.speed > fast) || (pace > fast && meters > MAX_ERROR)) { fastAt = now; return null }
         if (now - fastAt < FAST_WAIT) return null
         val grid = grid(context)
-        var fresh = grid.reveal(here.latitude, here.longitude)
+        var fresh = if (grid.reveal(here.latitude, here.longitude)) 1 else 0
         if (before != null && meters > 20 && meters < BRIDGE_METERS && passed < BRIDGE_MS && before.elapsedRealtimeNanos / 1_000_000 - fastAt >= FAST_WAIT) {
             val steps = (meters / 20).toInt()
             for (i in 1 until steps) {
                 val t = i / steps.toDouble()
-                fresh += grid.reveal(before.latitude + (here.latitude - before.latitude) * t, before.longitude + (here.longitude - before.longitude) * t)
+                if (grid.reveal(before.latitude + (here.latitude - before.latitude) * t, before.longitude + (here.longitude - before.longitude) * t)) fresh++
             }
         }
         if (fresh == 0) return null
@@ -366,7 +383,7 @@ object Fog {
         player.add(marks.map { (percent, respect) -> Gain("zb$percent", now, "$percent % del barrio", respect, Stat.CALLE) })
         val total = earned - paid + marks.sumOf { it.second }
         if (total <= 0) return null
-        return Find(total, marks.lastOrNull()?.let { "Conocés el ${it.first} % del barrio" } ?: "Zona nueva")
+        return Find(total, marks.lastOrNull()?.let { "Conocés el ${it.first} % del barrio" } ?: "Sección nueva")
     }
 
     private fun home(context: Context) = PlaceStore.all(context).firstOrNull { it.kind == PlaceKind.CASA }
