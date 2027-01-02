@@ -33,6 +33,21 @@ class Song(val app: String, val title: String, val artist: String, val art: Bitm
     fun progress(now: Long): Float? = if (length <= 0 || from < 0) null else ((from + if (playing) ((now - at) * speed).toLong() else 0L).toFloat() / length).coerceIn(0f, 1f)
 }
 
+/** Las cuentas, sin nada de Android. */
+object NoticeRules {
+    /** Cuántos avisos tiene cada app. El que resume a un grupo no suma, salvo que sea lo único que hay. */
+    fun count(all: Collection<Notice>): Map<String, Int> = all.filter { it.counts }.groupBy { it.app }
+        .mapValues { (_, list) -> list.count { !it.summary }.takeIf { it > 0 } ?: 1 }
+
+    /** Cuál se muestra de varias: la que suena y, si no hay, una que se pausó hace poco. [all] trae estado y momento, en el orden de Android. */
+    fun pick(all: List<Pair<Int, Long>>, now: Long): Int? =
+        all.indexOfFirst { it.first in PLAYING }.takeIf { it >= 0 } ?: all.indexOfFirst { it.first == PlaybackState.STATE_PAUSED && now - it.second < KEEP_MS }.takeIf { it >= 0 }
+
+    val PLAYING = setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_SKIPPING_TO_NEXT, PlaybackState.STATE_SKIPPING_TO_PREVIOUS, PlaybackState.STATE_FAST_FORWARDING, PlaybackState.STATE_REWINDING)
+    /** Una pausa más larga que esto ya no ocupa lugar en el inicio. */
+    const val KEEP_MS = 10 * 60_000L
+}
+
 /** Avisos y música del teléfono, para el inicio. Todo esto pasa en el hilo principal. */
 object Notices {
     /** Avisos por app, por nombre de paquete. */
@@ -67,18 +82,6 @@ object Notices {
             .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component(context).flattenToString()) else null,
         Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
     )
-
-    /** Cuántos avisos tiene cada app. El que resume a un grupo no suma, salvo que sea lo único que hay. */
-    fun count(all: Collection<Notice>): Map<String, Int> = all.filter { it.counts }.groupBy { it.app }
-        .mapValues { (_, list) -> list.count { !it.summary }.takeIf { it > 0 } ?: 1 }
-
-    /** Cuál se muestra de varias: la que suena y, si no hay, una que se pausó hace poco. [all] trae estado y momento, en el orden de Android. */
-    fun pick(all: List<Pair<Int, Long>>, now: Long): Int? =
-        all.indexOfFirst { it.first in PLAYING }.takeIf { it >= 0 } ?: all.indexOfFirst { it.first == PlaybackState.STATE_PAUSED && now - it.second < KEEP_MS }.takeIf { it >= 0 }
-
-    private val PLAYING = setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_SKIPPING_TO_NEXT, PlaybackState.STATE_SKIPPING_TO_PREVIOUS, PlaybackState.STATE_FAST_FORWARDING, PlaybackState.STATE_REWINDING)
-    /** Una pausa más larga que esto ya no ocupa lugar en el inicio. */
-    private const val KEEP_MS = 10 * 60_000L
 
     internal fun set(next: Map<String, Int>) { if (next != counts) { counts = next; tell() } }
 
@@ -133,11 +136,11 @@ object Notices {
     private fun look() {
         val time = SystemClock.elapsedRealtime()
         val states = sessions.map { it.playbackState }
-        now = pick(states.map { (it?.state ?: PlaybackState.STATE_NONE) to (it?.lastPositionUpdateTime ?: 0L) }, time)?.let(sessions::get)
+        now = NoticeRules.pick(states.map { (it?.state ?: PlaybackState.STATE_NONE) to (it?.lastPositionUpdateTime ?: 0L) }, time)?.let(sessions::get)
         val before = song
         song = now?.let { read(it) }
         // Pausada, se va sola cuando pasa el rato.
-        if (song?.playing == false) soon(KEEP_MS + 1_000 - (time - (now?.playbackState?.lastPositionUpdateTime ?: time)))
+        if (song?.playing == false) soon(NoticeRules.KEEP_MS + 1_000 - (time - (now?.playbackState?.lastPositionUpdateTime ?: time)))
         if (before != null || song != null) tell()
     }
 
@@ -149,7 +152,7 @@ object Notices {
         val artist = text(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, MediaMetadata.METADATA_KEY_ALBUM)
         val art = listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON).firstNotNullOfOrNull { data?.getBitmap(it) }
         fun can(action: Long) = state.actions and action != 0L
-        return Song(from.packageName, title, artist, art, state.state in PLAYING, data?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L,
+        return Song(from.packageName, title, artist, art, state.state in NoticeRules.PLAYING, data?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L,
             state.position, state.lastPositionUpdateTime, state.playbackSpeed, can(PlaybackState.ACTION_SKIP_TO_PREVIOUS), can(PlaybackState.ACTION_SKIP_TO_NEXT))
     }
 
@@ -180,7 +183,7 @@ class NoticeService : NotificationListenerService() {
         all.clear()
         try { activeNotifications?.forEach { all[it.key] = read(it) } } catch (_: RuntimeException) { }
         Notices.start(this)
-        Notices.set(Notices.count(all.values))
+        Notices.set(NoticeRules.count(all.values))
     }
 
     override fun onListenerDisconnected() { all.clear(); Notices.stop() }
@@ -189,7 +192,7 @@ class NoticeService : NotificationListenerService() {
     override fun onNotificationPosted(notice: StatusBarNotification?) { all[(notice ?: return).key] = read(notice); tell() }
     override fun onNotificationRemoved(notice: StatusBarNotification?) { all.remove((notice ?: return).key); tell() }
 
-    private fun tell() = Notices.set(Notices.count(all.values))
+    private fun tell() = Notices.set(NoticeRules.count(all.values))
 
     private fun read(from: StatusBarNotification): Notice {
         val flags = from.notification.flags
