@@ -83,6 +83,23 @@ class Prefs(context: Context) {
         get() = sp.getFloat(KEY_FOG_DENSITY, 0.78f).coerceIn(MIN_FOG, MAX_FOG)
         set(v) = sp.edit().putFloat(KEY_FOG_DENSITY, v).putLong(KEY_TWEAKS_REV, System.nanoTime()).apply()
 
+    /** El clima: si va, si se ve junto al reloj, si se ve sobre el mapa y cuánto se nota ahí. */
+    var weather: Boolean
+        get() = sp.getBoolean(KEY_WEATHER, true)
+        set(v) = sp.edit().putBoolean(KEY_WEATHER, v).apply()
+
+    var weatherClock: Boolean
+        get() = sp.getBoolean(KEY_WEATHER_CLOCK, true)
+        set(v) = sp.edit().putBoolean(KEY_WEATHER_CLOCK, v).apply()
+
+    var weatherMap: Boolean
+        get() = sp.getBoolean(KEY_WEATHER_MAP, true)
+        set(v) = sp.edit().putBoolean(KEY_WEATHER_MAP, v).apply()
+
+    var weatherForce: Float
+        get() = sp.getFloat(KEY_WEATHER_FORCE, 0.65f).coerceIn(MIN_WEATHER, 1f)
+        set(v) = sp.edit().putFloat(KEY_WEATHER_FORCE, v).apply()
+
     /** Sonidos de la app: si van, si también los hay al tocar botones, a qué volumen y de qué juego (null: el de la paleta). */
     var sounds: Boolean
         get() = sp.getBoolean(KEY_SOUNDS, true)
@@ -247,6 +264,11 @@ class Prefs(context: Context) {
         const val KEY_SOUND_TAPS = "sonidos_toques"
         const val KEY_SOUND_VOLUME = "sonidos_volumen"
         const val KEY_SOUND_SET = "sonidos_juego"
+        const val KEY_WEATHER = "weather"
+        const val KEY_WEATHER_CLOCK = "weather_clock"
+        const val KEY_WEATHER_MAP = "weather_map"
+        const val KEY_WEATHER_FORCE = "weather_force"
+        const val MIN_WEATHER = 0.2f
         const val KEY_FOG_DENSITY = "niebla_densidad"
         const val MIN_FOG = 0.3f
         const val MAX_FOG = 0.97f

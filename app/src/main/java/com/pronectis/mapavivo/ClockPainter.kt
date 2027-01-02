@@ -39,14 +39,20 @@ class ClockPainter(private val context: Context) {
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; textAlign = Paint.Align.CENTER }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
     private val veil = Paint()
+    /** Dónde quedó dibujado el clima, con lugar para el dedo; null si no está. */
+    var weatherSpot: RectF? = null
+        private set
+
+    private fun weather(prefs: Prefs) = if (prefs.weatherClock) Weather.now(context, prefs) else null
 
     /** Dónde va el reloj con los ajustes de ahora. Sirve también para que la tarjeta de misión no se le encime. */
     fun area(prefs: Prefs, viewW: Int, viewH: Int): RectF {
         val unit = density * prefs.clockSize
+        val below = if (weather(prefs) == null) 0f else WEATHER_DP
         val height = when (prefs.clockStyle) {
-            ClockStyle.SEMANA -> if (prefs.clockWeek) TIME_DP + WEEK_DP else TIME_DP
-            ClockStyle.FECHA -> if (prefs.clockWeek) 132f else 104f
-            ClockStyle.COSTADO -> 56f
+            ClockStyle.SEMANA -> (if (prefs.clockWeek) TIME_DP + WEEK_DP else TIME_DP) + below
+            ClockStyle.FECHA -> (if (prefs.clockWeek) 132f else 104f) + below
+            ClockStyle.COSTADO -> if (prefs.clockWeek && below > 0) 78f else 56f
             ClockStyle.GIGANTE -> 258f
         } * unit
         val top = TOP_DP * density + (viewH - (TOP_DP + BOTTOM_DP) * density - height).coerceAtLeast(0f) * prefs.clockPlace
@@ -81,29 +87,33 @@ class ClockPainter(private val context: Context) {
         val hour = if (DateFormat.is24HourFormat(context)) "%02d".format(Locale.ROOT, time.hour) else "${(time.hour + 11) % 12 + 1}"
         val minute = "%02d".format(Locale.ROOT, time.minute)
         val today = LocalDate.now()
+        val sky = weather(prefs)
+        weatherSpot = null
         when (prefs.clockStyle) {
             ClockStyle.SEMANA -> {
                 text.textSize = 92f * unit
                 canvas.drawText("$hour:$minute", x, area.top + 72f * unit, text)
                 if (prefs.clockWeek) week(canvas, side, x, area.top, viewW, unit, color, accent, today)
+                sky?.let { weatherLine(canvas, it, side, x, area.bottom - 7f * unit, unit, color) }
             }
             ClockStyle.FECHA -> {
                 text.textSize = 132f * unit
                 canvas.drawText("$hour:$minute", x, area.top + 98f * unit, text)
                 text.textSize = 21f * unit
                 if (prefs.clockWeek) canvas.drawText(today.format(LONG_DATE), x, area.top + 126f * unit, text)
+                sky?.let { weatherLine(canvas, it, side, x, area.bottom - 7f * unit, unit, color) }
             }
             ClockStyle.COSTADO -> {
                 text.textSize = 66f * unit
                 canvas.drawText("$hour:$minute", x, area.top + 51f * unit, text)
-                if (prefs.clockWeek) sideText(canvas, other, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), alarm() ?: today.format(MONTH)))
+                sideText(canvas, other, viewW, area.top + 21f * unit, unit, color, if (prefs.clockWeek) listOfNotNull(today.format(SHORT_DATE), alarm() ?: today.format(MONTH)) else emptyList(), sky)
             }
             ClockStyle.GIGANTE -> {
                 text.textSize = 172f * unit
                 canvas.drawText(hour.padStart(2, '0'), x, area.top + 124f * unit, text)
                 text.color = if (isLight(color)) accent else deep(accent)
                 canvas.drawText(minute, x, area.top + 254f * unit, text)
-                if (prefs.clockWeek) sideText(canvas, other, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), today.format(MONTH), alarm()))
+                sideText(canvas, other, viewW, area.top + 21f * unit, unit, color, if (prefs.clockWeek) listOfNotNull(today.format(SHORT_DATE), today.format(MONTH), alarm()) else emptyList(), sky)
             }
         }
     }
@@ -132,13 +142,34 @@ class ClockPainter(private val context: Context) {
         return Color.HSVToColor(hsv)
     }
 
-    /** Renglones contra un borde: la fecha y la próxima alarma. */
-    private fun sideText(canvas: Canvas, side: ClockSide, viewW: Int, top: Float, unit: Float, color: Int, lines: List<String>) {
+    /** El dibujo del cielo, la temperatura y cómo está. [x] es el borde o el medio, según [side]. */
+    private fun weatherLine(canvas: Canvas, now: WeatherHour, side: ClockSide, x: Float, y: Float, unit: Float, color: Int) {
+        text.textAlign = Paint.Align.LEFT
+        text.textSize = 21f * unit
+        text.color = color
+        val label = "${now.temp}°  ${now.sky.title}"
+        val icon = 21f * unit
+        val wide = icon + 7f * unit + text.measureText(label)
+        val left = when (side) { ClockSide.IZQUIERDA -> x; ClockSide.CENTRO -> x - wide / 2; ClockSide.DERECHA -> x - wide }
+        val top = y - 18f * unit
+        context.getDrawable(now.sky.glyph(now.day))?.mutate()?.run {
+            setTint(color)
+            setBounds(left.toInt(), top.toInt(), (left + icon).toInt(), (top + icon).toInt())
+            draw(canvas)
+        }
+        canvas.drawText(label, left + icon + 7f * unit, y, text)
+        val air = maxOf(0f, 44f * density - icon) / 2
+        weatherSpot = RectF(left - 12f * density, top - air, left + wide + 12f * density, top + icon + air)
+    }
+
+    /** Renglones contra un borde: la fecha, la próxima alarma y el clima. */
+    private fun sideText(canvas: Canvas, side: ClockSide, viewW: Int, top: Float, unit: Float, color: Int, lines: List<String>, sky: WeatherHour?) {
         text.textAlign = side.align
         val x = if (side == ClockSide.DERECHA) viewW - EDGE_DP * density else EDGE_DP * density
         text.textSize = 20f * unit
         text.color = color
         lines.forEachIndexed { i, line -> canvas.drawText(line, x, top + i * 24f * unit, text) }
+        sky?.let { weatherLine(canvas, it, side, x, top + lines.size * 25f * unit, unit, color) }
     }
 
     private fun alarm(): String? = try {
@@ -194,6 +225,7 @@ class ClockPainter(private val context: Context) {
         private const val TIME_DP = 80f
         private const val WEEK_DP = 54f
         private const val WIDTH_DP = 310f
+        private const val WEATHER_DP = 30f
 
         /** El bloqueo ya tiene su propio reloj. */
         fun locked(context: Context) = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked

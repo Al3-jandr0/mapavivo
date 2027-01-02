@@ -66,6 +66,9 @@ open class HomeActivity : Activity(), Home {
     private lateinit var icons: AppIcons
     private lateinit var overlay: MapOverlay
     private lateinit var hud: Hud
+    private lateinit var weather: WeatherView
+    /** Llegó el clima o se cambió cómo se ve: puede mover lo que va debajo del reloj. */
+    private val sky = { weather.start(); overlay.invalidate(); hud.invalidate(); showSide() }
     /** Donde van las apps elegidas; [AppsLayout] decide cómo. */
     private lateinit var side: FrameLayout
     private lateinit var tools: LinearLayout
@@ -140,6 +143,8 @@ open class HomeActivity : Activity(), Home {
         root = FrameLayout(this)
         root.setBackgroundColor(look().color(Tint.GROUND))
         mapView?.let { root.addView(it, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH)) }
+        weather = WeatherView(this)
+        root.addView(weather, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         root.addView(overlay, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         hud = Hud(this)
         root.addView(hud, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
@@ -282,6 +287,7 @@ open class HomeActivity : Activity(), Home {
             action(R.drawable.l_pin, "Guardar", "Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } },
             action(R.drawable.l_flag, "Misiones", "Misiones", ::openMissions),
             action(R.drawable.l_bus, "Líneas", "Líneas de colectivo y subte") { transit?.search() },
+            action(R.drawable.l_cloud_rain, "Clima", "Clima") { WeatherSheet.show(this) },
         )))
         box.addView(Ui.actions(this, listOf(
             action(R.drawable.l_sliders, "Cámara", "Ajustar la cámara", ::cameraSheet),
@@ -366,6 +372,8 @@ open class HomeActivity : Activity(), Home {
     // Referencia fuerte: los ajustes solo guardan una débil.
     private val settingsChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) { styleChanged = true; if (started) handler.post(restyle) }
+        if (key == Prefs.KEY_WEATHER_FORCE) weather.invalidate()
+        if (key == Prefs.KEY_WEATHER || key == Prefs.KEY_WEATHER_CLOCK || key == Prefs.KEY_WEATHER_MAP) sky()
         if (key == Prefs.KEY_TRANSIT_REV) { shops?.transit(); paintTransit() }
         if (key == Prefs.KEY_SIDE_APPS || key == Prefs.KEY_APPS_LAYOUT || key == Prefs.KEY_APPS_SIZE) showSide()
         if (key == Prefs.KEY_TOOLS_TOP || key == Prefs.KEY_TOOLS_SIZE || key == Prefs.KEY_TOOLS_FOLD) placeTools()
@@ -910,9 +918,10 @@ open class HomeActivity : Activity(), Home {
         private fun onClock(event: MotionEvent) = clockArea.contains(event.x, event.y)
 
         private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(event: MotionEvent) = onCard(event) || onClock(event)
+            override fun onDown(event: MotionEvent) = onCard(event) || onClock(event) || clock.weatherSpot?.contains(event.x, event.y) == true
             override fun onSingleTapUp(event: MotionEvent): Boolean {
                 if (onCard(event)) { if (Tracker.live != null) startActivity(Intent(context, RunActivity::class.java)) else openMissions() }
+                else if (clock.weatherSpot?.contains(event.x, event.y) == true) WeatherSheet.show(this@HomeActivity)
                 else if (onClock(event)) ClockActivity.start(this@HomeActivity)
                 return true
             }
@@ -957,7 +966,7 @@ open class HomeActivity : Activity(), Home {
         return listOf(
             TourStep(R.drawable.l_map, "Tu mapa", "Movelo con un dedo y acercalo con dos. Tocá un negocio o una parada para ver qué es.", before = drawer(false)),
             TourStep(R.drawable.l_hand, "Mantené apretado el mapa", "Ahí guardás un lugar, y cambiás la cámara, el orden de las apps, los íconos y el reloj."),
-            TourStep(R.drawable.l_clock, "La hora", "Tocala para tus alarmas. Mantenela apretada para cambiar el reloj.", { hud.clockSpot() }),
+            TourStep(R.drawable.l_clock, "La hora", "Tocala para tus alarmas. Mantenela apretada para cambiar el reloj. Debajo va el clima: tocalo para ver la semana.", { hud.clockSpot() }),
             TourStep(R.drawable.l_flag, "Tu próxima misión", "Las misiones son tus pendientes. Cuando tengas una aparece abajo: tocala para verlas todas.", { hud.cardSpot() }),
             TourStep(R.drawable.l_grid, "Tus apps", "Tocá para abrir. Mantené apretada una para moverla, sacarla o cambiarle el ícono.", { Tour.area(root, *Array(side.childCount) { side.getChildAt(it) }) }),
             TourStep(R.drawable.l_bus, "Cámara, subte y colectivos", "Con las perillas acercás e inclinás el mapa. El del subte muestra las líneas y el del colectivo busca por dónde pasa una.", { inside(tools) }, { closeDrawer(); unfold(true) }),
@@ -970,7 +979,7 @@ open class HomeActivity : Activity(), Home {
 
     /** El sistema avisa cada minuto y si se cambia la hora. */
     private val clockTick = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) { DayCycle.apply(context); if (LocalDate.now() != shownDay) refresh() else hud.invalidate() }
+        override fun onReceive(context: Context, intent: Intent) { DayCycle.apply(context); Weather.refresh(context); if (LocalDate.now() != shownDay) refresh() else hud.invalidate() }
     }
     private var started = false
     /** Cambió la paleta: mapa, barras, reloj e íconos. También pasa con el inicio a la vista, al cambiar de momento del día. */
@@ -981,6 +990,7 @@ open class HomeActivity : Activity(), Home {
         map?.setStyle(shops?.style(prefs.world))
         root.setBackgroundColor(look().color(Tint.GROUND))
         renewDrawer()
+        weather.start()
         paintBars()
         showIcons()
         refresh()
@@ -1017,6 +1027,9 @@ open class HomeActivity : Activity(), Home {
         restyle.run()
         paintBars()
         refresh()
+        weather.start()
+        Weather.watch(sky)
+        Weather.refresh(this)
         if (following) map?.moveCamera(CameraUpdateFactory.newCameraPosition(camera()))
         registerReceiver(clockTick, IntentFilter(Intent.ACTION_TIME_TICK).apply {
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -1026,6 +1039,7 @@ open class HomeActivity : Activity(), Home {
             prefs.saveFix(location.latitude, location.longitude)
             Fog.visit(this, location)?.let { Sfx.play(Cue.ZONE); toast("${it.text}: +${it.respect} de respeto") }
             refresh()
+            Weather.refresh(this)
             if (following) map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(location.latitude, location.longitude)))
         }
         if (prefs.motion != Motion.QUIETO) compass.start()
@@ -1042,6 +1056,8 @@ open class HomeActivity : Activity(), Home {
         handler.removeCallbacks(steady)
         handler.removeCallbacks(runTick)
         HomeGuard.steady(this) // Llegó a irse por las buenas.
+        Weather.unwatch(sky)
+        weather.stop()
         compass.stop()
         stopLocation?.invoke()
         stopLocation = null
