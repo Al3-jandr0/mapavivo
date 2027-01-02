@@ -78,6 +78,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && Setup.needed(this)) startActivity(Intent(this, SetupActivity::class.java))
         prefs = Prefs(this)
         MapRenderer.ensureInit(this)
         MissionStore.migrate(this)
@@ -287,6 +288,20 @@ class SettingsActivity : Activity() {
         refreshOverlay()
         updateFix()
         openPin()
+        openPanel()
+    }
+
+    /** Lo que pidió el tutorial. */
+    private fun openPanel() {
+        when (intent.getStringExtra(EXTRA_PANEL)) {
+            PLACES -> showMyPlaces()
+            LINES -> transit?.search()
+            STYLES -> showWorlds()
+            ICONS -> IconSheet.show(this)
+            OFFLINE -> OfflineSheet.show(this)
+            else -> return
+        }
+        intent.removeExtra(EXTRA_PANEL)
     }
 
     /** La marca que se tocó en el fondo de pantalla: se va hasta ella y se abre su ficha. */
@@ -301,7 +316,7 @@ class SettingsActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (map != null) openPin()
+        if (map != null) { openPin(); openPanel() }
     }
 
     private fun camera(target: LatLng) = CameraPosition.Builder()
@@ -629,6 +644,9 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_grid, "Íconos", "Íconos de las apps") { IconSheet.show(this) },
                 action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
+                action(R.drawable.l_book_open, "Tutorial", "Tutorial") { startActivity(Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                action(R.drawable.l_list_checks, "Primeros pasos", "Primeros pasos") { startActivity(Intent(this, SetupActivity::class.java)) },
+                action(R.drawable.l_flag, "Misiones", "Misiones") { startActivity(MiniApp.MISIONES.intent(this)) },
             ).chunked(3).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).skin().apply {
                 text = label
@@ -680,7 +698,7 @@ class SettingsActivity : Activity() {
         if (chosen) {
             option("Volver a mi inicio de antes", Ui.PINK, Ui.DARK) { HomeSetup.leave(this) }
         } else {
-            option("Verlo sin cambiar nada", Ui.PINK, Ui.DARK) { HomeSetup.enable(this); startActivity(Intent(this, HomeActivity::class.java)) }
+            option("Verlo sin cambiar nada", Ui.PINK, Ui.DARK) { HomeActivity.open(this) }
             option("Usarlo como mi inicio", Ui.FIELD, Color.WHITE) {
                 HomeSetup.enable(this)
                 if (!HomeSetup.request(this, REQ_HOME)) toast("Elegilo en Ajustes del teléfono > Apps predeterminadas > Inicio.")
@@ -829,7 +847,8 @@ class SettingsActivity : Activity() {
     private fun updatePermissionChip() {
         val label = when {
             !LocationHelper.hasPermission(this) -> "Permitir ubicación"
-            !hasBackground() -> "Permitir ubicación todo el tiempo"
+            // Solo la necesita el fondo: la pantalla de inicio anda con la común.
+            !hasBackground() && WallLog.isSet(this) -> "Permitir ubicación todo el tiempo"
             else -> null
         }
         permissionChip.visibility = if (label == null) View.GONE else View.VISIBLE
@@ -857,7 +876,7 @@ class SettingsActivity : Activity() {
         updatePermissionChip()
         if (requestCode == REQ_FOREGROUND && LocationHelper.hasPermission(this)) {
             updateFix(recenter = true)
-            if (!hasBackground()) requestLocation()
+            if (!hasBackground() && WallLog.isSet(this)) requestLocation()
         }
     }
 
@@ -921,6 +940,7 @@ class SettingsActivity : Activity() {
             val set = WallLog.isSet(this)
             if (!set && tries > 1) { checkSet(resultCode, tries - 1); return@postDelayed }
             WallLog.add(this, "app: volvió con $resultCode, puesto=$set")
+            updatePermissionChip()
             if (set) toast("Mapa Vivo es tu fondo") else showOtherWays()
         }, 800)
     }
@@ -1006,7 +1026,13 @@ class SettingsActivity : Activity() {
         private const val REQ_BACKGROUND = 2
         const val REQ_WALLPAPER = 3
         private const val REQ_HOME = 6
-        /** Qué panel abrir al entrar desde la pantalla de inicio. */
+        /** Qué panel abrir al entrar desde el tutorial. */
+        const val EXTRA_PANEL = "panel"
+        const val PLACES = "lugares"
+        const val LINES = "lineas"
+        const val STYLES = "estilos"
+        const val ICONS = "iconos"
+        const val OFFLINE = "sin_internet"
         /** Id de la misión o rutina a la que le falta el punto en el mapa. */
         const val EXTRA_SPOT = "punto"
         const val EXTRA_PIN = "marca"

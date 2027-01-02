@@ -69,6 +69,7 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
     TRADUCTOR("Traductor", R.drawable.l_languages, ShopGroup.DEPORTE, """translate|deepl"""),
     DESCARGAS("Descargas", R.drawable.l_download, ShopGroup.ALMACENES, """download|torrent"""),
     DIBUJO("Dibujo y diseño", R.drawable.l_palette, ShopGroup.CAFES, """canva|figma|paint|sketch|draw|lvoverseas|inshot|picsart|adobe"""),
+    CONFIG("Configuración", R.drawable.l_house_cog, ShopGroup.PLATA, """"""),
     WIDGETS("Widgets", R.drawable.l_grid, ShopGroup.CAFES, """kustom|widget"""),
     CHIP("Chip", R.drawable.l_card_sim, ShopGroup.AUTOS, """\.stk|simtoolkit"""),
     HERRAMIENTAS("Herramientas", R.drawable.l_wrench, ShopGroup.AUTOS, """tool|cleaner|support|diagnos"""),
@@ -88,6 +89,7 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
             MiniApp.ENTRENAR -> ENTRENAR
             MiniApp.MISIONES -> MISIONES
             MiniApp.RELOJ -> RELOJ
+            MiniApp.CONFIG -> CONFIG
             null -> of(app.component.packageName)
         }
 

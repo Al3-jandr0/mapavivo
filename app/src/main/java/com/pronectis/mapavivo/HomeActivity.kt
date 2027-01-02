@@ -11,8 +11,10 @@ import android.content.SharedPreferences
 import android.content.pm.LauncherApps
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,6 +23,7 @@ import android.os.UserHandle
 import android.text.Editable
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -57,7 +60,7 @@ import kotlin.math.sin
  * Pantalla de inicio: el mapa ocupa todo, se mueve y se toca. Encima van el reloj, la próxima misión, las apps
  * elegidas al costado y el botón que abre la lista completa.
  */
-class HomeActivity : Activity(), Home {
+open class HomeActivity : Activity(), Home {
     private lateinit var prefs: Prefs
     private lateinit var apps: Apps
     private lateinit var icons: AppIcons
@@ -76,6 +79,9 @@ class HomeActivity : Activity(), Home {
     private lateinit var drawerButton: ImageButton
     private lateinit var minis: LinearLayout
     private lateinit var root: FrameLayout
+    private var tour: Tour? = null
+    private var barTop = 0
+    private var barBottom = 0
     private val grid = AppGrid()
     private val plan by lazy { DrawerPlan(prefs) }
     private val handler = Handler(Looper.getMainLooper())
@@ -117,6 +123,7 @@ class HomeActivity : Activity(), Home {
         prefs.sp.registerOnSharedPreferenceChangeListener(settingsChanged)
         apps.service.registerCallback(appsChanged, handler)
         loadApps()
+        startTour(intent)
     }
 
     // --- Pantalla ---
@@ -165,6 +172,9 @@ class HomeActivity : Activity(), Home {
         insets(controls) { left, top, right, bottom ->
             controls.setPadding(dp(16) + left, top, dp(14) + right, bottom)
             hud.bottomSpace = bottom
+            barTop = top
+            barBottom = bottom
+            tour?.room(top, bottom)
             hud.invalidate()
         }
         root.addView(controls, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
@@ -265,7 +275,7 @@ class HomeActivity : Activity(), Home {
             action(R.drawable.l_grid, "Apps", "Orden y tamaño de las apps", ::layoutSheet),
             action(R.drawable.l_palette, "Íconos", "Íconos de las apps") { IconSheet.show(this) },
             action(R.drawable.l_clock, "Reloj", "Reloj") { clockSettings() },
-            action(R.drawable.l_settings, "Ajustes", "Estilos y ajustes") { startActivity(Intent(this, SettingsActivity::class.java)) },
+            action(R.drawable.l_settings, "Ajustes", "Estilos y ajustes") { startActivity(MiniApp.CONFIG.intent(this)) },
         )), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
     }
 
@@ -604,17 +614,20 @@ class HomeActivity : Activity(), Home {
             }, LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginStart = dp(8) })
         }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         minis = LinearLayout(context)
+        // El nombre más largo decide la letra de todas, para que entren en un renglón.
+        val wide = (resources.displayMetrics.widthPixels - dp(32)) / MiniApp.entries.size - dp(6)
+        val ink = Paint().apply { typeface = Typeface.DEFAULT_BOLD; textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics) }
+        val letter = 13f * minOf(1f, wide / MiniApp.entries.maxOf { ink.measureText(it.title) })
         MiniApp.entries.forEach { mini ->
             minis.addView(MiniUi.column(context).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 addView(MiniUi.square(context, mini.glyph, 56), LinearLayout.LayoutParams(dp(56), dp(56)))
-                addView(Ui.text(context, mini.title, 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
+                addView(Ui.text(context, mini.title, letter, bold = true).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, dp(6), 0, 0) })
                 contentDescription = mini.title
                 setOnClickListener { startActivity(mini.intent(context)) }
                 setOnLongClickListener { all.firstOrNull { MiniApp.of(it) == mini }?.let(::appMenu); true }
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         }
-        repeat(4 - MiniApp.entries.size) { minis.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f)) }
         addView(minis, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(18) })
         addView(ListView(context).apply {
             divider = null
@@ -756,6 +769,9 @@ class HomeActivity : Activity(), Home {
             cardArea = RectF(dp(16).toFloat(), top, right - dp(16).toFloat(), top + dp(88))
         }
 
+        fun clockSpot(): RectF? = RectF(clockArea).takeIf { !it.isEmpty }
+        fun cardSpot(): RectF? = cardArea?.let(::RectF)
+
         private fun onCard(event: MotionEvent) = cardArea?.contains(event.x, event.y) == true
         private fun onClock(event: MotionEvent) = clockArea.contains(event.x, event.y)
 
@@ -777,6 +793,43 @@ class HomeActivity : Activity(), Home {
     }
 
     private fun clockSettings() = ClockSheet.show(this, switch = false) { hud.invalidate(); paintBars() }
+
+    // --- Recorrido ---
+
+    private fun startTour(intent: Intent) {
+        if (!intent.getBooleanExtra(EXTRA_TOUR, false)) return
+        intent.removeExtra(EXTRA_TOUR)
+        // Recién abierta, las apps del costado y el mapa tardan un momento.
+        handler.postDelayed({
+            if (isDestroyed || tour != null) return@postDelayed
+            tour = Tour(this, tourSteps(), ::endTour).also {
+                root.addView(it, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+                it.room(barTop, barBottom)
+            }
+        }, 900)
+    }
+
+    private fun endTour() {
+        root.removeView(tour ?: return)
+        tour = null
+        closeDrawer()
+    }
+
+    private fun tourSteps(): List<TourStep> {
+        fun inside(view: View) = Tour.area(root, view)
+        /** El cajón se abre solo para los pasos que lo muestran. */
+        fun drawer(open: Boolean): () -> Unit = { if (!open) closeDrawer() else if (drawer.visibility != View.VISIBLE) openDrawer() }
+        return listOf(
+            TourStep(R.drawable.l_map, "Tu mapa", "Movelo con un dedo y acercalo con dos. Tocá un negocio o una parada para ver qué es.", before = drawer(false)),
+            TourStep(R.drawable.l_hand, "Mantené apretado el mapa", "Ahí guardás un lugar, y cambiás la cámara, el orden de las apps, los íconos y el reloj."),
+            TourStep(R.drawable.l_clock, "La hora", "Tocala para tus alarmas. Mantenela apretada para cambiar el reloj.", { hud.clockSpot() }),
+            TourStep(R.drawable.l_flag, "Tu próxima misión", "Las misiones son tus pendientes. Cuando tengas una aparece abajo: tocala para verlas todas.", { hud.cardSpot() }),
+            TourStep(R.drawable.l_grid, "Tus apps", "Tocá para abrir. Mantené apretada una para moverla, sacarla o cambiarle el ícono.", { Tour.area(root, *Array(side.childCount) { side.getChildAt(it) }) }),
+            TourStep(R.drawable.l_bus, "Cámara, subte y colectivos", "El primero acerca e inclina el mapa. El del subte muestra las líneas y el del colectivo busca por dónde pasa una.", { inside(tools) }, drawer(false)),
+            TourStep(R.drawable.l_search, "Todas las apps", "Acá están todas, con buscador. Mantené apretada una para ponerla en el inicio.", { inside(drawerButton) }, drawer(false)),
+            TourStep(R.drawable.l_house_cog, "Miniapps y Configuración", "Ficha, Entrenar, Misiones y Reloj son de Mapa Vivo. En Configuración cambiás el estilo y todo lo demás, y el tutorial completo está en sus Ajustes.", { inside(minis) }, drawer(true)),
+        )
+    }
 
     // --- Ciclo de vida ---
 
@@ -806,7 +859,9 @@ class HomeActivity : Activity(), Home {
     /** Se tocó el botón de inicio estando ya en el inicio. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        endTour()
         closeDrawer()
+        startTour(intent)
         if (!following) follow()
     }
 
@@ -814,13 +869,15 @@ class HomeActivity : Activity(), Home {
     @Suppress("DEPRECATION", "MissingSuperCall")
     override fun onBackPressed() {
         // Desde el inicio no hay adónde volver.
-        if (drawer.visibility == View.VISIBLE) closeDrawer() else if (!following) follow() else if (!HomeSetup.isDefault(this)) finish()
+        if (tour != null) endTour() else if (drawer.visibility == View.VISIBLE) closeDrawer() else if (!following) follow() else if (!HomeSetup.isDefault(this)) finish()
     }
 
     override fun onStart() {
         super.onStart()
         mapView?.onStart()
         started = true
+        // Se estaba en los primeros pasos y el teléfono saltó para acá al elegir el inicio.
+        if (Setup.goBack()) startActivity(Intent(this, SetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         DayCycle.apply(this)
         restyle.run()
         paintBars()
@@ -838,6 +895,7 @@ class HomeActivity : Activity(), Home {
         if (prefs.motion != Motion.QUIETO) compass.start()
         handler.postDelayed(steady, HomeGuard.STEADY_MS)
         if (Tracker.current(this) != null) handler.post(runTick)
+        tour?.again()
     }
 
     override fun onResume() { super.onResume(); mapView?.onResume() }
@@ -857,10 +915,16 @@ class HomeActivity : Activity(), Home {
         super.onStop()
     }
 
-    private companion object {
-        const val PER_ROW = 6
+    companion object {
+        private const val PER_ROW = 6
         /** Lo que ocupa el panel de orden y tamaño. */
-        const val LIFT = 190
+        private const val LIFT = 190
+        private const val EXTRA_TOUR = "recorrido"
+
+        /** Abre el inicio, o su vista previa si el teléfono usa otro. Con [tour], empieza el recorrido. */
+        fun open(context: Context, tour: Boolean = false) = context.startActivity(
+            Intent(context, if (HomeSetup.isDefault(context)) HomeActivity::class.java else HomePreview::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_TOUR, tour))
     }
 
     override fun onLowMemory() { super.onLowMemory(); mapView?.onLowMemory() }
@@ -877,3 +941,6 @@ class HomeActivity : Activity(), Home {
         mapView?.onSaveInstanceState(outState)
     }
 }
+
+/** El mismo inicio para verlo sin elegirlo: Android no lo ofrece como pantalla de inicio. */
+class HomePreview : HomeActivity()

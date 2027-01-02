@@ -78,6 +78,13 @@
             </intent-filter>
         </activity>
 
+        <!-- El inicio para mirarlo sin elegirlo. -->
+        <activity android:name=".HomePreview" android:taskAffinity=":vista" android:label="@string/app_name" android:exported="false" android:launchMode="singleTask" android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode" android:windowSoftInputMode="adjustResize|stateHidden" />
+        <!-- Primeros pasos: en la misma tarea que Ajustes, que es la que los abre la primera vez. -->
+        <activity android:name=".SetupActivity" android:label="Primeros pasos" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
+        <activity android:name=".GuideActivity" android:taskAffinity=":tutorial" android:label="Tutorial" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
+
         <!-- Miniapp de entrenamiento. Cada miniapp va en su propia tarea (taskAffinity): si no, al abrirla podía aparecer Ajustes, que quedaba encima. -->
         <activity android:name=".TrainActivity" android:taskAffinity=":entrenar" android:label="Entrenar" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".RunActivity" android:taskAffinity=":entrenar" android:label="Salida" android:exported="false" android:launchMode="singleTask" android:screenOrientation="portrait" />
