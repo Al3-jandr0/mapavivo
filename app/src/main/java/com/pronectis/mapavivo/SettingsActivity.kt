@@ -299,6 +299,7 @@ class SettingsActivity : Activity() {
             STYLES -> showWorlds()
             ICONS -> IconSheet.show(this, changed = ::onLookChanged)
             OFFLINE -> OfflineSheet.show(this)
+            FOG -> FogSheet.show(this, map, ::onLookChanged)
             else -> return
         }
         intent.removeExtra(EXTRA_PANEL)
@@ -385,6 +386,7 @@ class SettingsActivity : Activity() {
         overlay.fix = prefs.lastFix()
         overlay.accent = look().color(Tint.ME)
         overlay.invalidate()
+        shops?.fog()
     }
 
     /** Lee la ubicación y centra el mapa si todavía estaba en la anterior. */
@@ -643,10 +645,13 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_palette, "Estilo", "Personalizar el estilo") { StyleEditor(this, prefs, ::onLookChanged, ::setTilt).show() },
                 action(R.drawable.l_grid, "Íconos", "Íconos de las apps") { IconSheet.show(this, changed = ::onLookChanged) },
                 action(R.drawable.l_store, "Negocios", "Negocios en el mapa", ::showShopGroups),
+                action(R.drawable.l_cloud, "Niebla", "Niebla de guerra") { FogSheet.show(this, map, ::onLookChanged) },
+                action(R.drawable.l_map, "Sin internet", "Mapa sin internet") { OfflineSheet.show(this) },
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
                 action(R.drawable.l_book_open, "Tutorial", "Tutorial") { startActivity(Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                 action(R.drawable.l_list_checks, "Primeros pasos", "Primeros pasos") { startActivity(Intent(this, SetupActivity::class.java)) },
                 action(R.drawable.l_flag, "Misiones", "Misiones") { startActivity(MiniApp.MISIONES.intent(this)) },
+                action(R.drawable.l_info, "Diagnóstico", "Diagnóstico del fondo", ::showReport),
             ).chunked(3).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
             fun toggle(label: String, value: Boolean, change: (Boolean) -> Unit) = box.addView(Switch(this).skin().apply {
                 text = label
@@ -670,17 +675,6 @@ class SettingsActivity : Activity() {
                 else -> "Ubicación: permitida todo el tiempo ✓"
             }
             box.addView(Ui.text(this, status, 13f, Ui.MUTED).apply { setPadding(0, dp(18), 0, 0) })
-            box.addView(Ui.iconText(this, "Mapa sin internet", 15f, Ui.PINK, bold = true).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minHeight = dp(46)
-                setOnClickListener { dialog.dismiss(); OfflineSheet.show(this@SettingsActivity) }
-                OfflineMap.saved(context) { if (it.bytes > 0) text = "Mapa sin internet · ${OfflineSheet.mb(it.bytes)} guardados" }
-            }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
-            box.addView(Ui.iconText(this, "Diagnóstico del fondo", 13f, Ui.PINK, bold = true).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minHeight = dp(44)
-                setOnClickListener { dialog.dismiss(); showReport() }
-            })
             box.addView(Ui.text(this,
                 "${MapRenderer.ATTRIBUTION}. ${TransitSheet.CREDIT}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons y Material Symbols (Apache 2.0), Lucide (ISC), Phosphor y Pixelarticons (MIT), Temaki y Maki (CC0), y Game-icons.net, de Lorc, Delapouite y otros (CC BY 3.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
@@ -721,7 +715,7 @@ class SettingsActivity : Activity() {
     // --- Copia de seguridad ---
 
     private fun showBackup() = Ui.sheet(this, "Copia de seguridad", 0.6f, dim = true) { dialog, box ->
-        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, notas, entrenamientos, ficha, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
+        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, notas, entrenamientos, ficha, zonas destapadas, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
         box.addView(Ui.wideButton(this, "Guardar una copia", Ui.PINK, Ui.DARK) {
             dialog.dismiss()
             openFile(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, Backup.fileName()), REQ_EXPORT)
@@ -1033,6 +1027,7 @@ class SettingsActivity : Activity() {
         const val STYLES = "estilos"
         const val ICONS = "iconos"
         const val OFFLINE = "sin_internet"
+        const val FOG = "niebla"
         /** Id de la misión o rutina a la que le falta el punto en el mapa. */
         const val EXTRA_SPOT = "punto"
         const val EXTRA_PIN = "marca"

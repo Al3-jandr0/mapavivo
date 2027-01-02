@@ -7,10 +7,10 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 /**
- * Copia de seguridad en un archivo: lugares, misiones, entrenamientos, alarmas, la ficha de jugador, retoques de estilos y ajustes. No lleva tu última ubicación.
+ * Copia de seguridad en un archivo: lugares, misiones, entrenamientos, alarmas, la ficha de jugador, lo destapado en el mapa, retoques de estilos y ajustes. No lleva tu última ubicación.
  * Solo se leen claves conocidas y con su tipo, así un archivo dañado no puede dejar la app sin abrir.
  */
-class Backup private constructor(private val values: Map<String, Any>, val date: String, val places: Int, val missions: Int, private val training: JSONObject?, private val clock: JSONObject?, private val player: JSONObject?) {
+class Backup private constructor(private val values: Map<String, Any>, val date: String, val places: Int, val missions: Int, private val training: JSONObject?, private val clock: JSONObject?, private val player: JSONObject?, private val fog: JSONObject?) {
 
     /** Reemplaza todo lo que hay por lo de la copia. */
     fun restore(context: Context) {
@@ -33,6 +33,8 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
         clock?.let { Clocks.restore(context, it) }
         // Una copia de antes de la 0.16 no trae ficha: queda la que hay, y se suma lo entrenado que venga en la copia.
         player?.let { Player(context).restore(it) }
+        // Las de antes de la 0.28 no traen lo destapado: queda lo que hay.
+        fog?.let { Fog.restore(context, it) }
         Player(context).count(Workouts(context))
         AppIcons.migrate(context)
     }
@@ -48,8 +50,8 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
 
         private fun typeOf(key: String): Kind? = when (key) {
             Prefs.KEY_TILT, Prefs.KEY_PARALLAX, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD, Prefs.KEY_SHOP_NAMES,
-            Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_WALL_BUS, Prefs.KEY_SUBTE, Prefs.KEY_ICONS_LIST -> Kind.FLAG
-            Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_APPS_SIZE, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> Kind.NUMBER
+            Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_WALL_BUS, Prefs.KEY_SUBTE, Prefs.KEY_FOG, Prefs.KEY_ICONS_LIST -> Kind.FLAG
+            Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_APPS_SIZE, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_FOG_DENSITY, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> Kind.NUMBER
             Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS, Prefs.KEY_HABITS, Prefs.KEY_NOTES, Prefs.KEY_SIDE_APPS,
             Prefs.KEY_APP_ICONS, Prefs.KEY_ICON_STYLE, Prefs.KEY_ICON_BACK, Prefs.KEY_ICON_INK, Prefs.KEY_CYCLE, Prefs.KEY_SHOP_REACH, Prefs.KEY_APPS_LAYOUT, Prefs.KEY_DRAWER, Prefs.KEY_APP_GROUPS, Prefs.KEY_CLOCK_STYLE -> Kind.TEXT
             Prefs.KEY_SHOPS_OFF -> Kind.SET
@@ -63,7 +65,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
                 if (typeOf(key) != null) data.put(key, if (value is Set<*>) JSONArray(value) else value)
             }
             return JSONObject().put("app", APP).put("version", VERSION).put("fecha", LocalDate.now().toString()).put("datos", data)
-                .put("entrenar", Workouts(context).export()).put("reloj", Clocks.export(context)).put("ficha", Player(context).export()).toString(1)
+                .put("entrenar", Workouts(context).export()).put("reloj", Clocks.export(context)).put("ficha", Player(context).export()).put("niebla", Fog.export(context)).toString(1)
         }
 
         /** Lee una copia sin aplicarla; null si el archivo no es una copia sana. */
@@ -86,7 +88,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             list(Prefs.KEY_NOTES, Note::fromJson)
             val training = root.optJSONObject("entrenar")?.also(Workouts::check)
             val clock = root.optJSONObject("reloj")?.also(Clocks::check)
-            Backup(values, root.optString("fecha"), list(Prefs.KEY_PLACES, Place::fromJson).size, list(Prefs.KEY_MISSIONS, Mission::fromJson).size, training, clock, root.optJSONObject("ficha")?.also(Player::check))
+            Backup(values, root.optString("fecha"), list(Prefs.KEY_PLACES, Place::fromJson).size, list(Prefs.KEY_MISSIONS, Mission::fromJson).size, training, clock, root.optJSONObject("ficha")?.also(Player::check), root.optJSONObject("niebla")?.also(Fog::check))
         } catch (_: JSONException) { null } catch (_: RuntimeException) { null }
     }
 }

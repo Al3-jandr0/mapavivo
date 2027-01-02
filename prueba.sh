@@ -568,6 +568,32 @@ print('premios',[(x['id'][:1]+x['id'][-3:],x['n'],x['r']) for x in v('ganado') i
   adb shell am start -n $P/.TrainActivity >/dev/null 2>&1; sleep 5; tap "Progreso"; sleep 1; shot 00-progreso; tap "Kilos"; shot 01-kilos; tap "Kilómetros"; adb shell input tap 300 1150; sleep 1; shot 02-km; tap "Minutos"; shot 03-min; baja; shot 04-records; baja; shot 05-ejercicios; baja; tap "Press de banca"; sleep 1; shot 06-press; tap "1RM estimado"; shot 07-1rm; adb shell input swipe 540 1900 540 900 500; sleep 1; shot 08-press-abajo; adb shell input tap 400 1000; sleep 1; shot 09-toque; adb shell input keyevent BACK; sleep 1; tap "Plancha"; shot 10-plancha; adb shell input keyevent BACK
   adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; shot 11-ficha; baja; baja; shot 12-cuerpo; tap "^Peso: "; shot 13-peso; tap "Anotar hoy"; sleep 1; for k in 1 2 3 4 5; do adb shell input keyevent 67; done; adb shell input text "75.5"; tap "Listo"; sleep 1; shot 14-anotado; adb shell input keyevent BACK; sleep 1; adb shell input swipe 540 1500 540 1000 600; sleep 2; tap "Pulso: sin anotar"; sleep 1; adb shell input text "62"; shot 15-pulso; tap "Listo"; sleep 1; shot 16-cuerpo; baja; shot 17-numeros; adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | grep -oE '"peso":[0-9.]*|"PULSO[^}]*'
  fi
+elif [ "$MODO" = niebla ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ python3 - <<'Q'
+import re
+s=open('p.xml').read(); import html,json
+m=re.search(r'name="places_json">([^<]*)<',s); l=json.loads(html.unescape(m[1])) if m else []
+l=[x for x in l if x.get('k')!='CASA']+[{"id":77,"n":"Casa","la":-34.6085,"lo":-58.3645,"k":"CASA"}]
+j=html.escape(json.dumps(l))
+s=s.replace(m[0],'name="places_json">%s<'%j) if m else s.replace('<map>','<map><string name="places_json">%s</string>'%j)
+open('p.xml','w').write(s)
+Q
+ mundo leonida_noche 15.6 -34.6085 -58.3645
+ nb(){ echo "[niebla $1] $(adb shell "run-as $P cat files/niebla.json" | python3 -c "
+import sys,json,base64
+o=json.loads(sys.stdin.read()); print(o['dia'],'hoy',o['hoy'],'cuadritos',sum(bin(int.from_bytes(base64.b64decode(v+'=='),'big')).count('1') for v in o['visto'].values()))") $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | grep -o '"id":"z[^}]*')"; }
+ anda(){ for k in $(seq 0 $5); do adb emu geo fix $(python3 -c "print('%.6f %.6f'%($1+($3-$1)*$k/$5,$2+($4-$2)*$k/$5))") >/dev/null; sleep ${6:-5}; done; }
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 22; shot 00-tapado; nb inicio
+ anda -58.3645 -34.6085 -58.3645 -34.6040 16; shot 01-camine; nb camine
+ anda -58.3645 -34.6040 -58.3600 -34.6040 13; anda -58.3600 -34.6040 -58.3600 -34.6085 16; shot 02-vuelta; nb vuelta
+ anda -58.3600 -34.6085 -58.3400 -34.6085 6 3; nb auto; shot 03-auto
+ adb emu geo fix -58.3620 -34.6060 >/dev/null; sleep 6; adb shell input swipe 540 1000 540 1000 900; sleep 2; shot 04-menu; tap "Niebla de guerra"; shot 05-panel; tap "~Tapar lo que no conozco"; sleep 5; adb shell input keyevent BACK; sleep 2; shot 06-sin
+ adb shell input swipe 540 1000 540 1000 900; sleep 2; tap "Niebla de guerra"; tap "~Tapar lo que no conozco"; adb shell input tap $(seek "Cuánto tapa" 0.95); sleep 2; shot 07-oscuro; adb shell input keyevent BACK; sleep 5; shot 07b-queda; cpu inicio
+ adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; baja; baja; shot 08-ficha; tap "Exploración"; sleep 1; shot 09-desde-ficha; adb shell input keyevent HOME; sleep 2
+ for w in leonida_misiones green_terminal mojave pixel; do adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; sed -i -E 's#<string name="world">[^<]*<#<string name="world">'$w'<#; s#name="niebla_densidad" value="[^"]*"#name="niebla_densidad" value="0.78"#' v.xml; adb push -q v.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; adb shell input keyevent HOME; sleep 14; shot 10-$w; done
+ abrir 8; shot 11-app; tap "Ajustes"; shot 12-ajustes; tap "Niebla de guerra"; shot 13-panel-app; tap "Volver a tapar todo"; sleep 1; shot 14-pregunta; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
+ fijar "" "Home screen"; sleep 8; shot 15-fondo
 elif [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; shot 00-vista; tap "Set wallpaper"; tap "Home screen"; sleep 7; shot 01-volver; tap "Usar como fondo"; shot 02-yapuesto; adb shell input keyevent HOME; sleep 9; shot 03-inicio; cpu quieto
  adb shell screenrecord --time-limit 12 --size 540x1200 --bit-rate 3000000 /sdcard/v.mp4 & sleep 3; adb emu sensor set acceleration 6:5:5.5 >/dev/null; sleep 4; adb emu geo fix -58.3642 -34.6087 >/dev/null; wait; sleep 1; adb pull /sdcard/v.mp4 out/v.mp4 >/dev/null; shot 04-camine

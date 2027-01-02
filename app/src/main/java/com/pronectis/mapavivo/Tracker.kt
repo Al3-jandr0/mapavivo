@@ -199,6 +199,7 @@ class TrackService : Service() {
             for (here in result.locations) {
                 val before = run.meters
                 val km = run.add(here)
+                Fog.visit(context, here, run.kind.maxSpeed.coerceIn(7f, 12f))
                 if (run.goal > 0 && before < run.goal && run.meters >= run.goal) reached = true
                 else if (km) buzz(longArrayOf(0, 250))
             }

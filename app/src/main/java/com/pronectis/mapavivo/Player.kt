@@ -17,7 +17,7 @@ enum class Stat(val title: String, val from: String, val glyph: Int, private val
     RESISTENCIA("Resistencia", "Correr, caminar y bici, en Entrenar", R.drawable.l_run, { MiniUi.PINK }),
     CONCENTRACION("Concentración", "Estudiar, leer, trabajo enfocado", R.drawable.l_book_open, { Skin.now.third }),
     CARISMA("Carisma", "Amigos, familia, citas, llamadas", R.drawable.l_users, { MiniUi.ORANGE }),
-    CALLE("Calle", "Trámites, compras, casa y mandados", R.drawable.l_map, { MiniUi.ORANGE }),
+    CALLE("Calle", "Trámites, mandados y zonas nuevas", R.drawable.l_map, { MiniUi.ORANGE }),
     ;
 
     val color get() = tone()
@@ -58,6 +58,12 @@ object Pay {
     fun gym(seconds: Int) = if (seconds < GYM_SECONDS) null else 30
     /** 10, más 5 por kilómetro entero, hasta 60. */
     fun run(meters: Int) = if (meters < RUN_METERS) null else (10 + 5 * (meters / 1000)).coerceAtMost(60)
+
+    /** Cada [ZONE] cuadritos de mapa nuevos en el día, que es alrededor de un kilómetro por calles desconocidas: 5, hasta 30. */
+    const val ZONE = 100
+    fun explore(cells: Int) = (cells / ZONE * 5).coerceAtMost(30)
+    /** Qué parte del barrio hay que conocer, en porcentaje, y cuánto paga. Una sola vez cada una. */
+    val MARKS = listOf(10 to 25, 25 to 50, 50 to 100, 75 to 150)
 
     /** Una estadística abandonada baja: [FALL] de su mejor marca por semana después de [REST_WEEKS] completas, hasta la mitad. */
     const val REST_WEEKS = 2
@@ -192,6 +198,9 @@ class Player(context: Context) {
         val fresh = new.filter { it.id !in known }
         if (fresh.isNotEmpty()) save(all + fresh)
     }
+
+    /** Anota el premio, o lo cambia si ya había uno con ese id. */
+    fun replace(gain: Gain) = save(gains().filter { it.id != gain.id } + gain)
 
     fun earn(mission: Mission) = gain(mission).also { add(listOf(it)) }
     fun undoMission(id: Long) = undo("m$id")

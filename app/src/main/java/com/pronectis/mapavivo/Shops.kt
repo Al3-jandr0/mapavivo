@@ -221,10 +221,21 @@ class ShopView(private val context: Context, val map: MapLibreMap) {
     private fun near() = map.cameraPosition.let { c -> c.target?.let { Near.of(context, it.latitude, it.longitude, c.zoom) } }
 
     /** El estilo ya viene con los negocios de alrededor. */
-    fun style(world: World): Style.Builder = MapRenderer.styleFor(context, world, near().also { shown = it })
+    fun style(world: World): Style.Builder = MapRenderer.styleFor(context, world, near().also { shown = it }).also { fogTurn = Fog.turn }
 
     /** Cambió lo elegido en [Transit]: se actualiza sin volver a cargar el mapa. */
     fun transit() { map.style?.let { Transit.update(context, it) } }
+
+    private var fogTurn = 0
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Si se destapó algo, lo muestra. */
+    fun fog() {
+        if (fogTurn == Fog.turn || !Prefs(context).fog) return
+        val style = map.style ?: return
+        fogTurn = Fog.turn
+        worker.execute { val data = Fog.data(context); main.post { Fog.update(style, data) } }
+    }
 
     /** Cambia los negocios si la cámara se alejó más de [part] del círculo. Cada cambio obliga a acomodar íconos, así que va de a saltos. */
     private fun follow(part: Double) {
@@ -240,6 +251,7 @@ class ShopView(private val context: Context, val map: MapLibreMap) {
     }
 
     private companion object {
+        val worker: java.util.concurrent.Executor = java.util.concurrent.Executors.newSingleThreadExecutor()
         const val FAR = 0.35
         const val CLOSE = 0.08
         const val EVERY_MS = 350

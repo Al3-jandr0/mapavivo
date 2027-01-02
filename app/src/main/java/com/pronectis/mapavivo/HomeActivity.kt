@@ -269,13 +269,16 @@ open class HomeActivity : Activity(), Home {
             action(R.drawable.l_pin, "Guardar", "Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } },
             action(R.drawable.l_flag, "Misiones", "Misiones", ::openMissions),
             action(R.drawable.l_bus, "Líneas", "Líneas de colectivo y subte") { transit?.search() },
-            action(R.drawable.l_sliders, "Cámara", "Ajustar la cámara", ::cameraSheet),
         )))
+        box.addView(Ui.actions(this, listOf(
+            action(R.drawable.l_sliders, "Cámara", "Ajustar la cámara", ::cameraSheet),
+            action(R.drawable.l_cloud, "Niebla", "Niebla de guerra") { FogSheet.show(this, map) },
+            action(R.drawable.l_settings, "Ajustes", "Estilos y ajustes") { startActivity(MiniApp.CONFIG.intent(this)) },
+        )), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
         box.addView(Ui.actions(this, listOf(
             action(R.drawable.l_grid, "Apps", "Orden y tamaño de las apps", ::layoutSheet),
             action(R.drawable.l_palette, "Íconos", "Íconos de las apps") { IconSheet.show(this) },
             action(R.drawable.l_clock, "Reloj", "Reloj") { clockSettings() },
-            action(R.drawable.l_settings, "Ajustes", "Estilos y ajustes") { startActivity(MiniApp.CONFIG.intent(this)) },
         )), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
     }
 
@@ -322,6 +325,7 @@ open class HomeActivity : Activity(), Home {
         overlay.fix = prefs.lastFix()
         overlay.accent = look().color(Tint.ME)
         overlay.invalidate()
+        shops?.fog()
         hud.refresh()
     }
 
@@ -889,6 +893,7 @@ open class HomeActivity : Activity(), Home {
         })
         stopLocation = LocationHelper.watch(this) { location ->
             prefs.saveFix(location.latitude, location.longitude)
+            Fog.visit(this, location)?.let { toast("${it.text}: +${it.respect} de respeto") }
             refresh()
             if (following) map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(location.latitude, location.longitude)))
         }
