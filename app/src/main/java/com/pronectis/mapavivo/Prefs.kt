@@ -205,6 +205,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_TOOLS_FOLD, false)
         set(v) = sp.edit().putBoolean(KEY_TOOLS_FOLD, v).apply()
 
+    var toolsSize: Float
+        get() = sp.getFloat(KEY_TOOLS_SIZE, 1f).coerceIn(MIN_TOOLS, MAX_TOOLS)
+        set(v) = sp.edit().putFloat(KEY_TOOLS_SIZE, v).apply()
+
     /** Color del fondo y del dibujo para todos los íconos, aparte para cada paleta; null deja el del estilo. */
     var iconBack: IconTone?
         get() = IconTone.of(sp.getString(KEY_ICON_BACK + "_" + world.file, null))
@@ -270,6 +274,9 @@ class Prefs(context: Context) {
         const val KEY_CLOCK = "clock"
         const val KEY_CLOCK_SIDE = "clock_side"
         const val KEY_TOOLS_TOP = "tools_top"
+        const val KEY_TOOLS_SIZE = "tools_size"
+        const val MIN_TOOLS = 0.65f
+        const val MAX_TOOLS = 1.5f
         const val KEY_TOOLS_FOLD = "tools_fold"
         const val KEY_CLOCK_STYLE = "clock_style"
         const val KEY_SIDE_APPS = "side_apps"

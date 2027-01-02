@@ -50,7 +50,7 @@ enum class SoundSet(val title: String) {
     }
 }
 
-/** Los sonidos de la app. Van por el canal de los avisos del sistema: con el teléfono en silencio o en vibrar no suena nada. */
+/** Los sonidos de la app. Siguen el volumen multimedia, como un juego: por el de los avisos casi no se escuchaban. Con el teléfono en silencio o en vibrar no suena nada. */
 object Sfx {
     private var app: Context? = null
     private var pool: SoundPool? = null
@@ -77,7 +77,7 @@ object Sfx {
         waiting = 0
         loaded = set
         val fresh = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+            .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
         pool = fresh
         fresh.setOnLoadCompleteListener { from, id, status ->
             if (from === pool && status == 0) { ready += id; if (waiting == id) { waiting = 0; start(id) } }
@@ -86,6 +86,8 @@ object Sfx {
     }
 
     fun silent(context: Context) = context.getSystemService(AudioManager::class.java).ringerMode != AudioManager.RINGER_MODE_NORMAL
+
+    fun muted(context: Context) = context.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_MUSIC) == 0
 
     fun play(cue: Cue) {
         val app = app ?: return
@@ -102,8 +104,8 @@ object Sfx {
     }
 
     private fun start(id: Int) {
-        // El oído no es parejo: al cuadrado, la mitad del deslizador suena a la mitad.
-        val volume = Prefs(app ?: return).soundVolume.let { it * it }
+        // El oído no es parejo: sin la potencia, la primera mitad del deslizador casi no se notaría.
+        val volume = Math.pow(Prefs(app ?: return).soundVolume.toDouble(), 1.5).toFloat()
         android.util.Log.d("MapaVivo", "suena ${loaded?.name} ${ids.entries.firstOrNull { it.value == id }?.key}")
         pool?.play(id, volume, volume, 1, 0, 1f)
     }
@@ -148,6 +150,7 @@ object SoundSheet {
                 setOnCheckedChangeListener { _, on -> change(on) }
             }, gap(0))
             if (Sfx.silent(activity)) box.addView(Ui.text(activity, "El teléfono está en silencio o en vibrar: así no suena nada.", 14f, Ui.PINK))
+            else if (Sfx.muted(activity)) box.addView(Ui.text(activity, "El volumen multimedia del teléfono está en cero: subilo con los botones del costado.", 14f, Ui.PINK))
             toggle(box, "Sonidos", prefs.sounds) { prefs.sounds = it; more.visibility = if (it) View.VISIBLE else View.GONE; Sfx.warm(activity); if (it) Sfx.play(Cue.OPEN) }
             more.visibility = if (prefs.sounds) View.VISIBLE else View.GONE
             toggle(more, "También al tocar botones", prefs.soundTaps) { prefs.soundTaps = it }
