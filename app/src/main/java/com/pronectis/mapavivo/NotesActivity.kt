@@ -108,6 +108,8 @@ class NotesActivity : Activity() {
         }
     }
 
+    private fun text(note: Note) = Ui.text(this, note.text.trim(), 14f, MiniUi.SUB).apply { maxLines = LINES; ellipsize = TextUtils.TruncateAt.END }
+
     private fun card(note: Note) = MiniUi.column(this).apply {
         val color = note.tone?.color(Skin.world)
         background = Ui.pressable(MiniUi.FIELD, 0f).let { base ->
@@ -116,10 +118,11 @@ class NotesActivity : Activity() {
         setPadding(dp(12), dp(if (color == null) 11 else 15), dp(12), dp(12))
         contentDescription = note.headline()
         if (note.title.isNotBlank() || note.pinned) addView(MiniUi.row(context).apply {
-            addView(Ui.text(context, note.title, 16f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            gravity = Gravity.TOP
+            addView(if (note.title.isBlank()) text(note) else Ui.text(context, note.title, 16f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             if (note.pinned) addView(ImageView(context).apply { setImageResource(R.drawable.l_thumbtack); setColorFilter(MiniUi.PINK) }, LinearLayout.LayoutParams(dp(16), dp(16)))
         })
-        if (note.text.isNotBlank()) addView(Ui.text(context, note.text.trim(), 14f, MiniUi.SUB).apply { maxLines = LINES; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) })
+        if (note.text.isNotBlank() && (note.title.isNotBlank() || !note.pinned)) addView(text(note).apply { if (note.title.isNotBlank()) setPadding(0, dp(4), 0, 0) })
         note.items?.filter { it.text.isNotBlank() }?.let { items ->
             items.sortedBy { it.done }.take(LINES).forEach { item ->
                 addView(MiniUi.row(context).apply {
@@ -269,8 +272,9 @@ class NoteActivity : Activity() {
             setSingleLine()
             imeOptions = EditorInfo.IME_ACTION_NEXT
             if (item.done) { paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG; setTextColor(MiniUi.LILAC) }
+            // Con un teclado de verdad se espera a que suelten la tecla: si no, el renglón nuevo la recibe y pasa de largo.
             // Enter sigue en un renglón nuevo; borrar en uno vacío lo saca.
-            setOnEditorActionListener { _, _, event -> if (event == null || event.action == KeyEvent.ACTION_DOWN) insert(at + 1); true }
+            setOnEditorActionListener { _, _, event -> if (event == null || event.action == KeyEvent.ACTION_UP) insert(at + 1); true }
             setOnKeyListener { _, code, event -> (code == KeyEvent.KEYCODE_DEL && event.action == KeyEvent.ACTION_DOWN && text.isEmpty() && note.items.orEmpty().size > 1).also { if (it) remove(at) } }
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         addView(MiniUi.icon(context, R.drawable.l_x, "Sacar renglón", MiniUi.LILAC) { remove(at) })
