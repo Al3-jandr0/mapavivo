@@ -36,6 +36,10 @@ object PinSheet {
                         .setPositiveButton("Borrar") { _, _ -> PlaceStore.drop(activity, place); changed() }.setNegativeButton("Cancelar", null).show()
                 },
             )))
+            ContactStore.at(activity, place)?.let { contact ->
+                box.addView(Ui.actions(activity, ContactsActivity.talk(activity, contact) { dialog.dismiss() } + act(R.drawable.l_users, "Contacto", "Abrir contacto") { ContactsActivity.open(activity, contact) }),
+                    LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 8) })
+            }
             val list = MiniUi.column(activity)
             box.addView(list, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.dp(activity, 6) })
             fun paint() {

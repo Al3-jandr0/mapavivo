@@ -93,6 +93,7 @@
         <activity android:name=".MissionsActivity" android:taskAffinity=":misiones" android:label="Misiones" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PlayerActivity" android:taskAffinity=":ficha" android:label="Perfil" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".NotesActivity" android:taskAffinity=":notas" android:label="Notas" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity android:name=".ContactsActivity" android:taskAffinity=":contactos" android:label="Contactos" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".NoteActivity" android:taskAffinity=":notas" android:label="Nota" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />
         <!-- Miniapp de reloj. Lo que suena funciona también antes de desbloquear el teléfono (directBootAware). -->
         <activity android:name=".ClockActivity" android:taskAffinity=":reloj" android:label="Reloj" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" />

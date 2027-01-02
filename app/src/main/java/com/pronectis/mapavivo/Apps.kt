@@ -38,6 +38,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
     MISIONES("Misiones", R.drawable.l_flag, "Misiones"),
     RELOJ("Reloj", R.drawable.l_clock, "ClockActivity"),
     NOTAS("Notas", R.drawable.l_note, "NotesActivity"),
+    CONTACTOS("Contactos", R.drawable.l_users, "ContactsActivity"),
     /** Abre la app Mapa Vivo. El nombre es propio para no confundirla con su ícono común, que sigue en la lista. */
     CONFIG("Configuración", R.drawable.l_house_cog, "Configuracion"),
     ;
@@ -50,6 +51,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
         MISIONES -> Intent(context, MissionsActivity::class.java)
         RELOJ -> Intent(context, ClockActivity::class.java)
         NOTAS -> Intent(context, NotesActivity::class.java)
+        CONTACTOS -> Intent(context, ContactsActivity::class.java)
         // Igual que tocar el ícono de la app: si ya estaba abierta, vuelve a esa y no abre otra encima.
         CONFIG -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(context, SettingsActivity::class.java))
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

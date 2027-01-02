@@ -42,6 +42,7 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
     CALCULADORA("Calculadora", R.drawable.l_calculator, ShopGroup.AUTOS, """calculator|calc$"""),
     ARCHIVOS("Archivos", R.drawable.l_folder, ShopGroup.KIOSCOS, """files|filemanager|documentsui|fileexplorer|\.explorer"""),
     CONTACTOS("Contactos", R.drawable.l_user, ShopGroup.CAFES, """contacts"""),
+    GENTE("Gente", R.drawable.l_users, ShopGroup.SERVICIOS, ""),
     NUBE("Nube", R.drawable.l_cloud, ShopGroup.DEPORTE, """apps\.docs$|drive|dropbox|skydrive|mega\.|cloud"""),
     NOTAS("Notas", R.drawable.l_note, ShopGroup.KIOSCOS, """keep$|notes|notepad|evernote|notion|onenote|todo|tasks"""),
     TIENDA("Tienda de apps", R.drawable.l_store, ShopGroup.PLATA, """vending|fdroid|appstore|\.store$|aurora|uptodown|apkpure"""),
@@ -90,6 +91,7 @@ enum class AppKind(val title: String, val glyph: Int, val tone: ShopGroup, patte
             MiniApp.MISIONES -> MISIONES
             MiniApp.RELOJ -> RELOJ
             MiniApp.NOTAS -> NOTAS
+            MiniApp.CONTACTOS -> GENTE
             MiniApp.CONFIG -> CONFIG
             null -> of(app.component.packageName)
         }

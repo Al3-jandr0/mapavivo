@@ -16,8 +16,8 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
     fun restore(context: Context) {
         val sp = Prefs(context).sp
         val edit = sp.edit()
-        // Las copias de antes de la 0.26 no traen notas: quedan las que hay.
-        sp.all.keys.filter { typeOf(it) != null && (it != Prefs.KEY_NOTES || it in values) }.forEach { edit.remove(it) }
+        // Las copias de antes de la 0.26 no traen notas, y las de antes de la 0.32, contactos: quedan los que hay.
+        sp.all.keys.filter { typeOf(it) != null && (it != Prefs.KEY_NOTES && it != Prefs.KEY_CONTACTS || it in values) }.forEach { edit.remove(it) }
         for ((key, value) in values) when (value) {
             is Boolean -> edit.putBoolean(key, value)
             is Float -> edit.putFloat(key, value)
@@ -52,7 +52,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             Prefs.KEY_TILT, Prefs.KEY_PARALLAX, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD, Prefs.KEY_SHOP_NAMES,
             Prefs.KEY_CLOCK, Prefs.KEY_TOOLS_TOP, Prefs.KEY_TOOLS_FOLD, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_WALL_BUS, Prefs.KEY_SUBTE, Prefs.KEY_FOG, Prefs.KEY_WEATHER, Prefs.KEY_WEATHER_CLOCK, Prefs.KEY_WEATHER_MAP, Prefs.KEY_SOUNDS, Prefs.KEY_SOUND_TAPS, Prefs.KEY_ICONS_LIST -> Kind.FLAG
             Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_APPS_SIZE, Prefs.KEY_TOOLS_SIZE, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_FOG_DENSITY, Prefs.KEY_WEATHER_FORCE, Prefs.KEY_SOUND_VOLUME, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> Kind.NUMBER
-            Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS, Prefs.KEY_HABITS, Prefs.KEY_NOTES, Prefs.KEY_SIDE_APPS,
+            Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS, Prefs.KEY_HABITS, Prefs.KEY_NOTES, Prefs.KEY_CONTACTS, Prefs.KEY_SIDE_APPS,
             Prefs.KEY_SOUND_SET, Prefs.KEY_APP_ICONS, Prefs.KEY_ICON_STYLE, Prefs.KEY_ICON_BACK, Prefs.KEY_ICON_INK, Prefs.KEY_CYCLE, Prefs.KEY_SHOP_REACH, Prefs.KEY_APPS_LAYOUT, Prefs.KEY_DRAWER, Prefs.KEY_APP_GROUPS, Prefs.KEY_CLOCK_STYLE, Prefs.KEY_CLOCK_SIDE -> Kind.TEXT
             Prefs.KEY_SHOPS_OFF -> Kind.SET
             else -> if (World.entries.any { key == Prefs.KEY_TWEAKS + it.file || key == Prefs.KEY_ICON_STYLE + "_" + it.file || key == Prefs.KEY_ICON_PACK + "_" + it.file || key == Prefs.KEY_ICON_BACK + "_" + it.file || key == Prefs.KEY_ICON_INK + "_" + it.file ||
@@ -86,6 +86,7 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
             values.filterKeys { it.startsWith(Prefs.KEY_TWEAKS) }.values.forEach { JSONObject(it as String) }
             list(Prefs.KEY_HABITS, Habit::fromJson)
             list(Prefs.KEY_NOTES, Note::fromJson)
+            list(Prefs.KEY_CONTACTS, Contact::fromJson)
             val training = root.optJSONObject("entrenar")?.also(Workouts::check)
             val clock = root.optJSONObject("reloj")?.also(Clocks::check)
             Backup(values, root.optString("fecha"), list(Prefs.KEY_PLACES, Place::fromJson).size, list(Prefs.KEY_MISSIONS, Mission::fromJson).size, training, clock, root.optJSONObject("ficha")?.also(Player::check), root.optJSONObject("niebla")?.also(Fog::check))

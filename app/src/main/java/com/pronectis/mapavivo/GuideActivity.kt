@@ -38,6 +38,10 @@ class GuideActivity : Activity() {
             R.drawable.l_list_checks to "Texto suelto o una lista para tildar. Se guardan solas.",
             R.drawable.l_flag to "Con la bandera, una nota pasa a ser misión.",
         ), "Abrir Notas") { MiniApp.NOTAS.intent(it) },
+        Part(R.drawable.l_users, "Contactos", listOf(
+            R.drawable.l_plus to "Creá uno o traelo de la agenda del teléfono.",
+            R.drawable.l_pin to "Marcá su casa por la dirección o en el mapa. Al tocarla en el mapa podés llamarlo o ir.",
+        ), "Abrir Contactos") { MiniApp.CONTACTOS.intent(it) },
         Part(R.drawable.l_bus, "Subte y colectivos", listOf(
             R.drawable.l_train_front to "El botón del subte, en el inicio, muestra u oculta las líneas.",
             R.drawable.l_search to "El del colectivo busca una línea y te lleva a la parada más cercana.",

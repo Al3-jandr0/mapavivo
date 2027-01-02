@@ -969,7 +969,7 @@ open class HomeActivity : Activity(), Home {
             TourStep(R.drawable.l_grid, "Tus apps", "Tocá para abrir. Mantené apretada una para moverla, sacarla o cambiarle el ícono.", { Tour.area(root, *Array(side.childCount) { side.getChildAt(it) }) }),
             TourStep(R.drawable.l_bus, "Cámara, subte y colectivos", "Con las perillas acercás e inclinás el mapa. El del subte muestra las líneas y el del colectivo busca por dónde pasa una.", { inside(tools) }, { closeDrawer(); unfold(true) }),
             TourStep(R.drawable.l_search, "Todas las apps", "Acá están todas, con buscador. Mantené apretada una para ponerla en el inicio.", { inside(drawerButton) }, drawer(false)),
-            TourStep(R.drawable.l_house_cog, "Miniapps y Configuración", "Perfil, Entrenar, Misiones, Reloj y Notas son de Mapa Vivo. En Configuración cambiás el estilo y todo lo demás, y el tutorial completo está en sus Ajustes.", { inside(minis) }, drawer(true)),
+            TourStep(R.drawable.l_house_cog, "Miniapps y Configuración", "Perfil, Entrenar, Misiones, Reloj, Notas y Contactos son de Mapa Vivo. En Configuración cambiás el estilo y todo lo demás, y el tutorial completo está en sus Ajustes.", { inside(minis) }, drawer(true)),
         )
     }
 

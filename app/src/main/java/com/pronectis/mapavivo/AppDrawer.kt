@@ -13,7 +13,7 @@ enum class DrawerOrder(val title: String) { GRUPOS("Por grupos"), LETRAS("A a la
 
 /** Los grupos en los que se reparten solas las apps. */
 enum class AppGroup(val title: String, val glyph: Int, private vararg val kinds: AppKind) {
-    REDES("Redes y chat", R.drawable.l_messages_square, AppKind.TELEFONO, AppKind.CHAT, AppKind.MENSAJES, AppKind.CORREO, AppKind.CONTACTOS, AppKind.REDES),
+    REDES("Redes y chat", R.drawable.l_messages_square, AppKind.TELEFONO, AppKind.CHAT, AppKind.MENSAJES, AppKind.CORREO, AppKind.CONTACTOS, AppKind.GENTE, AppKind.REDES),
     MUSICA("Música y video", R.drawable.l_play, AppKind.MUSICA, AppKind.RADIO, AppKind.VIDEO, AppKind.PELIS, AppKind.TELE),
     JUEGOS("Juegos", R.drawable.l_gamepad_2, AppKind.JUEGOS),
     FOTOS("Fotos y diseño", R.drawable.l_cam, AppKind.CAMARA, AppKind.FOTOS, AppKind.DIBUJO),
