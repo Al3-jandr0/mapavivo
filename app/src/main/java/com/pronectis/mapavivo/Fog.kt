@@ -280,6 +280,8 @@ object Fog {
         val saved = try { JSONObject(String(file(context).readFully())) } catch (_: IOException) { null } catch (_: JSONException) { null }
         take(saved).also {
             grid = it
+            // Al pasar los cuadritos a secciones enteras se conoce más barrio de golpe: eso no paga.
+            if (saved?.has("visto") == true) given = maxOf(given, near(context) ?: 0f)
         }
     }
 

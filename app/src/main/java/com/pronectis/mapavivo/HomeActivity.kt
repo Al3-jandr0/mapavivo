@@ -173,6 +173,11 @@ open class HomeActivity : Activity(), Home {
         }
         paintTransit()
         tools = LinearLayout(this).apply { clipChildren = false; clipToPadding = false }
+        // Un toque entre dos botones, o apenas arriba, es para el más cercano.
+        tools.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_UP) (0 until tools.childCount).map(tools::getChildAt).filter { it.isShown }.minByOrNull { kotlin.math.abs((it.left + it.right) / 2 - event.x) }?.performClick()
+            true
+        }
         (recenter as ImageButton).scaleType = ImageView.ScaleType.FIT_CENTER
         controls.addView(tools, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
         if (safe) controls.addView(safeNotice(), FrameLayout.LayoutParams(dp(270), Ui.WRAP, Gravity.CENTER_VERTICAL or Gravity.START))
@@ -540,12 +545,15 @@ open class HomeActivity : Activity(), Home {
                 tools.addView(it, LinearLayout.LayoutParams(size, size).apply { if (end) marginStart = dp(10) else marginEnd = dp(10) })
             }
         }
+        // Chicos se ven chicos, pero se siguen pudiendo tocar cómodo: el aire de arriba y abajo también cuenta.
+        val air = maxOf(0, dp(44) - size) / 2
+        tools.setPadding(0, air, 0, air)
         tools.layoutParams = FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, toolsSide or if (top) Gravity.TOP else Gravity.BOTTOM).apply {
             if (top) {
                 var y = barTop + dp(8)
                 clockArea()?.let { if (it.top < y + dp(50) && it.bottom > y) y = it.bottom.toInt() + dp(10) }
-                topMargin = y - barTop
-            } else bottomMargin = toolsBottom
+                topMargin = y - barTop - air
+            } else bottomMargin = toolsBottom - air
         }
         tools.animate().translationY(if (top) 0f else -lift.toFloat())
     }
