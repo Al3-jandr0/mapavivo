@@ -414,7 +414,7 @@ class SettingsActivity : Activity() {
         val query = searchBox.text.toString().trim()
         if (query.isEmpty()) return
         // "60" o "línea 60" es un colectivo, no una dirección.
-        if (Regex("((l[ií]nea|colectivo|bondi) )?[0-9]{1,3}", RegexOption.IGNORE_CASE).matches(query)) { showSearch(false); transit?.search(query); return }
+        if (Regex("((l[ií]nea|colectivo|bondi) )?[0-9]{1,3}", RegexOption.IGNORE_CASE).matches(query)) { showSearch(false); searchBox.postDelayed({ if (!isDestroyed) transit?.search(query) }, 350); return } // Con el teclado ya guardado: si no, el panel queda detrás de los botones.
         if (!Geocoder.isPresent()) { toast("Este teléfono no tiene buscador de direcciones."); return }
         thread {
             @Suppress("DEPRECATION")
