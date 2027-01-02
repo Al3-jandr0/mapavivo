@@ -109,7 +109,7 @@ class Body(private val context: Context) {
         }
 
         private fun open(activity: Activity, size: Size, changed: () -> Unit) {
-            Ui.sheet(activity, size.title, 0.75f, dim = true) { dialog, sheet ->
+            Ui.sheet(activity, size.title, 0.75f, dim = true, head = Ui.iconText(activity, size.title, 20f, bold = true).apply { glyph = size.glyph }) { dialog, sheet ->
                 val body = Body(activity)
                 val list = body.of(size)
                 fun again() { dialog.dismiss(); changed(); if (body.of(size).isNotEmpty()) open(activity, size, changed) }

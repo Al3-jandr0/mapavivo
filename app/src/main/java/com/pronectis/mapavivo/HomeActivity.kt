@@ -11,6 +11,7 @@ import android.content.SharedPreferences
 import android.content.pm.LauncherApps
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
@@ -56,7 +57,7 @@ import kotlin.math.sin
  * Pantalla de inicio: el mapa ocupa todo, se mueve y se toca. Encima van el reloj, la próxima misión, las apps
  * elegidas al costado y el botón que abre la lista completa.
  */
-class HomeActivity : Activity() {
+class HomeActivity : Activity(), Home {
     private lateinit var prefs: Prefs
     private lateinit var apps: Apps
     private lateinit var icons: AppIcons
@@ -232,7 +233,7 @@ class HomeActivity : Activity() {
         map?.animateCamera(CameraUpdateFactory.newCameraPosition(camera()))
     }
 
-    private fun mapMenu(point: LatLng) = Ui.sheet(this, "Mapa", 0.6f, dim = true) { dialog, box ->
+    private fun mapMenu(point: LatLng) = Ui.sheet(this, "Mapa", 0.6f, dim = false, beside = true) { dialog, box ->
         fun action(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }
         box.addView(Ui.actions(this, listOf(
             action(R.drawable.l_pin, "Guardar", "Guardar este lugar") { PlaceSheet.show(this, point.latitude, point.longitude) { toast("Guardado: ${it.name}"); refresh() } },
@@ -249,7 +250,7 @@ class HomeActivity : Activity() {
 
     /** Zoom, giro e inclinación, con el mapa a la vista. Valen también para el fondo de pantalla. */
     private fun cameraSheet() {
-        Ui.sheet(this, "Cámara", 0.5f, dim = false) { dialog, box ->
+        Ui.sheet(this, "Cámara", 0.5f, dim = false, beside = true) { dialog, box ->
             fun move() {
                 val m = map ?: return
                 val at = m.cameraPosition.target ?: return
@@ -327,6 +328,9 @@ class HomeActivity : Activity() {
         if (apps.open(app)) plan.used(app) else toast("No se pudo abrir ${app.label}.")
     }
 
+    override var room = Rect()
+        private set
+
     private fun showSide() {
         side.removeAllViews()
         val chosen = apps.side(all)
@@ -393,6 +397,12 @@ class HomeActivity : Activity() {
                 }
                 if (views.isNotEmpty()) { cardBottom = dp(55) + (if (views.size > inner) far else near) + h / 2; cardSide = 0 }
             }
+        }
+        val edge = dp(12)
+        room = when (prefs.appsLayout) {
+            AppsLayout.DERECHA -> Rect(edge, 0, maxOf(if (views.isEmpty()) 0 else w, dp(76)) + dp(4), edge)
+            AppsLayout.IZQUIERDA -> Rect(if (views.isEmpty()) edge else w + dp(4), 0, edge, dp(86))
+            else -> Rect(edge, 0, edge, maxOf(cardBottom, dp(86)))
         }
         hud.cardBottom = cardBottom
         hud.cardSide = cardSide

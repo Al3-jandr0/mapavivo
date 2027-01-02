@@ -31,7 +31,7 @@ object ShopSheet {
     }
 
     /** Ficha del negocio. [saved] corre si se lo guardó como lugar o se le puso una misión. */
-    fun show(activity: Activity, shop: Shop, saved: () -> Unit) = Ui.sheet(activity, shop.title, 0.62f, dim = false, head = head(activity, shop)) { dialog, box ->
+    fun show(activity: Activity, shop: Shop, saved: () -> Unit) = Ui.sheet(activity, shop.title, 0.62f, dim = false, beside = true, head = head(activity, shop)) { dialog, box ->
         fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
         fun open(intent: Intent, sorry: String) = try { activity.startActivity(intent) } catch (_: Exception) { toast(sorry) }
         fun act(icon: Int, label: String, description: String, run: () -> Unit) = Ui.Action(icon, label, description) { dialog.dismiss(); run() }

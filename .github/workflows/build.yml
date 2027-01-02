@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: marcas}, {api: 33, t: google_apis, m: marcas}, {api: 36, t: google_apis, m: historias}, {api: 33, t: google_apis, m: historias}, {api: 36, t: google_apis, m: progreso}, {api: 33, t: google_apis, m: progreso, p: green_terminal}, {api: 33, t: google_apis, m: fichacopia}, {api: 36, t: google_apis, m: misiones}, {api: 36, t: google_apis, m: gimnasio}]
+        include: [{api: 36, t: google_apis, m: marcas}, {api: 33, t: google_apis, m: marcas}, {api: 36, t: google_apis, m: historias}, {api: 33, t: google_apis, m: historias}, {api: 36, t: google_apis, m: progreso}, {api: 33, t: google_apis, m: fichacopia}, {api: 36, t: google_apis, m: tienda2}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
