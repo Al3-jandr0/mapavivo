@@ -15,13 +15,14 @@ import java.util.Locale
 /** El clima: cómo está, las próximas horas, la semana y cómo se ve en el mapa. */
 object WeatherSheet {
     private val ES = Locale("es")
-    private val SAMPLES = listOf(Sky.ALGO_NUBLADO, Sky.NUBLADO, Sky.LLOVIZNA, Sky.LLUVIA, Sky.TORMENTA, Sky.NEBLINA, Sky.NIEVE)
+    private val SAMPLES = listOf(Sky.LLUVIA, Sky.TORMENTA, Sky.NUBLADO, Sky.NEBLINA, Sky.NIEVE, Sky.LLOVIZNA, Sky.ALGO_NUBLADO)
 
     fun show(activity: Activity): Dialog {
         val prefs = Prefs(activity)
         fun dp(value: Int) = Ui.dp(activity, value)
         fun gap(top: Int) = MiniUi.below(activity, top)
         val content = MiniUi.column(activity)
+        var close = {}
         fun glyph(id: Int, color: Int = Color.WHITE) = ImageView(activity).apply { setImageResource(id); setColorFilter(color) }
 
         fun data() {
@@ -104,25 +105,34 @@ object WeatherSheet {
             }
             data()
             content.addView(toggle("Temperatura junto al reloj", prefs.weatherClock) { prefs.weatherClock = it }, gap(16))
-            content.addView(toggle("Clima sobre el mapa", prefs.weatherMap) { prefs.weatherMap = it; if (!it) Weather.preview = null; paint() })
+            content.addView(toggle("Clima sobre el mapa", prefs.weatherMap) { prefs.weatherMap = it; paint() })
             if (prefs.weatherMap) {
-                content.addView(Ui.slider(activity, "Cuánto se nota", Prefs.MIN_WEATHER, 1f, prefs.weatherForce) { prefs.weatherForce = it }, gap(8))
-                content.addView(Ui.iconText(activity, "Ver cómo queda", 14f, Ui.MUTED), gap(6))
-                content.addView(Ui.chips(activity, listOf("Real") + SAMPLES.map { it.title }, Weather.preview?.let { SAMPLES.indexOf(it) + 1 } ?: 0) { Weather.preview = if (it == 0) null else SAMPLES[it - 1] }, gap(8))
+                content.addView(Ui.wideButton(activity, "Ver cómo queda", Ui.FIELD, Color.WHITE) { close(); samples(activity) }, gap(8))
             }
             content.addView(Ui.text(activity, "Pronóstico de Open-Meteo.com (CC BY 4.0). Recibe tu ubicación aproximada, sin tu nombre.", 11f, Ui.MUTED), gap(16))
         }
 
         Weather.refresh(activity)
-        val watcher = { if (Weather.preview == null) paint() }
-        val dialog = Ui.sheet(activity, "Clima", 0.66f, dim = false) { _, box ->
-            box.addView(toggle("Mostrar el clima", prefs.weather) { prefs.weather = it; Weather.preview = null; Weather.refresh(activity); paint() })
+        val watcher = { paint() }
+        val dialog = Ui.sheet(activity, "Clima", 0.66f, dim = false) { dialog, box ->
+            close = { dialog.dismiss() }
+            box.addView(toggle("Mostrar el clima", prefs.weather) { prefs.weather = it; Weather.refresh(activity); paint() })
             box.addView(content)
             paint()
         }
         Weather.watch(watcher)
-        dialog.setOnDismissListener { Weather.unwatch(watcher); Weather.preview = null }
+        dialog.setOnDismissListener { Weather.unwatch(watcher) }
         return dialog
+    }
+
+    /** Un panel bajo, con el mapa a la vista: cada cielo y cuánto se nota. */
+    private fun samples(activity: Activity) {
+        val prefs = Prefs(activity)
+        Ui.sheet(activity, "Ver cómo queda", 0.4f, dim = false) { _, box ->
+            box.addView(Ui.chips(activity, listOf("Real") + SAMPLES.map { it.title }, 1) { Weather.preview = if (it == 0) null else SAMPLES[it - 1] })
+            box.addView(Ui.slider(activity, "Cuánto se nota", Prefs.MIN_WEATHER, 1f, prefs.weatherForce) { prefs.weatherForce = it }, MiniUi.below(activity, 14))
+        }.setOnDismissListener { Weather.preview = null }
+        Weather.preview = SAMPLES[0]
     }
 }
 

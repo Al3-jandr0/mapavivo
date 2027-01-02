@@ -294,7 +294,7 @@ class StillMap(
             val walking = abs(x - walkX) > 0.5f || abs(y - walkY) > 0.5f
             if (walking) { walkX += (x - walkX) * 0.12f; walkY += (y - walkY) * 0.12f }
             val entering = now - entryStart < ENTRY_MS + FRAME_MS
-            val raining = prefs.motion != Motion.QUIETO && now - entryStart < WeatherPainter.SHOW_MS + WeatherPainter.FADE_MS + FRAME_MS && WeatherPainter.sky(context, prefs) != null
+            val raining = WeatherPainter.moves() && now - entryStart < WeatherPainter.SHOW_MS + WeatherPainter.FADE_MS + FRAME_MS && WeatherPainter.sky(context, prefs) != null
             if (!swaying && !walking && !entering && !raining) return
             draw()
             ticking = true
@@ -360,7 +360,7 @@ class StillMap(
         matrix.postTranslate(meX, meY)
         canvas.drawBitmap(sheet.image, matrix, smooth)
         WeatherPainter.sky(context, prefs)?.let { (sky, amount) ->
-            val still = prefs.motion == Motion.QUIETO || !running
+            val still = !WeatherPainter.moves() || !running
             weather.draw(canvas, look, sky, amount, prefs.weatherForce, if (still) 0 else now - entryStart, !still, width, height)
         }
         painter.drawPins(canvas, sheet.pins.map { pin ->
