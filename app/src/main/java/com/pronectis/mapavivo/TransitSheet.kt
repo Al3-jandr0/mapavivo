@@ -123,16 +123,16 @@ class TransitSheet(private val activity: Activity, private val view: ShopView, p
                 val note = when {
                     text.isBlank() && near.isNotEmpty() -> "Cerca de donde está el mapa"
                     text.isBlank() -> "Escribí el número de la línea o un lugar al que vaya."
-                    found.isEmpty() -> "No encontré esa línea."
+                    found.isEmpty() -> if (text.any(Char::isDigit)) "No encontré esa línea. Puede que ya no circule." else "No encontré líneas que nombren ese lugar."
                     else -> ""
                 }
                 if (note.isNotEmpty()) list.addView(Ui.iconText(activity, note, 13f, Ui.MUTED).apply { setPadding(0, dp(12), 0, dp(4)) })
                 found.take(MOST).forEachIndexed { i, line ->
                     val far = near.getOrNull(i)?.let { "Para a ${PinPainter.formatDistance(it.meters)} · " }.orEmpty()
-                    list.addView(row(line.title, far + line.detail, badge(activity, line.number)) { dialog.dismiss(); choose(line) })
+                    list.addView(row(line.title, far + line.detail, badge(activity, line.badge)) { dialog.dismiss(); choose(line) })
                 }
                 if (found.size > MOST) list.addView(Ui.text(activity, "Y ${found.size - MOST} más: escribí el número completo.", 13f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
-                list.addView(Ui.text(activity, "$CREDIT. Un recorrido puede haber cambiado.", 11f, Ui.MUTED).apply { setPadding(0, dp(12), 0, 0) })
+                list.addView(Ui.text(activity, "$CREDIT", 11f, Ui.MUTED).apply { setPadding(0, dp(12), 0, 0) })
             }
             val field = Ui.field(activity, "Buscar línea o lugar").apply {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -169,7 +169,7 @@ class TransitSheet(private val activity: Activity, private val view: ShopView, p
     private fun lineSheet(line: BusNet.Line, start: Int) {
         val me = prefs.lastFix() ?: map.cameraPosition.target?.let { it.latitude to it.longitude }
         Ui.sheet(activity, line.title, SHEET.toFloat(), dim = false, beside = true, head = MiniUi.row(activity).apply {
-            addView(badge(activity, line.number, 20f))
+            addView(badge(activity, line.badge, 20f))
             addView(Ui.text(activity, line.title, 20f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { marginStart = dp(12) })
         }) { dialog, box ->
             var branch = start
@@ -229,7 +229,7 @@ class TransitSheet(private val activity: Activity, private val view: ShopView, p
     }
 
     companion object {
-        const val CREDIT = "Recorridos: Buenos Aires Data (CC BY 2.5 AR), 2019"
+        const val CREDIT = "Colectivos: © OpenStreetMap, enero de 2027. Subte: Buenos Aires Data (CC BY 2.5 AR)"
         private const val SHEET = 0.42
         private const val NEAR = 500f
         private const val FAR = 20_000f

@@ -26,7 +26,13 @@ class BusNet private constructor(private val stops: IntArray, val lines: List<Li
     class Line(val number: String, val zone: String, val branches: List<Branch>) {
         val id get() = "$number|$zone"
         /** Las municipales repiten número en distintos partidos: ahí el partido es lo que las distingue. */
-        val title get() = if (zone.isEmpty()) "Línea $number" else "Línea $number · $zone"
+        val title get() = when {
+            zone.isNotEmpty() -> "Línea $number · $zone"
+            number[0].isDigit() -> "Línea $number"
+            else -> number
+        }
+        /** Lo que entra en el cartelito: "60", "Este", "T1" de "Trambus T1". */
+        val badge get() = number.substringAfterLast(' ').let { if (it.length > 5) it.take(3) + "." else it }
         /** Todos los ramales, o el que está en esa posición. */
         fun pick(branch: Int) = branches.getOrNull(branch)?.let { listOf(it) } ?: branches
 
@@ -70,7 +76,10 @@ class BusNet private constructor(private val stops: IntArray, val lines: List<Li
         val number = NUMBER.find(query)?.value
         if (number != null) {
             val exact = lines.filter { it.number.takeWhile(Char::isDigit) == number }
-            return exact + lines.filter { it !in exact && it.number.startsWith(number) }
+            val found = exact + lines.filter { it !in exact && it.number.startsWith(number) }
+            // Varias líneas quedaron adentro de otra, que las nombra: "Cartel rojo ex 99".
+            if (exact.isEmpty()) Regex("\\b(ex|x) ?$number\\b").let { old -> return lines.filter { line -> line !in found && line.branches.any { old.containsMatchIn(plain(it.name.substringBefore(" · "))) } } + found }
+            return found
         }
         if (query.length < 3) return emptyList()
         val words = query.split(' ').filter { it.isNotEmpty() }
