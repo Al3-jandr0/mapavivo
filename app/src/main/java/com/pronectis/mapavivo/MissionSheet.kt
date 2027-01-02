@@ -252,7 +252,7 @@ class MissionSheet private constructor(private val activity: Activity, private v
                             setOnClickListener { dialog.dismiss(); picked(template) }
                         }, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (i > 0) marginStart = dp(8) })
                     }
-                    if (pair.size == 1) row.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
+                    if (pair.size == 1) row.addView(View(activity), LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { marginStart = dp(8) })
                     grid.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8) })
                 }
             }
