@@ -58,7 +58,7 @@ class WeatherTest {
     }
 
     @Test fun modelosQueFaltanNoCuentan() {
-        val answer = JSONObject("""{"current":{"precipitation_ecmwf_ifs025":0.3,"precipitation_gfs_seamless":null,"precipitation_icon_seamless":0}}""")
+        val answer = JSONObject("""{"current":{"precipitation_ecmwf_ifs025":0.3,"precipitation_ncep_gfs_seamless":null,"precipitation_icon_seamless":0}}""")
         assertEquals(listOf(0.3, 0.0), RainCheck.read(answer))
         assertEquals(emptyList<Double>(), RainCheck.read(JSONObject("{}")))
         val f = Forecast(start, -34.6, -58.38, sample().apply { getJSONObject("current").put("weather_code", 95).put("precipitation", 0.0).put("cloud_cover", 50) })

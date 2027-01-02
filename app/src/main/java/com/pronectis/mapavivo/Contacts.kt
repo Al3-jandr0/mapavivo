@@ -6,7 +6,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** Qué es para vos. Define el dibujo y el color de su casa en el mapa. */
-enum class Bond(val title: String, val place: PlaceKind) { AMIGO("Amigos", PlaceKind.AMIGOS), FAMILIA("Familia", PlaceKind.FAMILIA), TRABAJO("Trabajo", PlaceKind.TRABAJO), OTRO("Otro", PlaceKind.INTERES) }
+enum class Bond(val title: String, val place: PlaceKind) { AMIGO("Amistad", PlaceKind.AMIGOS), FAMILIA("Familia", PlaceKind.FAMILIA), TRABAJO("Trabajo", PlaceKind.TRABAJO), OTRO("Conocido", PlaceKind.INTERES) }
 
 /** Un contacto de la miniapp. Su casa es un [Place] común, así sirve también para misiones y para llegar. Queda en el teléfono. */
 data class Contact(val id: Long, val name: String, val phone: String = "", val bond: Bond = Bond.AMIGO, val note: String = "", val placeId: Long? = null) {
