@@ -232,6 +232,8 @@ object Ui {
                 if (under != root.paddingBottom) root.setPadding(0, 0, 0, under)
                 true
             }
+            // Si el teclado de atrás se va, Android baja el panel sin volver a dibujarlo: se mide de nuevo cuando ya llegó.
+            for (wait in longArrayOf(250, 500, 900)) root.postDelayed({ root.invalidate() }, wait)
         }
         dialog.setContentView(root)
         dialog.window?.apply {
@@ -257,6 +259,7 @@ object Ui {
             }
             if (dim) setDimAmount(0.45f) else clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
+        activity.currentFocus?.let { activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
         dialog.show()
         return dialog
     }
