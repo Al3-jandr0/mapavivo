@@ -85,7 +85,8 @@ class MissionsActivity : Activity() {
     // --- Pantalla ---
 
     private fun paint() {
-        screen.start(tab.ordinal, "Nueva misión") { edit(null, null, picked?.takeIf { it >= today }) }
+        // En Historias el botón + sobra: ahí lo que se agrega es una historia, y ya tiene su casillero.
+        screen.start(tab.ordinal, "Nueva misión", if (tab == Tab.STORIES) null else ({ edit(null, null, picked?.takeIf { it >= today }) }))
         box.addView(MiniUi.row(this).apply {
             addView(MiniUi.title(context, "MISIONES", 40f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             addView(icon(R.drawable.l_bulb, "Sugeridas", MiniUi.SUB) { MissionSheet.suggest(this@MissionsActivity) { edit(null, it) } })

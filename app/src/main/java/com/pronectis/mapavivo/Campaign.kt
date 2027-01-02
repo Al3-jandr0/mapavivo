@@ -249,8 +249,11 @@ object Campaign {
 
     /** Cumple una misión y cuenta todo lo que se ganó con eso. */
     fun complete(context: Context, mission: Mission): String {
-        val first = Player.news(context, MissionStore.complete(context, mission))
-        return (listOf(first) + sync(context)).joinToString(". ")
+        val gain = MissionStore.complete(context, mission)
+        val first = Player.news(context, gain)
+        val more = sync(context)
+        // Los avisos del teléfono muestran dos renglones: con más novedades, lo primero va corto.
+        return if (more.isEmpty()) first else (listOf("+${gain.respect}") + more).joinToString(". ")
     }
 
     /** Pone al día rachas, contratos e historias con lo que se haya hecho o deshecho. Devuelve las novedades. */
@@ -304,7 +307,7 @@ object Campaign {
                 news += "Terminaste ${s.title}: +${s.prize}"
             } else {
                 place(context, s)
-                news += "${s.title}, capítulo ${s.at + 1}: ${s.now!!.title}"
+                news += "Sigue: ${s.now!!.title}"
             }
         }
         return s
