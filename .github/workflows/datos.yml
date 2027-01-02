@@ -1,0 +1,18 @@
+name: Datos
+on: push
+permissions: { contents: write }
+jobs:
+  bajar:
+    if: "!contains(github.event.head_commit.message, 'resultado')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for i in 1 2 3; do
+            code=$(curl -sS -m 700 -w '%{http_code}' -A 'bus-route-export/1.0' -o r.json --data-urlencode data@q.txt https://overpass-api.de/api/interpreter) || true
+            echo "$code"; ls -la r.json; [ "$code" = 200 ] && break; head -c 600 r.json; sleep 60
+          done
+          xz -T0 -6 r.json; ls -la
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add r.json.xz; git commit -m resultado; git push

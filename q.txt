@@ -1,0 +1,5 @@
+[out:json][timeout:600][maxsize:1500000000];
+relation["type"="route"]["route"~"^(bus|trolleybus)$"](-35.3,-59.4,-34.0,-57.7)->.r;
+.r out body;
+way(r.r); out skel geom;
+node(r.r); out body;
