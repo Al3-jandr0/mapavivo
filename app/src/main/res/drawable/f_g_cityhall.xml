@@ -1,0 +1,4 @@
+<!-- Temaki, CC0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="15" android:viewportHeight="15">
+    <path android:fillColor="#FF000000" android:pathData="M7 1L9 0 11 1 13 0V3L11 4 9 3 8 3.5V5H7ZM2.5 9H12.5V15H2.5ZM4 10V14H5V10ZM7 10V14H8V10ZM10 10V14H11V10ZM2.5 8.5C2.75 5.97 4.89 4 7.5 4S12.25 5.97 12.5 8.5Z" />
+</vector>

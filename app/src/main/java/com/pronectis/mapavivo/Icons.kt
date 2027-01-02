@@ -68,7 +68,9 @@ class Icons(private val context: Context) {
     private fun shape(plate: Plate, size: Float, inset: Float) = shapes.getOrPut(Triple(plate, size, inset)) { IconPack.shape(plate, RectF(inset, inset, size - inset, size - inset)) }
 
     fun shop(kind: ShopKind, sizeDp: Float, world: World): Bitmap = bitmap(sizeDp) { canvas, size ->
-        tile(canvas, kind.glyph, kind.color(world), INK, INK, size / 2f, size / 2f, size, pack = Prefs(context).pack(world))
+        val pack = Prefs(context).pack(world)
+        if (pack.mono) tile(canvas, kind.glyph, Skin.mix(world.accent, Color.BLACK, 0.9f), world.accent, world.accent, size / 2f, size / 2f, size, pack = pack)
+        else tile(canvas, kind.glyph, kind.color(world), INK, INK, size / 2f, size / 2f, size, pack = pack)
     }
 
     fun mine(glyph: Int, color: Int, sizeDp: Float): Bitmap = bitmap(sizeDp) { canvas, size ->

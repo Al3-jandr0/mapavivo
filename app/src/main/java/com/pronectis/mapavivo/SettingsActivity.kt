@@ -682,7 +682,7 @@ class SettingsActivity : Activity() {
                 setOnClickListener { dialog.dismiss(); showReport() }
             })
             box.addView(Ui.text(this,
-                "${MapRenderer.ATTRIBUTION}. ${TransitSheet.CREDIT}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons y Material Symbols (Apache 2.0), Lucide (ISC), Phosphor y Pixelarticons (MIT), y Game-icons.net, de Lorc, Delapouite y otros (CC BY 3.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
+                "${MapRenderer.ATTRIBUTION}. ${TransitSheet.CREDIT}. Estilos de Waypoint (MIT) y propios. Íconos: Material Design Icons y Material Symbols (Apache 2.0), Lucide (ISC), Phosphor y Pixelarticons (MIT), Temaki y Maki (CC0), y Game-icons.net, de Lorc, Delapouite y otros (CC BY 3.0). Letra del reloj: Barlow Condensed (OFL). Sin relación con los juegos ni sus editoras.",
                 11f, Ui.MUTED).apply { setPadding(0, dp(10), 0, 0) })
         }
     }
