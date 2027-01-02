@@ -14,9 +14,13 @@ object Glyphs {
         // Primeros pasos y tutorial
         R.drawable.l_play to "ver cómo se usa",
         // Niebla de guerra
-        R.drawable.l_cloud to "tapar lo que no conozco|cuánto tapa|ver lo que conozco",
-        R.drawable.l_footprints to "exploración|del barrio (1 km)",
-        R.drawable.l_map to "de la zona (3 km)|km² en total",
+        R.drawable.l_cloud to "tapar lo que no conozco|cuánto tapa|ver lo que conozco|tapar",
+        R.drawable.l_pencil to "marcar lo que ya conozco|destapar",
+        R.drawable.l_gamepad_2 to "de qué juego",
+        R.drawable.l_volume_2 to "sonidos|volumen|escuchar los sonidos",
+        R.drawable.l_hand to "también al tocar botones",
+        R.drawable.l_footprints to "exploración|barrio (1 km)",
+        R.drawable.l_map to "zona (3 km)|km² en total",
         R.drawable.l_rotate_ccw to "volver a tapar todo",
         R.drawable.l_map to "ir al mapa",
         R.drawable.l_navigation to "permitir ubicación|permitir todo el tiempo",

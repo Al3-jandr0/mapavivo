@@ -50,10 +50,10 @@ class Backup private constructor(private val values: Map<String, Any>, val date:
 
         private fun typeOf(key: String): Kind? = when (key) {
             Prefs.KEY_TILT, Prefs.KEY_PARALLAX, Prefs.KEY_SHOW_PLACES, Prefs.KEY_SHOW_HUD, Prefs.KEY_SHOP_NAMES,
-            Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_WALL_BUS, Prefs.KEY_SUBTE, Prefs.KEY_FOG, Prefs.KEY_ICONS_LIST -> Kind.FLAG
-            Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_APPS_SIZE, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_FOG_DENSITY, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> Kind.NUMBER
+            Prefs.KEY_CLOCK, Prefs.KEY_CLOCK_WEEK, Prefs.KEY_WALL_BUS, Prefs.KEY_SUBTE, Prefs.KEY_FOG, Prefs.KEY_SOUNDS, Prefs.KEY_SOUND_TAPS, Prefs.KEY_ICONS_LIST -> Kind.FLAG
+            Prefs.KEY_ZOOM, Prefs.KEY_BEARING, Prefs.KEY_APPS_SIZE, Prefs.KEY_TILT_AMOUNT, Prefs.KEY_FOG_DENSITY, Prefs.KEY_SOUND_VOLUME, Prefs.KEY_CLOCK_SIZE, Prefs.KEY_CLOCK_PLACE -> Kind.NUMBER
             Prefs.KEY_WORLD, Prefs.KEY_MOTION, Prefs.KEY_PLACES, Prefs.KEY_MISSIONS, Prefs.KEY_HABITS, Prefs.KEY_NOTES, Prefs.KEY_SIDE_APPS,
-            Prefs.KEY_APP_ICONS, Prefs.KEY_ICON_STYLE, Prefs.KEY_ICON_BACK, Prefs.KEY_ICON_INK, Prefs.KEY_CYCLE, Prefs.KEY_SHOP_REACH, Prefs.KEY_APPS_LAYOUT, Prefs.KEY_DRAWER, Prefs.KEY_APP_GROUPS, Prefs.KEY_CLOCK_STYLE -> Kind.TEXT
+            Prefs.KEY_SOUND_SET, Prefs.KEY_APP_ICONS, Prefs.KEY_ICON_STYLE, Prefs.KEY_ICON_BACK, Prefs.KEY_ICON_INK, Prefs.KEY_CYCLE, Prefs.KEY_SHOP_REACH, Prefs.KEY_APPS_LAYOUT, Prefs.KEY_DRAWER, Prefs.KEY_APP_GROUPS, Prefs.KEY_CLOCK_STYLE -> Kind.TEXT
             Prefs.KEY_SHOPS_OFF -> Kind.SET
             else -> if (World.entries.any { key == Prefs.KEY_TWEAKS + it.file || key == Prefs.KEY_ICON_STYLE + "_" + it.file || key == Prefs.KEY_ICON_PACK + "_" + it.file || key == Prefs.KEY_ICON_BACK + "_" + it.file || key == Prefs.KEY_ICON_INK + "_" + it.file ||
                 key == Prefs.KEY_CLOCK_INK + "_" + it.file }) Kind.TEXT else null

@@ -62,6 +62,15 @@ class FogGrid {
         return fresh
     }
 
+    /** Vuelve a tapar alrededor de un punto. */
+    fun cover(lat: Double, lon: Double, meters: Double) = around(lat, lon, meters) { x, y ->
+        val block = blocks[key(x, y)]
+        val bit = 1L shl (x and 63)
+        if (block != null && block[slot(x, y)] and bit != 0L) { block[slot(x, y)] = block[slot(x, y)] and bit.inv(); size-- }
+    }
+
+    fun copy() = FogGrid().also { new -> blocks.forEach { (key, block) -> new.blocks[key] = block.copyOf() }; new.size = size }
+
     /** Qué parte está destapada a [meters] a la redonda, de 0 a 1. */
     fun share(lat: Double, lon: Double, meters: Double): Float {
         var all = 0
@@ -243,6 +252,8 @@ object Fog {
     private var grid: FogGrid? = null
     private var day = LocalDate.MIN
     private var today = 0
+    /** Lo que se conocía del barrio la última vez que se marcó a mano: las marcas hasta ahí no pagan. */
+    private var given = 0f
     private var last: Location? = null
     private var fastAt = -FAST_WAIT
     private var drawn: Pair<Int, String>? = null
@@ -256,12 +267,11 @@ object Fog {
         val saved = try { JSONObject(String(file(context).readFully())) } catch (_: IOException) { null } catch (_: JSONException) { null }
         take(saved).also {
             grid = it
-            // La primera vez se destapa por donde ya se salió con Entrenar. No paga: eso ya se cobró.
-            if (saved == null) { walked(context, it); changed(context) }
         }
     }
 
-    private fun walked(context: Context, grid: FogGrid) {
+    /** Al prenderla, se destapa por donde ya se salió con Entrenar. No paga: eso ya se cobró. */
+    fun catchUp(context: Context) = edit(context) { grid ->
         val workouts = Workouts(context)
         for (run in workouts.runs()) for (part in Track.decode(workouts.track(run.id))) part.zipWithNext { (lat, lon), (toLat, toLon) ->
             val steps = ceil(Math.hypot(toLat - lat, (toLon - lon) * cos(Math.toRadians(lat))) * 111_320 / 20).toInt().coerceIn(1, 50)
@@ -272,6 +282,7 @@ object Fog {
     private fun take(saved: JSONObject?): FogGrid {
         day = try { LocalDate.parse(saved?.optString("dia").orEmpty()) } catch (_: java.time.DateTimeException) { LocalDate.MIN }
         today = saved?.optInt("hoy") ?: 0
+        given = saved?.optDouble("pintado", 0.0)?.toFloat() ?: 0f
         return try { FogGrid.fromJson(saved?.optJSONObject("visto") ?: JSONObject()) } catch (_: JSONException) { FogGrid() } catch (_: RuntimeException) { FogGrid() }
     }
 
@@ -281,7 +292,7 @@ object Fog {
         try { out.write(export(context).toString().toByteArray()); file.finishWrite(out) } catch (_: IOException) { file.failWrite(out) }
     }
 
-    @Synchronized fun export(context: Context): JSONObject = grid(context).let { JSONObject().put("dia", day.toString()).put("hoy", today).put("visto", it.toJson()) }
+    @Synchronized fun export(context: Context): JSONObject = grid(context).let { JSONObject().put("dia", day.toString()).put("hoy", today).put("pintado", given.toDouble()).put("visto", it.toJson()) }
 
     /** Revisa lo que trae una copia; si está dañado, falla. */
     fun check(saved: JSONObject) { FogGrid.fromJson(saved.getJSONObject("visto")) }
@@ -289,7 +300,23 @@ object Fog {
     @Synchronized fun restore(context: Context, saved: JSONObject) { grid = take(saved); last = null; changed(context) }
 
     /** Tapa todo de nuevo. El respeto ya ganado queda. */
-    @Synchronized fun clear(context: Context) { grid = FogGrid(); last = null; changed(context) }
+    fun clear(context: Context) = swap(context, FogGrid())
+
+    /** Cambia a mano lo que ya se conoce. Devuelve cómo estaba antes, para deshacer. */
+    @Synchronized fun edit(context: Context, change: (FogGrid) -> Unit): FogGrid {
+        val grid = grid(context)
+        val before = grid.copy()
+        change(grid)
+        swap(context, grid)
+        return before
+    }
+
+    @Synchronized fun swap(context: Context, new: FogGrid) {
+        grid = new
+        last = null
+        given = near(context) ?: 0f
+        changed(context)
+    }
 
     private fun changed(context: Context) { turn++; save(context) }
 
@@ -335,7 +362,7 @@ object Fog {
         if (earned > paid) player.replace(Gain("z$date", now, "Zonas nuevas", earned, Stat.CALLE))
         val share = near(context)
         val known = if (share == null) emptySet() else player.gains().mapTo(HashSet()) { it.id }
-        val marks = Pay.MARKS.filter { (percent, _) -> share != null && share * 100 >= percent && "zb$percent" !in known }
+        val marks = Pay.MARKS.filter { (percent, _) -> share != null && share * 100 >= percent && given * 100 < percent && "zb$percent" !in known }
         player.add(marks.map { (percent, respect) -> Gain("zb$percent", now, "$percent % del barrio", respect, Stat.CALLE) })
         val total = earned - paid + marks.sumOf { it.second }
         if (total <= 0) return null

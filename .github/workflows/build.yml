@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: niebla}, {api: 33, t: google_apis, m: niebla}]
+        include: [{api: 36, t: google_apis, m: niebla}, {api: 33, t: google_apis, m: niebla}, {api: 36, t: google_apis, m: sonidos}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

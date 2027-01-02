@@ -70,6 +70,25 @@ class FogTest {
         assertTrue("${text.length} letras", text.length < 40_000)
     }
 
+    @Test fun taparYDeshacer() {
+        val grid = FogGrid()
+        grid.reveal(lat, lon, 500.0)
+        val before = grid.copy()
+        grid.cover(lat, lon, 200.0)
+        assertEquals(0f, grid.share(lat, lon, 150.0), 0f)
+        assertEquals("queda una rosca", 2, grid.loops().size)
+        assertEquals("la copia no cambió", 1, before.loops().size)
+        assertEquals(before.size, FogGrid.fromJson(before.toJson()).size)
+        grid.cover(lat, lon, 600.0)
+        assertEquals(0, grid.size)
+        assertTrue(grid.loops().isEmpty())
+    }
+
+    @Test fun cadaPaletaTieneSusSonidos() {
+        for (set in World.entries.map { SoundSet.of(it) } + SoundSet.entries) for (cue in Cue.entries)
+            assertTrue(set.path(cue), java.io.File("src/main/assets/" + set.path(cue)).length() > 500)
+    }
+
     @Test fun cuantoPaga() {
         assertEquals(0, Pay.explore(99))
         assertEquals(5, Pay.explore(100))

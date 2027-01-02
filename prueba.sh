@@ -584,16 +584,30 @@ Q
 import sys,json,base64
 o=json.loads(sys.stdin.read()); print(o['dia'],'hoy',o['hoy'],'cuadritos',sum(bin(int.from_bytes(base64.b64decode(v+'=='),'big')).count('1') for v in o['visto'].values()))") $(adb shell "run-as $P cat shared_prefs/ficha.xml" | sed 's/&quot;/"/g' | grep -o '"id":"z[^}]*')"; }
  anda(){ for k in $(seq 0 $5); do adb emu geo fix $(python3 -c "print('%.6f %.6f'%($1+($3-$1)*$k/$5,$2+($4-$2)*$k/$5))") >/dev/null; sleep ${6:-5}; done; }
- adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 22; shot 00-tapado; nb inicio
+ adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 22; shot 00-apagado
+ menu(){ menu; }
+ menu; tap "Niebla de guerra"; shot 00b-panel; tap "~Tapar lo que no conozco"; sleep 4; shot 00c-prendida; nb prendida; adb shell input keyevent BACK; sleep 2; shot 00d-tapado
  anda -58.3645 -34.6085 -58.3645 -34.6040 16; shot 01-camine; nb camine
  anda -58.3645 -34.6040 -58.3600 -34.6040 13; anda -58.3600 -34.6040 -58.3600 -34.6085 16; shot 02-vuelta; nb vuelta
  anda -58.3600 -34.6085 -58.3400 -34.6085 6 3; nb auto; shot 03-auto
- adb emu geo fix -58.3620 -34.6060 >/dev/null; sleep 6; adb shell input swipe 540 1000 540 1000 900; sleep 2; shot 04-menu; tap "Niebla de guerra"; shot 05-panel; tap "~Tapar lo que no conozco"; sleep 5; adb shell input keyevent BACK; sleep 2; shot 06-sin
- adb shell input swipe 540 1000 540 1000 900; sleep 2; tap "Niebla de guerra"; tap "~Tapar lo que no conozco"; adb shell input tap $(seek "Cuánto tapa" 0.95); sleep 2; shot 07-oscuro; adb shell input keyevent BACK; sleep 5; shot 07b-queda; cpu inicio
+ adb emu geo fix -58.3620 -34.6060 >/dev/null; sleep 6; menu; shot 04-menu; tap "Niebla de guerra"; shot 05-panel; tap "~Tapar lo que no conozco"; sleep 5; adb shell input keyevent BACK; sleep 2; shot 06-sin
+ menu; tap "Niebla de guerra"; tap "~Tapar lo que no conozco"; adb shell input tap $(seek "Cuánto tapa" 0.95); sleep 2; shot 07-oscuro; adb shell input keyevent BACK; sleep 5; shot 07b-queda; cpu inicio
  adb shell am start -n $P/.PlayerActivity >/dev/null 2>&1; sleep 4; baja; baja; shot 08-ficha; tap "Exploración"; sleep 1; shot 09-desde-ficha; adb shell input keyevent HOME; sleep 2
  for w in leonida_misiones green_terminal mojave pixel; do adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; sed -i -E 's#<string name="world">[^<]*<#<string name="world">'$w'<#; s#name="niebla_densidad" value="[^"]*"#name="niebla_densidad" value="0.78"#' v.xml; adb push -q v.xml /data/local/tmp/p.xml; adb shell "run-as $P sh -c 'cat > shared_prefs/mapa_vivo.xml' < /data/local/tmp/p.xml"; adb shell input keyevent HOME; sleep 14; shot 10-$w; done
+ menu; tap "Niebla de guerra"; tap "~Marcar lo que ya conozco"; sleep 9; shot 20-marcar; frente marcar
+ adb shell input swipe 200 500 900 900 900; sleep 2; shot 21-trazo; nb trazo; tap "Grueso"; adb shell input swipe 250 1100 800 1100 700; sleep 2; shot 22-grueso; tap "Tapar"; tap "Fino"; adb shell input swipe 300 1000 750 1200 700; sleep 2; shot 23-tapar; nb tapar
+ tap "Deshacer"; sleep 1; shot 24-deshacer; nb deshacer; tap "Destapar mi barrio"; sleep 2; shot 25-barrio; nb barrio; tap "Destapar alrededor de mis lugares"; sleep 2; shot 26-lugares; tap "Listo"; sleep 3; shot 27-vuelta; frente vuelta
  abrir 8; shot 11-app; tap "Ajustes"; shot 12-ajustes; tap "Niebla de guerra"; shot 13-panel-app; tap "Volver a tapar todo"; sleep 1; shot 14-pregunta; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
  fijar "" "Home screen"; sleep 8; shot 15-fondo
+elif [ "$MODO" = sonidos ]; then
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ mundo green_terminal 15.6 -34.6085 -58.3645; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 15
+ su(){ echo "[suena $1] $(adb logcat -d | grep -o 'suena .*' | tail -n +$((N+1)) | sort | uniq -c | tr '\n' ';')"; N=$(adb logcat -d | grep -c 'suena '); }; N=0
+ echo "timbre $(adb shell dumpsys audio | grep -m1 -i 'ringer mode')"; su arranque; tap "Todas las apps"; su cajon; adb shell input keyevent BACK; sleep 1
+ adb shell am start -n $P/.MissionsActivity >/dev/null 2>&1; sleep 5; su misiones; tap "Nueva misión"; adb shell input text "Probar"; tap "Guardar"; sleep 2; su nueva; shot 00-misiones; baja; tap "Cumplir Probar"; sleep 2; su cumplida; shot 01-cumplida; adb shell dumpsys audio | grep -E 'SONIFICATION' | head -3
+ abrir 6; tap "Ajustes"; shot 02-ajustes; tap "Sonidos"; sleep 1; shot 03-panel; su panel; tap "Escuchar Nivel"; su nivel; tap "Skyrim"; sleep 1; su skyrim; tap "Escuchar Zona"; su zona; tap "~También al tocar botones"; sleep 1; su x; tap "Escuchar Estrella"; su sintoque; shot 04-panel
+ adb shell cmd audio set-ringer-mode VIBRATE; sleep 1; tap "Escuchar Estrella"; su vibrar; adb shell input keyevent BACK; sleep 1; tap "Ajustes"; tap "Sonidos"; sleep 1; shot 05-silencio; adb shell cmd audio set-ringer-mode NORMAL; sleep 1; tap "^Sonidos"; sleep 1; shot 06-apagado; su apagado
+ adb shell am start -n $P/.GuideActivity >/dev/null 2>&1; sleep 4; baja; shot 07-tutorial; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" | grep sonidos
 elif [ "$MODO" = ver ]; then
  abrir 12; tap "Usar como fondo"; sleep 5; shot 00-vista; tap "Set wallpaper"; tap "Home screen"; sleep 7; shot 01-volver; tap "Usar como fondo"; shot 02-yapuesto; adb shell input keyevent HOME; sleep 9; shot 03-inicio; cpu quieto
  adb shell screenrecord --time-limit 12 --size 540x1200 --bit-rate 3000000 /sdcard/v.mp4 & sleep 3; adb emu sensor set acceleration 6:5:5.5 >/dev/null; sleep 4; adb emu geo fix -58.3642 -34.6087 >/dev/null; wait; sleep 1; adb pull /sdcard/v.mp4 out/v.mp4 >/dev/null; shot 04-camine

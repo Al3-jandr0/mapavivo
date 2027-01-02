@@ -83,6 +83,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode" android:windowSoftInputMode="adjustResize|stateHidden" />
         <!-- Primeros pasos: en la misma tarea que Ajustes, que es la que los abre la primera vez. -->
         <activity android:name=".SetupActivity" android:label="Primeros pasos" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
+        <activity android:name=".FogActivity" android:label="Lo que ya conozco" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".GuideActivity" android:taskAffinity=":tutorial" android:label="Tutorial" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
 
         <!-- Miniapp de entrenamiento. Cada miniapp va en su propia tarea (taskAffinity): si no, al abrirla podía aparecer Ajustes, que quedaba encima. -->

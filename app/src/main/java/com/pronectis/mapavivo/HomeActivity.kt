@@ -327,6 +327,7 @@ open class HomeActivity : Activity(), Home {
         overlay.invalidate()
         shops?.fog()
         hud.refresh()
+        if (started) Sfx.stars(this)
     }
 
     // Referencia fuerte: los ajustes solo guardan una débil.
@@ -361,6 +362,7 @@ open class HomeActivity : Activity(), Home {
     }
 
     private fun open(app: App) {
+        Sfx.play(Cue.TAP)
         if (apps.open(app)) plan.used(app) else toast("No se pudo abrir ${app.label}.")
     }
 
@@ -655,6 +657,7 @@ open class HomeActivity : Activity(), Home {
     }
 
     private fun openDrawer() {
+        Sfx.play(Cue.OPEN)
         search.setText("")
         drawer.alpha = 0f
         drawer.visibility = View.VISIBLE
@@ -893,7 +896,7 @@ open class HomeActivity : Activity(), Home {
         })
         stopLocation = LocationHelper.watch(this) { location ->
             prefs.saveFix(location.latitude, location.longitude)
-            Fog.visit(this, location)?.let { toast("${it.text}: +${it.respect} de respeto") }
+            Fog.visit(this, location)?.let { Sfx.play(Cue.ZONE); toast("${it.text}: +${it.respect} de respeto") }
             refresh()
             if (following) map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(location.latitude, location.longitude)))
         }

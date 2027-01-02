@@ -299,6 +299,7 @@ class SettingsActivity : Activity() {
             STYLES -> showWorlds()
             ICONS -> IconSheet.show(this, changed = ::onLookChanged)
             OFFLINE -> OfflineSheet.show(this)
+            SOUNDS -> SoundSheet.show(this)
             FOG -> FogSheet.show(this, map, ::onLookChanged)
             else -> return
         }
@@ -649,7 +650,7 @@ class SettingsActivity : Activity() {
                 action(R.drawable.l_map, "Sin internet", "Mapa sin internet") { OfflineSheet.show(this) },
                 action(R.drawable.l_download, "Copia", "Copia de seguridad", ::showBackup),
                 action(R.drawable.l_book_open, "Tutorial", "Tutorial") { startActivity(Intent(this, GuideActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
-                action(R.drawable.l_list_checks, "Primeros pasos", "Primeros pasos") { startActivity(Intent(this, SetupActivity::class.java)) },
+                action(R.drawable.l_volume_2, "Sonidos", "Sonidos") { SoundSheet.show(this) },
                 action(R.drawable.l_flag, "Misiones", "Misiones") { startActivity(MiniApp.MISIONES.intent(this)) },
                 action(R.drawable.l_info, "Diagnóstico", "Diagnóstico del fondo", ::showReport),
             ).chunked(3).forEach { box.addView(Ui.actions(this, it), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { bottomMargin = dp(8) }) }
@@ -978,6 +979,7 @@ class SettingsActivity : Activity() {
         mapView.onResume()
         updatePermissionChip()
         if (map != null) updateFix()
+        shops?.fog()
     }
     override fun onPause() { mapView.onPause(); super.onPause() }
     override fun onStop() { mapView.onStop(); super.onStop() }
@@ -1028,6 +1030,7 @@ class SettingsActivity : Activity() {
         const val ICONS = "iconos"
         const val OFFLINE = "sin_internet"
         const val FOG = "niebla"
+        const val SOUNDS = "sonidos"
         /** Id de la misión o rutina a la que le falta el punto en el mapa. */
         const val EXTRA_SPOT = "punto"
         const val EXTRA_PIN = "marca"

@@ -91,6 +91,7 @@ object Skin {
             }
             // El inicio y Ajustes se repintan solos. Las miniapps se arman de nuevo al volver a ellas.
             override fun onActivityStarted(activity: Activity) {
+                Sfx.warm(activity)
                 if (activity !is HomeActivity && activity !is SettingsActivity && made[activity] != turn) activity.recreate()
             }
             override fun onActivityResumed(activity: Activity) = Unit
@@ -119,6 +120,7 @@ object Skin {
         world = look.world
         now = of(look)
         turn++
+        Sfx.warm(context)
         main.post { bound.entries.toList().forEach { (view, paint) -> paint(view) } }
     }
 

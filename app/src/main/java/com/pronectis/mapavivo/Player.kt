@@ -294,6 +294,7 @@ class Player(context: Context) {
         fun news(context: Context, gain: Gain): String {
             val now = Player(context).respect()
             val rank = Rank.of(now)
+            Sfx.earned(context, gain)
             return "+${gain.respect} de respeto y ${Player(context).title(gain.stat).lowercase()}" + if (rank != Rank.of(now - gain.respect)) ". Nuevo rango: ${rank.title}" else ""
         }
 
