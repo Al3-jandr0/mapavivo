@@ -321,6 +321,7 @@ class Prefs(context: Context) {
         const val KEY_CLOCK_PLACE = "clock_place"
         const val KEY_TWEAKS = "tweaks_"
         /** Cambia cada vez que se retoca un estilo. */
+        const val KEY_CONTACTS = "contacts_json"
         const val KEY_NOTES = "notes_json"
         const val KEY_TWEAKS_REV = "tweaks_rev"
         const val KEY_PLACES = "places_json"

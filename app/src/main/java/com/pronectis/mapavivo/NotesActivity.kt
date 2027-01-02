@@ -27,7 +27,7 @@ import android.widget.TextView
 import android.widget.Toast
 
 /** Deja lugar para las barras del teléfono y para el teclado. */
-private fun Activity.keyboardEdges(view: View, use: (Int, Int) -> Unit) {
+fun Activity.keyboardEdges(view: View, use: (Int, Int) -> Unit) {
     MiniUi.edges(this, view) { _, _ -> }
     view.setOnApplyWindowInsetsListener { _, insets ->
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -41,7 +41,7 @@ private fun Activity.keyboardEdges(view: View, use: (Int, Int) -> Unit) {
     }
 }
 
-private open class Typed(val changed: (String) -> Unit) : TextWatcher {
+open class Typed(val changed: (String) -> Unit) : TextWatcher {
     override fun afterTextChanged(text: Editable) = changed(text.toString())
     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit

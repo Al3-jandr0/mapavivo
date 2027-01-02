@@ -525,8 +525,16 @@ class SettingsActivity : Activity() {
         }
     }
 
-    /** Las misiones se abren aparte; acá solo se elige en el mapa el punto de una. */
+    /** Las misiones y los contactos se abren aparte; acá solo se elige en el mapa el punto de uno. */
     private fun pickMissionSpot(id: Long) {
+        ContactStore.find(this, id)?.let { contact ->
+            ContactStore.home(this, contact)?.let { goTo(it.lat, it.lon) }
+            startPlacing { target ->
+                toast(if (ContactStore.settle(this, contact, target.latitude, target.longitude)) "Casa de ${contact.name} marcada" else "Llegaste al máximo de lugares.")
+                stopPlacing()
+            }
+            return
+        }
         if (MissionStore.byId(this, id) == null && HabitStore.byId(this, id) == null) { finish(); return }
         startPlacing { target ->
             MissionStore.byId(this, id)?.let { MissionStore.put(this, it.copy(placeId = null, lat = target.latitude, lon = target.longitude)) }
@@ -783,7 +791,7 @@ class SettingsActivity : Activity() {
     // --- Copia de seguridad ---
 
     private fun showBackup() = Ui.sheet(this, "Copia de seguridad", 0.6f, dim = true) { dialog, box ->
-        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, notas, entrenamientos, perfil, zonas destapadas, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
+        box.addView(Ui.text(this, "Guarda en un archivo tus lugares, misiones, notas, contactos, entrenamientos, perfil, zonas destapadas, estilos retocados y ajustes. Sirve para reinstalar la app o pasar a otro teléfono. El archivo tiene tus direcciones, tus contactos y tu fecha de nacimiento: guardalo en un lugar tuyo.", 15f, Ui.MUTED))
         box.addView(Ui.wideButton(this, "Guardar una copia", Ui.PINK, Ui.DARK) {
             dialog.dismiss()
             openFile(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, Backup.fileName()), REQ_EXPORT)
@@ -1102,7 +1110,7 @@ class SettingsActivity : Activity() {
         const val FOG = "niebla"
         const val WEATHER = "clima"
         const val SOUNDS = "sonidos"
-        /** Id de la misión o rutina a la que le falta el punto en el mapa. */
+        /** Id de la misión, rutina o contacto al que le falta el punto en el mapa. */
         const val EXTRA_SPOT = "punto"
         const val EXTRA_PIN = "marca"
         private const val REQ_EXPORT = 4
