@@ -210,7 +210,7 @@ object MapRenderer {
             // El centro del mapa cae justo en el medio de la imagen: de ahí sale la escala dp -> píxeles.
             val center = snapshot.pixelForLatLng(LatLng(lat, lon))
             val k = if (center.x > 1f) bmp.width / 2f / center.x else 1f
-            done(RenderResult(bmp, projectPins(snapshot, k, pins), snapshot, k))
+            done(RenderResult(bmp, projectPins(snapshot, k, Pin.around(pins, lat, lon, zoom.toDouble(), h.toFloat())), snapshot, k))
         }, { error ->
             Log.w(TAG, "No se pudo dibujar el mapa (${world.file}): $error")
             done(null)

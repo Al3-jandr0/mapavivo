@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.location.Location
 import android.text.TextPaint
 import android.text.TextUtils
 import java.time.LocalDate
@@ -14,6 +15,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -50,13 +52,29 @@ data class Pin(
 
         fun of(context: Context): List<Pin> =
             if (Prefs(context).showPlaces) of(PlaceStore.all(context), MissionStore.open(context)) else emptyList()
+
+        /**
+         * Las que importan con el mapa centrado en ([lat], [lon]): las que pueden verse y las misiones cercanas, que se marcan en
+         * el borde. Un lugar lejano no: además, con el mapa inclinado su posición en pantalla puede salir mal. [heightDp]: alto del mapa.
+         */
+        fun around(pins: List<Pin>, lat: Double, lon: Double, zoom: Double, heightDp: Float): List<Pin> {
+            // Con la inclinación máxima, arriba de todo se ve hasta dos veces y media el alto.
+            val reach = 78_271.5 * cos(Math.toRadians(lat)) / 2.0.pow(zoom) * heightDp * 3
+            val limit = FloatArray(1)
+            return pins.filter {
+                Location.distanceBetween(lat, lon, it.lat, it.lon, limit)
+                limit[0] <= reach || it.priority > 0 && limit[0] <= EDGE_METERS
+            }
+        }
+
+        private const val EDGE_METERS = 5_000f
     }
 }
 
 /**
  * Dibuja los lugares importantes como cuadrados oscuros con su silueta y nombre, y las misiones como una gota oscura
- * con borde rosa y sus corazones. Lo que queda fuera de la pantalla se pega al borde, más chico,
- * señalando la dirección. También dibuja tu posición y la tarjeta de misión.
+ * con borde rosa y sus corazones. Las misiones cercanas que quedan fuera de la pantalla se pegan al borde, más chicas,
+ * señalando la dirección; los lugares se ven solo donde están. También dibuja tu posición y la tarjeta de misión.
  */
 class PinPainter(context: Context) {
     private val density = context.resources.displayMetrics.density
@@ -123,9 +141,10 @@ class PinPainter(context: Context) {
             val sx = left + pin.x * scale
             val sy = top + pin.y * scale
             if (sx.isNaN() || sy.isNaN() || sx.isInfinite() || sy.isInfinite()) continue
+            val mission = pin.priority > 0
+            if (!mission && (sx < -side || sx > viewW + side || sy < -side || sy > viewH + side)) continue
             val inside = sx >= side && sx <= viewW - side && sy >= topMargin && sy <= viewH - bottom
-            if (inside) {
-                val mission = pin.priority > 0
+            if (inside || !mission) {
                 spots += Triple(pin, sx, if (!mission) sy else sy - (if (pin.onPlace) 34f else 23f) * density)
                 // Sobre un lugar importante, la gota se apoya en el punto en vez de taparlo.
                 if (mission) teardrop(canvas, sx, if (pin.onPlace) sy - 11f * density else sy, 13f * density, pin)

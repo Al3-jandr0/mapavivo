@@ -12,6 +12,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Toast
 import android.widget.Switch
 import android.widget.TextView
 import org.maplibre.android.camera.CameraPosition
@@ -40,19 +41,19 @@ class TransitSheet(private val activity: Activity, private val view: ShopView, p
 
     // --- Subte ---
 
-    /** Prende o apaga el subte. Si desde acá no se ve ninguna estación, lleva el mapa hasta la red. */
+    /** Prende o apaga el subte, sin mover el mapa. Si desde acá no se ve ninguna estación lo avisa, para que no parezca que no anduvo. */
     fun toggle(on: Boolean = !prefs.subte) {
         prefs.subte = on
         view.transit()
         if (on) {
             val seen = map.projection.visibleRegion.latLngBounds
             val stops = Transit.subte(activity).flatMap { it.stops }
-            if (stops.none { seen.contains(LatLng(it.lat, it.lon)) }) fit(stops.map { it.lat to it.lon }, 0.12)
+            if (stops.none { seen.contains(LatLng(it.lat, it.lon)) }) Toast.makeText(activity, "Subte prendido. Cerca de acá no hay estaciones.", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun lineSheet(line: Subte) {
-        if (!prefs.subte) toggle(true)
+        if (!prefs.subte) { prefs.subte = true; view.transit() }
         fit(line.ways.flatten(), SHEET)
         Ui.sheet(activity, line.title, SHEET.toFloat(), dim = false, beside = true, head = head(line)) { dialog, box ->
             line.stops.forEach { stop ->

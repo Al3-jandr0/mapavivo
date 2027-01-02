@@ -30,7 +30,9 @@ class MapOverlay(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val map = map ?: return
-        val placed = pins.map { p ->
+        val center = map.cameraPosition.target ?: return
+        val near = Pin.around(pins, center.latitude, center.longitude, map.cameraPosition.zoom, height / resources.displayMetrics.density)
+        val placed = near.map { p ->
             val at = map.projection.toScreenLocation(LatLng(p.lat, p.lon))
             p.copy(x = at.x + shift, y = at.y)
         }
