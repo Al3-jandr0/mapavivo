@@ -643,6 +643,11 @@ for n in re.findall(r'<node [^>]*>',open('u.xml').read()):
  n=20; for c in "DERECHA GIGANTE DERECHA 1.25 true false" "DERECHA SEMANA IZQUIERDA 1.25 true false" "CENTRO SEMANA DERECHA 1 false false" "CENTRO FECHA IZQUIERDA 0.8 true true" "BARRA COSTADO DERECHA 1 true false" "GRILLA COSTADO IZQUIERDA 1 false true" "RUEDA FECHA DERECHA 0.8 true false"; do set -- $c; pon apps_layout=$1 clock_style=$2 clock_side=$3 clock_size=$4 tools_top=$5 tools_fold=$6; shot $n-$1-$2-$3; n=$((n+1)); done
  pon apps_layout=CENTRO apps_size=1.4 world=green_terminal; shot 30-centro-grande; pon apps_layout=CENTRO apps_size=0.7; shot 31-centro-chico
  pon clock=true clock_style=GIGANTE clock_side=DERECHA; fijar "" "Home screen"; sleep 6; shot 32-fondo
+elif [ "$MODO" = ayuda ]; then
+ [ "$V" = b ] && for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k 1; done
+ adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 3
+ mundo leonida_noche 15.6 -34.6085 -58.3645; adb shell pm enable --user 0 $H; adb shell cmd role add-role-holder android.app.role.HOME $P; sleep 3; adb shell input keyevent HOME; sleep 18
+ for n in 1 2 3 4 5 6; do adb shell input swipe 620 900 620 900 900; sleep 2; tap "Avisos y música"; tap "Dar el permiso"; sleep 2; adb shell input keyevent BACK; sleep 1; shot $n-a1; sleep 2; shot $n-a3; sleep 4; shot $n-a7; adb shell input keyevent BACK; sleep 1; done
 elif [ "$MODO" = avisos ]; then
  pon(){ adb shell am force-stop $P; adb shell "run-as $P cat shared_prefs/mapa_vivo.xml" > v.xml; python3 - "$@" <<'Q'
 import sys,re

@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{api: 36, t: google_apis, m: avisos}, {api: 33, t: google_apis, m: inicio}]
+        include: [{api: 36, t: google_apis, m: ayuda}, {api: 36, t: google_apis, m: ayuda, v: b}, {api: 36, t: google_apis, m: avisos}, {api: 33, t: google_apis, m: avisos}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -40,7 +40,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           rm -f out/build.txt out/imagenes.txt
       - uses: reactivecircus/android-emulator-runner@v2
-        env: { MODO: '${{ matrix.m }}' }
+        env: { MODO: '${{ matrix.m }}', V: '${{ matrix.v }}' }
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.t }}
