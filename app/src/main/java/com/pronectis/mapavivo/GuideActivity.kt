@@ -32,7 +32,7 @@ class GuideActivity : Activity() {
         ), "Abrir Ficha") { MiniApp.FICHA.intent(it) },
         Part(R.drawable.l_clock, "Reloj", listOf(
             R.drawable.l_alarm_clock to "Alarmas, temporizador y cronómetro. Se abre tocando la hora del inicio.",
-            R.drawable.l_sliders to "Mantené apretada la hora para cambiar el tipo de reloj y su tamaño.",
+            R.drawable.l_sliders to "Mantené apretada la hora para cambiar el tipo de reloj, su tamaño y de qué lado va.",
         ), "Abrir Reloj") { MiniApp.RELOJ.intent(it) },
         Part(R.drawable.l_note, "Notas", listOf(
             R.drawable.l_list_checks to "Texto suelto o una lista para tildar. Se guardan solas.",
@@ -58,7 +58,7 @@ class GuideActivity : Activity() {
         Part(R.drawable.l_grid, "Apps e íconos", listOf(
             R.drawable.l_palette to "Cada paleta trae sus propios íconos. Podés ponerle los de otro juego y cambiarles el color.",
             R.drawable.l_plus to "En la lista de apps, mantené apretada una para ponerla en el inicio.",
-            R.drawable.l_move to "Mantené apretado el mapa y tocá Apps para cambiar el orden y el tamaño.",
+            R.drawable.l_move to "Mantené apretado el mapa y tocá Apps: elegís el orden, el tamaño y dónde van los botones de cámara y transporte.",
         ), "Cambiar los íconos") { panel(it, SettingsActivity.ICONS) },
         Part(R.drawable.l_download, "Sin internet y copia", listOf(
             R.drawable.l_map to "Descargá tu zona para ver el mapa sin conexión.",

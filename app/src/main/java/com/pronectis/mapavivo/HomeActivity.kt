@@ -69,6 +69,14 @@ open class HomeActivity : Activity(), Home {
     /** Donde van las apps elegidas; [AppsLayout] decide cómo. */
     private lateinit var side: FrameLayout
     private lateinit var tools: LinearLayout
+    private lateinit var cameraButton: ImageButton
+    /** Guarda a los otros tres cuando se pidió tenerlos plegados. */
+    private lateinit var foldButton: ImageButton
+    private var unfolded = false
+    private var toolsSide = Gravity.START
+    private var toolsBottom = 0
+    /** Cuánto se levanta lo de abajo mientras se acomoda el inicio. */
+    private var lift = 0
     private lateinit var subteButton: ImageButton
     private lateinit var busButton: ImageButton
     private var transit: TransitSheet? = null
@@ -145,27 +153,27 @@ open class HomeActivity : Activity(), Home {
         paintDrawerButton()
         controls.addView(drawerButton, FrameLayout.LayoutParams(dp(62), dp(62), Gravity.END or Gravity.BOTTOM).apply { bottomMargin = dp(12) })
         recenter = Ui.roundButton(this, R.drawable.ic_locate, "Volver a mi ubicación") { follow() }.apply { visibility = View.GONE }
-        tools = LinearLayout(this).apply {
-            clipChildren = false
-            clipToPadding = false
-            addView(Ui.roundButton(context, R.drawable.l_sliders, "Ajustar la cámara", ::cameraSheet).apply {
-                Skin.bind(this) {
-                    it.background = Ui.pressable(Skin.fade(Skin.now.pin, 0xD9), Ui.dp(it.context, 20).toFloat())
-                    it.setColorFilter(Color.WHITE)
-                }
-                setPadding(dp(10), dp(10), dp(10), dp(10))
-                scaleType = ImageView.ScaleType.FIT_CENTER
-            }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) })
-            subteButton = Ui.roundButton(context, R.drawable.l_train_front, "Recorridos del subte") { transit?.toggle() }
-            busButton = Ui.roundButton(context, R.drawable.l_bus, "Líneas de colectivo") { transit?.open() }
-            listOf(subteButton, busButton).forEach {
-                it.setPadding(dp(10), dp(10), dp(10), dp(10))
-                it.scaleType = ImageView.ScaleType.FIT_CENTER
-                addView(it, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) })
-            }
-            paintTransit()
-            addView(recenter, LinearLayout.LayoutParams(dp(40), dp(40)))
+        fun tool(icon: Int, label: String, run: () -> Unit) = Ui.roundButton(this, icon, label) { if (unfolded) unfold(true); run() }.apply {
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            scaleType = ImageView.ScaleType.FIT_CENTER
         }
+        cameraButton = tool(R.drawable.l_sliders, "Ajustar la cámara", ::cameraSheet)
+        Skin.bind(cameraButton) {
+            it.background = Ui.pressable(Skin.fade(Skin.now.pin, 0xD9), Ui.dp(it.context, 20).toFloat())
+            it.setColorFilter(Color.WHITE)
+        }
+        subteButton = tool(R.drawable.l_train_front, "Recorridos del subte") { transit?.toggle() }
+        busButton = tool(R.drawable.l_bus, "Líneas de colectivo") { transit?.open() }
+        foldButton = tool(R.drawable.l_layers, "Botones del mapa") {}.apply {
+            elevation = 0f // Con sombra no se vería transparente.
+            setOnClickListener { unfold(!unfolded) }
+        }
+        Skin.bind(foldButton) {
+            it.background = Ui.pressable(Skin.fade(Skin.now.pin, 0x66), Ui.dp(it.context, 20).toFloat())
+            it.setColorFilter(0xD9FFFFFF.toInt())
+        }
+        paintTransit()
+        tools = LinearLayout(this).apply { clipChildren = false; clipToPadding = false }
         recenter.setPadding(dp(8), dp(8), dp(8), dp(8))
         controls.addView(tools, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
         if (safe) controls.addView(safeNotice(), FrameLayout.LayoutParams(dp(270), Ui.WRAP, Gravity.CENTER_VERTICAL or Gravity.START))
@@ -176,6 +184,7 @@ open class HomeActivity : Activity(), Home {
             barBottom = bottom
             tour?.room(top, bottom)
             hud.invalidate()
+            placeTools()
         }
         root.addView(controls, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         drawer = buildDrawer()
@@ -242,7 +251,7 @@ open class HomeActivity : Activity(), Home {
         transit = TransitSheet(this, shops!!, ::refresh) { following = false; recenter.visibility = View.VISIBLE }
         m.addOnCameraMoveListener { overlay.invalidate() }
         m.addOnCameraMoveStartedListener { reason ->
-            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { following = false; recenter.visibility = View.VISIBLE }
+            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { unfold(false); following = false; recenter.visibility = View.VISIBLE }
         }
         m.addOnMapClickListener { point ->
             overlay.pinAt(point)?.let { PinSheet.show(this, it, ::refresh); return@addOnMapClickListener true }
@@ -302,14 +311,33 @@ open class HomeActivity : Activity(), Home {
         }
     }
 
-    /** Orden y tamaño de las apps. Lo de abajo se levanta mientras tanto, para ver el cambio por encima del panel. */
+    /** Orden y tamaño de las apps, y lugar de los botones. Lo de abajo se levanta mientras tanto, para ver el cambio por encima del panel. */
     private fun layoutSheet() {
-        Ui.sheet(this, "Apps del inicio", 0.4f, dim = false) { _, box ->
+        Ui.sheet(this, "Orden del inicio", 0.5f, dim = false) { _, box ->
             box.addView(Ui.chips(this, AppsLayout.entries.map { it.title }, prefs.appsLayout.ordinal) { prefs.appsLayout = AppsLayout.entries[it] })
             box.addView(Ui.slider(this, "Tamaño", Prefs.MIN_APPS, Prefs.MAX_APPS, prefs.appsSize) { prefs.appsSize = it }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(14) })
-        }.setOnDismissListener { controls.animate().translationY(0f); hud.lift = 0; hud.invalidate() }
-        controls.animate().translationY(-dp(LIFT).toFloat())
-        hud.lift = dp(LIFT)
+            box.addView(Ui.iconText(this, "Botones del mapa", 14f, Ui.MUTED), LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = dp(8); bottomMargin = dp(8) })
+            box.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(Ui.chips(context, listOf("Abajo", "Arriba"), if (prefs.toolsTop) 1 else 0) { prefs.toolsTop = it == 1 }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(Switch(context).skin().apply {
+                    text = "Plegarlos"
+                    Ui.lead(this, text)
+                    textSize = 14f
+                    setTextColor(Color.WHITE)
+                    minHeight = dp(44)
+                    isChecked = prefs.toolsFold
+                    setOnCheckedChangeListener { _, on -> unfolded = false; prefs.toolsFold = on }
+                })
+            })
+        }.setOnDismissListener { raise(0) }
+        raise(dp(LIFT))
+    }
+
+    private fun raise(by: Int) {
+        lift = by
+        listOf(side, drawerButton).forEach { it.animate().translationY(-by.toFloat()) }
+        placeTools()
         hud.invalidate()
     }
 
@@ -335,6 +363,7 @@ open class HomeActivity : Activity(), Home {
         if (key == Prefs.KEY_WORLD || key == Prefs.KEY_TWEAKS_REV) { styleChanged = true; if (started) handler.post(restyle) }
         if (key == Prefs.KEY_TRANSIT_REV) { shops?.transit(); paintTransit() }
         if (key == Prefs.KEY_SIDE_APPS || key == Prefs.KEY_APPS_LAYOUT || key == Prefs.KEY_APPS_SIZE) showSide()
+        if (key == Prefs.KEY_TOOLS_TOP || key == Prefs.KEY_TOOLS_FOLD) placeTools()
         if (key == Prefs.KEY_APP_ICONS || key?.startsWith(Prefs.KEY_ICON_STYLE) == true || key?.startsWith(Prefs.KEY_ICON_BACK) == true || key?.startsWith(Prefs.KEY_ICON_INK) == true || key == Prefs.KEY_ICONS_LIST) showIcons()
     }
 
@@ -384,20 +413,57 @@ open class HomeActivity : Activity(), Home {
                 setOnLongClickListener { appMenu(app); true }
             }
         }
+        val layout = prefs.appsLayout
+        val mirrored = layout == AppsLayout.IZQUIERDA
+        drawerButton.layoutParams = FrameLayout.LayoutParams(dp(62), dp(62), Gravity.BOTTOM or when (layout) {
+            AppsLayout.IZQUIERDA -> Gravity.START
+            AppsLayout.CENTRO -> Gravity.CENTER_HORIZONTAL
+            else -> Gravity.END
+        }).apply { bottomMargin = dp(12) }
         // Todo se mide desde abajo: el botón del cajón ocupa 12 + 62 y la tarjeta de misión 88.
         var cardBottom = dp(12)
         var cardSide = dp(76)
-        var toolsSide = Gravity.START
-        var toolsBottom = -1
         fun place(view: View, width: Int, height: Int, gravity: Int, bottom: Int, end: Int = 0) =
             side.addView(view, FrameLayout.LayoutParams(width, height, gravity or Gravity.BOTTOM).apply { bottomMargin = bottom; marginEnd = end; topMargin = dp(150) })
-        fun column(gravity: Int, bottom: Int) = place(ScrollView(this).apply {
+        fun column(gravity: Int) = place(ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; views.forEach { addView(it, LinearLayout.LayoutParams(w, h)) } })
-        }, Ui.WRAP, Ui.WRAP, gravity, bottom)
-        when (prefs.appsLayout) {
-            AppsLayout.DERECHA -> column(Gravity.END, dp(86))
-            AppsLayout.IZQUIERDA -> { column(Gravity.START, dp(112)); toolsSide = Gravity.END; toolsBottom = dp(86) }
+        }, Ui.WRAP, Ui.WRAP, gravity, dp(86)).also {
+            // Con el reloj gigante del mismo lado, la columna empieza debajo.
+            val clock = clockArea() ?: return@also
+            val over = if (mirrored) clock.left < dp(16) + w else clock.right > hud.width - dp(14) - w
+            val from = clock.bottom.toInt() - barTop + dp(8)
+            val column = side.getChildAt(side.childCount - 1).layoutParams as FrameLayout.LayoutParams
+            if (over && clock.bottom < hud.height * 0.55f && from > column.topMargin) column.topMargin = from
+        }
+        when (layout) {
+            AppsLayout.DERECHA -> column(Gravity.END)
+            AppsLayout.IZQUIERDA -> column(Gravity.START)
+            AppsLayout.CENTRO -> {
+                // Como en los bocetos: dos apps de cada lado del botón. El resto va en renglones de cinco, arriba.
+                val tall = maxOf(h, dp(62))
+                val first = views.take(4)
+                val left = (first.size + 1) / 2
+                place(LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    views.drop(4).chunked(5).reversed().forEach { row ->
+                        addView(LinearLayout(context).apply {
+                            gravity = Gravity.CENTER_HORIZONTAL
+                            weightSum = 5f
+                            row.forEach { addView(it, LinearLayout.LayoutParams(0, h, 1f)) }
+                        }, LinearLayout.LayoutParams(Ui.MATCH, h).apply { bottomMargin = dp(4) })
+                    }
+                    if (first.isNotEmpty()) addView(LinearLayout(context).apply {
+                        gravity = Gravity.CENTER_VERTICAL
+                        fun gap(count: Int) = repeat(count) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f)) }
+                        gap(2 - left)
+                        first.forEachIndexed { i, view -> if (i == left) gap(1); addView(view, LinearLayout.LayoutParams(0, h, 1f)) }
+                        gap(if (first.size == 1) 3 else 2 - (first.size - left))
+                    }, LinearLayout.LayoutParams(Ui.MATCH, tall))
+                }, Ui.MATCH, Ui.WRAP, Gravity.START, dp(12))
+                cardBottom = dp(24) + tall + (h + dp(4)) * (((views.size - 4).coerceAtLeast(0) + 4) / 5)
+                cardSide = 0
+            }
             AppsLayout.BARRA -> {
                 place(HorizontalScrollView(this).apply {
                     isHorizontalScrollBarEnabled = false
@@ -437,15 +503,57 @@ open class HomeActivity : Activity(), Home {
             }
         }
         val edge = dp(12)
-        room = when (prefs.appsLayout) {
+        room = when (layout) {
             AppsLayout.DERECHA -> Rect(edge, 0, maxOf(if (views.isEmpty()) 0 else w, dp(76)) + dp(4), edge)
-            AppsLayout.IZQUIERDA -> Rect(if (views.isEmpty()) edge else w + dp(4), 0, edge, dp(86))
+            AppsLayout.IZQUIERDA -> Rect(maxOf(if (views.isEmpty()) 0 else w, dp(76)) + dp(4), 0, edge, edge)
             else -> Rect(edge, 0, edge, maxOf(cardBottom, dp(86)))
         }
         hud.cardBottom = cardBottom
-        hud.cardSide = cardSide
+        hud.cardLeft = if (mirrored) cardSide else 0
+        hud.cardRight = if (mirrored) 0 else cardSide
         hud.invalidate()
-        tools.layoutParams = FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, toolsSide or Gravity.BOTTOM).apply { bottomMargin = if (toolsBottom >= 0) toolsBottom else cardBottom + dp(100) }
+        toolsSide = if (mirrored) Gravity.END else Gravity.START
+        toolsBottom = cardBottom + dp(100)
+        placeTools()
+    }
+
+    private fun clockArea() = if (hud.width == 0) null else hud.clockNow()
+
+    /** Cámara, subte y colectivos: abajo, sobre la tarjeta de misión, o arriba, debajo del reloj. Plegados, queda un solo botón casi transparente. */
+    private fun placeTools() {
+        val top = prefs.toolsTop
+        val fold = prefs.toolsFold
+        val end = toolsSide == Gravity.END
+        val list = buildList {
+            if (fold) add(foldButton)
+            if (!fold || unfolded) { add(cameraButton); add(subteButton); add(busButton) }
+            add(recenter)
+        }.let { if (end) it.reversed() else it }
+        foldButton.setImageResource(if (unfolded) R.drawable.l_x else R.drawable.l_layers)
+        foldButton.contentDescription = if (unfolded) "Guardar los botones" else "Botones del mapa"
+        if ((0 until tools.childCount).map(tools::getChildAt) != list) {
+            tools.removeAllViews()
+            list.forEach { tools.addView(it, LinearLayout.LayoutParams(dp(40), dp(40)).apply { if (end) marginStart = dp(10) else marginEnd = dp(10) }) }
+        }
+        tools.layoutParams = FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, toolsSide or if (top) Gravity.TOP else Gravity.BOTTOM).apply {
+            if (top) {
+                var y = barTop + dp(8)
+                clockArea()?.let { if (it.top < y + dp(50) && it.bottom > y) y = it.bottom.toInt() + dp(10) }
+                topMargin = y - barTop
+            } else bottomMargin = toolsBottom
+        }
+        tools.animate().translationY(if (top) 0f else -lift.toFloat())
+    }
+
+    private val refold = Runnable { unfold(false) }
+
+    /** Se vuelven a guardar solos, salvo que el recorrido los esté mostrando. */
+    private fun unfold(open: Boolean) {
+        handler.removeCallbacks(refold)
+        if (open && tour == null) handler.postDelayed(refold, FOLD_MS)
+        if (unfolded == open) return
+        unfolded = open
+        placeTools()
     }
 
     private fun paintDrawerButton() {
@@ -751,11 +859,10 @@ open class HomeActivity : Activity(), Home {
         private var clockArea = RectF()
         private var cardArea: RectF? = null
         var bottomSpace = 0
-        /** Lugar de la tarjeta de misión: a qué altura queda y cuánto deja libre a la derecha. */
+        /** Lugar de la tarjeta de misión: a qué altura queda y cuánto deja libre a cada lado. */
         var cardBottom = dp(12)
-        var cardSide = dp(76)
-        /** Cuánto se levanta mientras se acomodan las apps. */
-        var lift = 0
+        var cardLeft = 0
+        var cardRight = dp(76)
 
         fun refresh() {
             look = this@HomeActivity.look()
@@ -770,12 +877,19 @@ open class HomeActivity : Activity(), Home {
             cardArea = null
             val run = Tracker.current(context)
             if (run == null && (!prefs.showHud || missions.isEmpty())) return
-            val right = width - cardSide
+            val right = width - cardLeft - cardRight
             val top = (height - bottomSpace - lift - cardBottom - dp(88)).toFloat()
+            canvas.save()
+            canvas.translate(cardLeft.toFloat(), 0f)
             if (run != null) painter.drawRun(canvas, run, right, top) else painter.drawCard(canvas, missions, places, prefs.lastFix(), right, top)
-            cardArea = RectF(dp(16).toFloat(), top, right - dp(16).toFloat(), top + dp(88))
+            canvas.restore()
+            cardArea = RectF(cardLeft + dp(16).toFloat(), top, cardLeft + right - dp(16).toFloat(), top + dp(88))
         }
 
+        /** Lo que depende de dónde está el reloj se acomoda cuando se sabe el tamaño de la pantalla. */
+        override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) { post { showSide() } }
+
+        fun clockNow() = clock.area(prefs, width, height)
         fun clockSpot(): RectF? = RectF(clockArea).takeIf { !it.isEmpty }
         fun cardSpot(): RectF? = cardArea?.let(::RectF)
 
@@ -799,7 +913,7 @@ open class HomeActivity : Activity(), Home {
         override fun onTouchEvent(event: MotionEvent): Boolean = gestures.onTouchEvent(event) || event.action != MotionEvent.ACTION_DOWN
     }
 
-    private fun clockSettings() = ClockSheet.show(this, switch = false) { hud.invalidate(); paintBars() }
+    private fun clockSettings() = ClockSheet.show(this, switch = false) { hud.invalidate(); paintBars(); showSide() }
 
     // --- Recorrido ---
 
@@ -819,6 +933,7 @@ open class HomeActivity : Activity(), Home {
     private fun endTour() {
         root.removeView(tour ?: return)
         tour = null
+        unfold(false)
         closeDrawer()
     }
 
@@ -832,7 +947,7 @@ open class HomeActivity : Activity(), Home {
             TourStep(R.drawable.l_clock, "La hora", "Tocala para tus alarmas. Mantenela apretada para cambiar el reloj.", { hud.clockSpot() }),
             TourStep(R.drawable.l_flag, "Tu próxima misión", "Las misiones son tus pendientes. Cuando tengas una aparece abajo: tocala para verlas todas.", { hud.cardSpot() }),
             TourStep(R.drawable.l_grid, "Tus apps", "Tocá para abrir. Mantené apretada una para moverla, sacarla o cambiarle el ícono.", { Tour.area(root, *Array(side.childCount) { side.getChildAt(it) }) }),
-            TourStep(R.drawable.l_bus, "Cámara, subte y colectivos", "El primero acerca e inclina el mapa. El del subte muestra las líneas y el del colectivo busca por dónde pasa una.", { inside(tools) }, drawer(false)),
+            TourStep(R.drawable.l_bus, "Cámara, subte y colectivos", "Con las perillas acercás e inclinás el mapa. El del subte muestra las líneas y el del colectivo busca por dónde pasa una.", { inside(tools) }, { closeDrawer(); unfold(true) }),
             TourStep(R.drawable.l_search, "Todas las apps", "Acá están todas, con buscador. Mantené apretada una para ponerla en el inicio.", { inside(drawerButton) }, drawer(false)),
             TourStep(R.drawable.l_house_cog, "Miniapps y Configuración", "Ficha, Entrenar, Misiones, Reloj y Notas son de Mapa Vivo. En Configuración cambiás el estilo y todo lo demás, y el tutorial completo está en sus Ajustes.", { inside(minis) }, drawer(true)),
         )
@@ -926,7 +1041,8 @@ open class HomeActivity : Activity(), Home {
     companion object {
         private const val PER_ROW = 6
         /** Lo que ocupa el panel de orden y tamaño. */
-        private const val LIFT = 190
+        private const val LIFT = 262
+        private const val FOLD_MS = 8000L
         private const val EXTRA_TOUR = "recorrido"
 
         /** Abre el inicio, o su vista previa si el teléfono usa otro. Con [tour], empieza el recorrido. */

@@ -72,7 +72,7 @@ enum class MiniApp(val title: String, val glyph: Int, private val screen: String
 }
 
 /** Cómo se acomodan en el inicio las apps elegidas. */
-enum class AppsLayout(val title: String) { DERECHA("Derecha"), IZQUIERDA("Izquierda"), BARRA("Barra"), GRILLA("Grilla"), RUEDA("Rueda") }
+enum class AppsLayout(val title: String) { DERECHA("Derecha"), IZQUIERDA("Izquierda"), CENTRO("Centro"), BARRA("Barra"), GRILLA("Grilla"), RUEDA("Rueda") }
 
 /** Las apps instaladas y las que se eligieron para el costado del inicio. */
 class Apps(private val context: Context) {

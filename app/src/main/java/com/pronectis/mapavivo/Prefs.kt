@@ -191,7 +191,20 @@ class Prefs(context: Context) {
         get() = ClockStyle.entries.firstOrNull { it.name == sp.getString(KEY_CLOCK_STYLE, null) } ?: ClockStyle.SEMANA
         set(v) = sp.edit().putString(KEY_CLOCK_STYLE, v.name).apply()
 
-    /** Cómo se ven las apps en la pantalla de inicio. */
+    /** De qué lado va el reloj. Sin elegir, el que trae cada uno. */
+    var clockSide: ClockSide
+        get() = ClockSide.entries.firstOrNull { it.name == sp.getString(KEY_CLOCK_SIDE, null) && it in clockStyle.sides } ?: clockStyle.sides.let { if (ClockSide.CENTRO in it) ClockSide.CENTRO else ClockSide.IZQUIERDA }
+        set(v) = sp.edit().putString(KEY_CLOCK_SIDE, v.name).apply()
+
+    /** Los botones de cámara, subte y colectivos del inicio: arriba o abajo, y todos o guardados en uno solo. */
+    var toolsTop: Boolean
+        get() = sp.getBoolean(KEY_TOOLS_TOP, false)
+        set(v) = sp.edit().putBoolean(KEY_TOOLS_TOP, v).apply()
+
+    var toolsFold: Boolean
+        get() = sp.getBoolean(KEY_TOOLS_FOLD, false)
+        set(v) = sp.edit().putBoolean(KEY_TOOLS_FOLD, v).apply()
+
     /** Color del fondo y del dibujo para todos los íconos, aparte para cada paleta; null deja el del estilo. */
     var iconBack: IconTone?
         get() = IconTone.of(sp.getString(KEY_ICON_BACK + "_" + world.file, null))
@@ -255,6 +268,9 @@ class Prefs(context: Context) {
         const val KEY_PARALLAX = "parallax"
         const val KEY_MOTION = "motion"
         const val KEY_CLOCK = "clock"
+        const val KEY_CLOCK_SIDE = "clock_side"
+        const val KEY_TOOLS_TOP = "tools_top"
+        const val KEY_TOOLS_FOLD = "tools_fold"
         const val KEY_CLOCK_STYLE = "clock_style"
         const val KEY_SIDE_APPS = "side_apps"
         const val KEY_APP_ICONS = "app_icons"

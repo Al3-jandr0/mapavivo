@@ -22,8 +22,13 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 
-/** Los cuatro relojes de los bocetos. */
-enum class ClockStyle(val title: String) { SEMANA("Semana"), FECHA("Fecha"), COSTADO("Chico"), GIGANTE("Gigante") }
+enum class ClockSide(val title: String, val align: Paint.Align) { IZQUIERDA("Izquierda", Paint.Align.LEFT), CENTRO("Centro", Paint.Align.CENTER), DERECHA("Derecha", Paint.Align.RIGHT) }
+
+/** Los cuatro relojes de los bocetos. El chico y el gigante llevan la fecha del otro lado: no van al medio. */
+enum class ClockStyle(val title: String, val sides: List<ClockSide>) {
+    SEMANA("Semana", ClockSide.entries), FECHA("Fecha", ClockSide.entries),
+    COSTADO("Chico", listOf(ClockSide.IZQUIERDA, ClockSide.DERECHA)), GIGANTE("Gigante", listOf(ClockSide.IZQUIERDA, ClockSide.DERECHA))
+}
 
 /** Reloj del inicio, con los colores del mapa. */
 class ClockPainter(private val context: Context) {
@@ -45,11 +50,16 @@ class ClockPainter(private val context: Context) {
             ClockStyle.GIGANTE -> 258f
         } * unit
         val top = TOP_DP * density + (viewH - (TOP_DP + BOTTOM_DP) * density - height).coerceAtLeast(0f) * prefs.clockPlace
-        // El gigante ocupa media pantalla: lo que queda a su derecha sigue siendo mapa.
-        if (prefs.clockStyle == ClockStyle.GIGANTE) return RectF(EDGE_DP * density, top, EDGE_DP * density + 150f * unit, top + height)
-        if (prefs.clockStyle == ClockStyle.COSTADO) return RectF(EDGE_DP * density, top, viewW - EDGE_DP * density, top + height)
-        val half = (WIDTH_DP * unit).coerceAtMost(viewW.toFloat()) / 2f
-        return RectF(viewW / 2f - half, top, viewW / 2f + half, top + height)
+        val edge = EDGE_DP * density
+        if (prefs.clockStyle == ClockStyle.COSTADO) return RectF(edge, top, viewW - edge, top + height)
+        // El gigante ocupa media pantalla: lo que queda al lado sigue siendo mapa.
+        val wide = (if (prefs.clockStyle == ClockStyle.GIGANTE) 150f else WIDTH_DP) * unit
+        val left = when (prefs.clockSide) {
+            ClockSide.IZQUIERDA -> edge
+            ClockSide.CENTRO -> (viewW - wide) / 2f
+            ClockSide.DERECHA -> viewW - edge - wide
+        }
+        return RectF(left.coerceAtLeast(0f), top, (left + wide).coerceAtMost(viewW.toFloat()), top + height)
     }
 
     fun draw(canvas: Canvas, prefs: Prefs, look: Look, viewW: Int, viewH: Int) {
@@ -59,7 +69,11 @@ class ClockPainter(private val context: Context) {
         // Si el color elegido es el mismo que resalta, lo resaltado pasa al de las letras de la paleta.
         val accent = look.color(Tint.ME).let { if (near(it, color)) look.color(Tint.TEXT) else it }
         veil(canvas, look, color, area, viewW, if (prefs.clockStyle == ClockStyle.GIGANTE) 0x70 else 0xB8)
-        text.textAlign = Paint.Align.CENTER
+        val side = prefs.clockSide
+        // Los renglones que acompañan a la hora chica o gigante van del lado contrario.
+        val other = if (side == ClockSide.DERECHA) ClockSide.IZQUIERDA else ClockSide.DERECHA
+        val x = when (side) { ClockSide.IZQUIERDA -> area.left; ClockSide.CENTRO -> area.centerX(); ClockSide.DERECHA -> area.right }
+        text.textAlign = side.align
         shade(color)
         text.color = color
 
@@ -70,28 +84,26 @@ class ClockPainter(private val context: Context) {
         when (prefs.clockStyle) {
             ClockStyle.SEMANA -> {
                 text.textSize = 92f * unit
-                canvas.drawText("$hour:$minute", area.centerX(), area.top + 72f * unit, text)
-                if (prefs.clockWeek) week(canvas, area, unit, color, accent, today)
+                canvas.drawText("$hour:$minute", x, area.top + 72f * unit, text)
+                if (prefs.clockWeek) week(canvas, side, x, area.top, viewW, unit, color, accent, today)
             }
             ClockStyle.FECHA -> {
                 text.textSize = 132f * unit
-                canvas.drawText("$hour:$minute", area.centerX(), area.top + 98f * unit, text)
+                canvas.drawText("$hour:$minute", x, area.top + 98f * unit, text)
                 text.textSize = 21f * unit
-                if (prefs.clockWeek) canvas.drawText(today.format(LONG_DATE), area.centerX(), area.top + 126f * unit, text)
+                if (prefs.clockWeek) canvas.drawText(today.format(LONG_DATE), x, area.top + 126f * unit, text)
             }
             ClockStyle.COSTADO -> {
-                text.textAlign = Paint.Align.LEFT
                 text.textSize = 66f * unit
-                canvas.drawText("$hour:$minute", area.left, area.top + 51f * unit, text)
-                if (prefs.clockWeek) sideText(canvas, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), alarm() ?: today.format(MONTH)))
+                canvas.drawText("$hour:$minute", x, area.top + 51f * unit, text)
+                if (prefs.clockWeek) sideText(canvas, other, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), alarm() ?: today.format(MONTH)))
             }
             ClockStyle.GIGANTE -> {
-                text.textAlign = Paint.Align.LEFT
                 text.textSize = 172f * unit
-                canvas.drawText(hour.padStart(2, '0'), area.left, area.top + 124f * unit, text)
+                canvas.drawText(hour.padStart(2, '0'), x, area.top + 124f * unit, text)
                 text.color = if (isLight(color)) accent else deep(accent)
-                canvas.drawText(minute, area.left, area.top + 254f * unit, text)
-                if (prefs.clockWeek) sideText(canvas, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), today.format(MONTH), alarm()))
+                canvas.drawText(minute, x, area.top + 254f * unit, text)
+                if (prefs.clockWeek) sideText(canvas, other, viewW, area.top + 21f * unit, unit, color, listOfNotNull(today.format(SHORT_DATE), today.format(MONTH), alarm()))
             }
         }
     }
@@ -120,12 +132,13 @@ class ClockPainter(private val context: Context) {
         return Color.HSVToColor(hsv)
     }
 
-    /** Renglones contra el borde derecho: la fecha y la próxima alarma. */
-    private fun sideText(canvas: Canvas, viewW: Int, top: Float, unit: Float, color: Int, lines: List<String>) {
-        text.textAlign = Paint.Align.RIGHT
+    /** Renglones contra un borde: la fecha y la próxima alarma. */
+    private fun sideText(canvas: Canvas, side: ClockSide, viewW: Int, top: Float, unit: Float, color: Int, lines: List<String>) {
+        text.textAlign = side.align
+        val x = if (side == ClockSide.DERECHA) viewW - EDGE_DP * density else EDGE_DP * density
         text.textSize = 20f * unit
         text.color = color
-        lines.forEachIndexed { i, line -> canvas.drawText(line, viewW - EDGE_DP * density, top + i * 24f * unit, text) }
+        lines.forEachIndexed { i, line -> canvas.drawText(line, x, top + i * 24f * unit, text) }
     }
 
     private fun alarm(): String? = try {
@@ -136,13 +149,17 @@ class ClockPainter(private val context: Context) {
         }
     } catch (_: RuntimeException) { null }
 
-    private fun week(canvas: Canvas, area: RectF, unit: Float, color: Int, accent: Int, today: LocalDate) {
+    private fun week(canvas: Canvas, side: ClockSide, anchor: Float, top: Float, viewW: Int, unit: Float, color: Int, accent: Int, today: LocalDate) {
         val monday = today.minusDays(today.dayOfWeek.value - 1L)
-        val step = 44f * unit
+        // Con el reloj grande en una pantalla angosta, los días se juntan para entrar.
+        val half = 14f * unit
+        val step = minOf(44f * unit, (viewW - 2 * EDGE_DP * density - 2 * half) / 6f)
+        val middle = when (side) { ClockSide.IZQUIERDA -> anchor + half + 3 * step; ClockSide.CENTRO -> anchor; ClockSide.DERECHA -> anchor - half - 3 * step }
+        text.textAlign = Paint.Align.CENTER
         for (i in 0 until 7) {
             val day = monday.plusDays(i.toLong())
-            val x = area.centerX() + (i - 3) * step
-            val y = area.top + (TIME_DP + 14f) * unit
+            val x = middle + (i - 3) * step
+            val y = top + (TIME_DP + 14f) * unit
             text.textSize = 16f * unit
             text.color = color
             canvas.drawText(day.dayOfWeek.getDisplayName(TextStyle.SHORT, ES).trimEnd('.'), x, y, text)
