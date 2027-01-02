@@ -360,7 +360,7 @@ open class HomeActivity : Activity(), Home {
         if (apps.open(app)) plan.used(app) else toast("No se pudo abrir ${app.label}.")
     }
 
-    override var room = Rect()
+    final override var room = Rect()
         private set
 
     private fun showSide() {
